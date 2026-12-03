@@ -728,6 +728,205 @@
         </div>
       </div>
     </div>
+    <!-- ========================================================= -->
+    <!-- ARVION DOCTOR PORTAL: CLINICAL COMMAND CENTER (ORIGINAL)  -->
+    <!-- ========================================================= -->
+    <div id="doctor-clinical-dashboard" style="display: none; font-family: inherit; color: #1c2826;">
+        <!-- 1. TOP CLINICIAN IDENTITY & LIVE STATUS BANNER -->
+        <div style="background: linear-gradient(135deg, #134e4a 0%, #0f766e 100%); color: #ffffff; border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; box-shadow: 0 4px 14px rgba(19, 78, 74, 0.16);">
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.28); display: flex; align-items: center; justify-content: center; font-size: 22px;">
+                    <i class="fa-solid fa-user-doctor"></i>
+                </div>
+                <div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h2 id="doc-dash-name" style="margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.2px;">Doctor Profile (Not Configured)</h2>
+                        <button type="button" onclick="editArvionDoctorProfile()" title="Set Doctor Name & Specialty" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #ffffff; border-radius: 5px; padding: 2px 8px; font-size: 11px; cursor: pointer;">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+                        </button>
+                    </div>
+                    <div id="doc-dash-specialty" style="font-size: 12.5px; color: #ccfbf1; margin-top: 3px;">Click "Edit Profile" to set clinician name, qualification &amp; department</div>
+                </div>
+            </div>
+
+            <!-- Live Duty Status Switcher + Quick Add Entry -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                <div style="background: rgba(0, 0, 0, 0.18); padding: 5px 10px; border-radius: 7px; display: flex; align-items: center; gap: 8px; font-size: 12px;">
+                    <span style="color: #ccfbf1; font-weight: 600;">Duty Status:</span>
+                    <select id="doc-duty-status" onchange="saveArvionDoctorDutyStatus()" style="background: #ffffff; color: #134e4a; border: none; border-radius: 4px; padding: 4px 8px; font-weight: 700; font-size: 12px; cursor: pointer;">
+                        <option value="In Clinic">In Clinic (Accepting)</option>
+                        <option value="In Rounds">Ward Rounds</option>
+                        <option value="On Break">On Break</option>
+                    </select>
+                </div>
+                <button type="button" onclick="openDocQuickAddModal()" style="background: #f8f7f3; color: #134e4a; border: none; border-radius: 7px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-notes-medical"></i> + Add Consult / Follow-Up
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. THREE CLEAN ARVION CLINICAL PULSE CARDS -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;">
+            <!-- Card A: Caseload Summary -->
+            <div style="background: #ffffff; border: 1px solid #e8e6df; border-left: 4px solid #134e4a; border-radius: 8px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #576561;">Patient Caseload</span>
+                    <span style="width: 30px; height: 30px; border-radius: 6px; background: #f0fdf4; color: #134e4a; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-hospital-user"></i></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #e8e6df;">
+                    <span style="color: #576561;">Seen Today</span>
+                    <strong id="doc-kpi-today-patients" style="color: #134e4a;">0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #e8e6df;">
+                    <span style="color: #576561;">This Week</span>
+                    <strong id="doc-kpi-week-patients">0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding-top: 3px;">
+                    <span style="color: #576561;">This Month</span>
+                    <strong id="doc-kpi-month-patients">0</strong>
+                </div>
+            </div>
+
+            <!-- Card B: Scheduled Sessions -->
+            <div style="background: #ffffff; border: 1px solid #e8e6df; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #576561;">Scheduled Sessions</span>
+                    <span style="width: 30px; height: 30px; border-radius: 6px; background: #f0fdfa; color: #0f766e; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-calendar-check"></i></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #e8e6df;">
+                    <span style="color: #576561;">Today's Slots</span>
+                    <strong id="doc-kpi-today-appts" style="color: #0f766e;">0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #e8e6df;">
+                    <span style="color: #576561;">Tomorrow Follow-Ups</span>
+                    <strong id="doc-kpi-tomorrow-appts">0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding-top: 3px;">
+                    <span style="color: #576561;">Cumulative Visits</span>
+                    <strong id="doc-kpi-all-appts">0</strong>
+                </div>
+            </div>
+
+            <!-- Card C: Clinical Formulary & Orders -->
+            <div style="background: #ffffff; border: 1px solid #e8e6df; border-left: 4px solid #1e293b; border-radius: 8px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #576561;">Clinical Formulary &amp; Orders</span>
+                    <span style="width: 30px; height: 30px; border-radius: 6px; background: #f8f7f3; color: #134e4a; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-file-prescription"></i></span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px;">
+                    <div style="background: #f8f7f3; padding: 5px 8px; border-radius: 5px; display: flex; justify-content: space-between;">
+                        <span style="color: #576561;">Rx Issued</span>
+                        <strong id="doc-kpi-rx" style="color: #134e4a;">0</strong>
+                    </div>
+                    <div style="background: #f8f7f3; padding: 5px 8px; border-radius: 5px; display: flex; justify-content: space-between;">
+                        <span style="color: #576561;">Templates</span>
+                        <strong id="doc-kpi-drugs" style="color: #134e4a;">0</strong>
+                    </div>
+                    <div style="background: #f8f7f3; padding: 5px 8px; border-radius: 5px; display: flex; justify-content: space-between;">
+                        <span style="color: #576561;">Lab Orders</span>
+                        <strong id="doc-kpi-lab-orders" style="color: #134e4a;">0</strong>
+                    </div>
+                    <div style="background: #f8f7f3; padding: 5px 8px; border-radius: 5px; display: flex; justify-content: space-between;">
+                        <span style="color: #576561;">Locations</span>
+                        <strong id="doc-kpi-dose-rules" style="color: #134e4a;">0</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. ASYMMETRIC SPLIT WORKSPACE -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; align-items: start;">
+            <!-- LEFT COLUMN: CONSULTATION DESK + ASSIGNED PRACTICE LOCATIONS -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+                <!-- Consultation Desk Card -->
+                <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 600; color: #1c2826;">Consultation Desk</h3>
+                            <span style="font-size: 11.5px; color: #576561;">Live walk-in triage and booked outpatient slots</span>
+                        </div>
+                        <div style="display: flex; background: #f3f2ed; padding: 3px; border-radius: 6px; font-size: 12px;">
+                            <button type="button" id="doc-tab-walkin" onclick="switchDocDeskTab('walkin')" style="background: #134e4a; color: #ffffff; border: none; border-radius: 4px; padding: 5px 11px; font-weight: 600; cursor: pointer;">Walk-In Triage</button>
+                            <button type="button" id="doc-tab-booked" onclick="switchDocDeskTab('booked')" style="background: transparent; color: #1c2826; border: none; border-radius: 4px; padding: 5px 11px; font-weight: 600; cursor: pointer;">Booked Slots</button>
+                        </div>
+                    </div>
+
+                    <div id="doc-desk-list-container" style="min-height: 110px;">
+                        <div style="padding: 20px 12px; text-align: center; color: #576561; font-size: 12.5px; background: #f8f7f3; border-radius: 6px; border: 1px dashed #d6d3c9;">
+                            No patients waiting in queue. Click <strong>+ Add Consult / Follow-Up</strong> above to register a patient.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assigned Practice Locations -->
+                <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #0f766e; border-radius: 8px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 600; color: #1c2826;">Assigned Practice Locations</h3>
+                            <span style="font-size: 11.5px; color: #576561;">Hospitals and outpatient wings linked to your schedule</span>
+                        </div>
+                        <button type="button" onclick="addArvionPracticeLocation()" style="background: #f0fdf4; color: #134e4a; border: 1px solid #bbf7d0; border-radius: 5px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Add Unit</button>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+                        <thead>
+                            <tr style="border-bottom: 1.5px solid #cbd5e1; text-align: left; color: #1c2826;">
+                                <th style="padding: 8px 6px;">#</th>
+                                <th style="padding: 8px 6px;">Facility / Wing Name</th>
+                                <th style="padding: 8px 6px; text-align: center;">Today</th>
+                                <th style="padding: 8px 6px; text-align: center;">Total</th>
+                                <th style="padding: 8px 6px; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doc-practice-locations-tbody">
+                            <tr>
+                                <td colspan="5" style="padding: 12px 6px; text-align: center; color: #576561;">No practice locations linked yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: 7-DAY CONSULTATION PULSE + UPCOMING FOLLOW-UP REMINDERS -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+                <!-- 7-Day Consultation Activity Bars -->
+                <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 600; color: #1c2826;">7-Day Consultation Trend</h3>
+                            <span style="font-size: 11.5px; color: #576561;">Daily patient encounters over the past week</span>
+                        </div>
+                        <span style="font-size: 11px; font-weight: 700; color: #134e4a; background: #f0fdf4; padding: 3px 8px; border-radius: 4px;">Weekly Pulse</span>
+                    </div>
+                    <div id="doc-weekly-bars" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 115px; padding: 10px 6px 4px 6px; background: #f8f7f3; border-radius: 6px; border: 1px solid #e8e6df;"></div>
+                </div>
+
+                <!-- Upcoming Follow-Up Reminders -->
+                <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #0f766e; border-radius: 8px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 600; color: #1c2826;">Upcoming Follow-Up Reminders</h3>
+                            <span style="font-size: 11.5px; color: #576561;">Patients scheduled for next-day clinical review</span>
+                        </div>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+                        <thead>
+                            <tr style="border-bottom: 1.5px solid #cbd5e1; text-align: left; color: #1c2826;">
+                                <th style="padding: 8px 6px;">Patient</th>
+                                <th style="padding: 8px 6px;">Facility</th>
+                                <th style="padding: 8px 6px;">Contact</th>
+                                <th style="padding: 8px 6px; text-align: right;">Reminder</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doc-followup-tbody">
+                            <tr>
+                                <td colspan="4" style="padding: 14px 6px; text-align: center; color: #576561;">No follow-up reviews scheduled for tomorrow</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 2. HOSPITAL ADMIN / DOCTOR DASHBOARD VIEW -->
     <div id="hospital-admin-dashboard-view">    
@@ -11710,6 +11909,19 @@ function openPrintPrescription(uhid, name, doctor, complaints, vitals, rx) {
     document.getElementById("app-workspace").style.display = "flex";
     document.getElementById("current-user-name").innerText = currentUser.name;
     document.getElementById("current-user-role").innerText = `${currentUser.role} (${currentUser.department || ''})`;
+    const isDoctorRole = currentUser && String(currentUser.role || '').toUpperCase() === 'DOCTOR';
+const docDashEl = document.getElementById('doctor-clinical-dashboard');
+if (docDashEl) {
+  docDashEl.style.display = isDoctorRole ? 'block' : 'none';
+  Array.from(docDashEl.parentElement.children).forEach(el => {
+    if (el.id !== 'doctor-clinical-dashboard') {
+      el.style.display = isDoctorRole ? 'none' : '';
+    }
+  });
+  if (isDoctorRole && typeof renderArvionDoctorDashboard === 'function') {
+    renderArvionDoctorDashboard();
+  }
+}
 
     // Ensure all tabs including billing are always available
     const defaultTabs = ['dashboard', 'registration', 'opd', 'billing', 'lab', 'ipd', 'beds', 'pharmacy', 'abdm'];
@@ -21662,6 +21874,246 @@ window.saveMisPdfSetting = function() {
     }
   });
 })();
+let arvionDocWorkspace = JSON.parse(localStorage.getItem('arvion_doc_workspace') || JSON.stringify({
+  doctorName: '',
+  specialty: '',
+  regNumber: '',
+  dutyStatus: 'In Clinic',
+  activeDeskTab: 'walkin',
+  queue: [],
+  followUps: [],
+  locations: [],
+  weeklyCounts: [0, 0, 0, 0, 0, 0, 0]
+}));
+
+function persistArvionDocWorkspace() {
+  localStorage.setItem('arvion_doc_workspace', JSON.stringify(arvionDocWorkspace));
+}
+
+window.editArvionDoctorProfile = function() {
+  const newName = prompt('Enter Clinician Full Name:', arvionDocWorkspace.doctorName || '');
+  if (newName === null) return;
+  const newSpec = prompt('Enter Qualification & Department:', arvionDocWorkspace.specialty || '');
+  if (newSpec === null) return;
+  const newReg = prompt('Enter Medical Registration No. (Optional):', arvionDocWorkspace.regNumber || '');
+  if (newReg === null) return;
+
+  arvionDocWorkspace.doctorName = newName.trim();
+  arvionDocWorkspace.specialty = newSpec.trim();
+  arvionDocWorkspace.regNumber = newReg.trim();
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.saveArvionDoctorDutyStatus = function() {
+  const sel = document.getElementById('doc-duty-status');
+  if (!sel) return;
+  arvionDocWorkspace.dutyStatus = sel.value;
+  persistArvionDocWorkspace();
+};
+
+window.switchDocDeskTab = function(tabKey) {
+  arvionDocWorkspace.activeDeskTab = tabKey;
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.addArvionPracticeLocation = function() {
+  const name = prompt('Enter Hospital / Outpatient Wing Name:', '');
+  if (!name || !name.trim()) return;
+  arvionDocWorkspace.locations.push({ name: name.trim(), today: 0, total: 0 });
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.deleteArvionPracticeLocation = function(idx) {
+  if (!arvionDocWorkspace.locations[idx]) return;
+  arvionDocWorkspace.locations.splice(idx, 1);
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.openDocQuickAddModal = function() {
+  const type = prompt('Type "1" to add to Today\'s Consultation Queue, or "2" to add a Tomorrow Follow-Up Reminder:', '');
+  if (!type) return;
+  const patientName = prompt('Patient Full Name:', '');
+  if (!patientName || !patientName.trim()) return;
+  const facility = prompt('Facility / Wing Name:', '');
+  if (!facility || !facility.trim()) return;
+
+  if (type.trim() === '2') {
+    const mobile = prompt('Patient Contact Number:', '') || '-';
+    arvionDocWorkspace.followUps.unshift({
+      patientName: patientName.trim(),
+      facility: facility.trim(),
+      mobile: mobile.trim()
+    });
+  } else {
+    const reason = prompt('Chief Complaint / Visit Type:', '') || 'Consultation';
+    arvionDocWorkspace.queue.unshift({
+      token: 'T-' + (arvionDocWorkspace.queue.length + 1),
+      patientName: patientName.trim(),
+      facility: facility.trim(),
+      reason: reason.trim(),
+      slotType: arvionDocWorkspace.activeDeskTab || 'walkin',
+      status: 'Waiting'
+    });
+    const todayIdx = (new Date().getDay() + 6) % 7;
+    arvionDocWorkspace.weeklyCounts[todayIdx] = (arvionDocWorkspace.weeklyCounts[todayIdx] || 0) + 1;
+  }
+
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.completeDocQueueConsult = function(idx) {
+  if (!arvionDocWorkspace.queue[idx]) return;
+  arvionDocWorkspace.queue[idx].status = 'Completed';
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.deleteDocQueueConsult = function(idx) {
+  if (!arvionDocWorkspace.queue[idx]) return;
+  arvionDocWorkspace.queue.splice(idx, 1);
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.deleteDocFollowUpItem = function(idx) {
+  if (!arvionDocWorkspace.followUps[idx]) return;
+  arvionDocWorkspace.followUps.splice(idx, 1);
+  persistArvionDocWorkspace();
+  renderArvionDoctorDashboard();
+};
+
+window.sendArvionFollowUpReminder = function(idx) {
+  const item = arvionDocWorkspace.followUps[idx];
+  if (!item) return;
+  alert(`Follow-up reminder logged for ${item.patientName} (${item.mobile}).`);
+};
+
+window.renderArvionDoctorDashboard = function() {
+  const nameEl = document.getElementById('doc-dash-name');
+  const specEl = document.getElementById('doc-dash-specialty');
+  const dutyEl = document.getElementById('doc-duty-status');
+  if (nameEl) nameEl.textContent = arvionDocWorkspace.doctorName || 'Doctor Profile (Not Configured)';
+  if (specEl) {
+    const parts = [arvionDocWorkspace.specialty, arvionDocWorkspace.regNumber ? `Reg. No: ${arvionDocWorkspace.regNumber}` : ''].filter(Boolean);
+    specEl.textContent = parts.length > 0 ? parts.join(' • ') : 'Click "Edit Profile" to set clinician name, qualification & department';
+  }
+  if (dutyEl) dutyEl.value = arvionDocWorkspace.dutyStatus || 'In Clinic';
+
+  const allTemplates = JSON.parse(localStorage.getItem('arvion_mis_all_templates') || '[]');
+  const repTemplates = JSON.parse(localStorage.getItem('arvion_mis_report_templates') || '[]');
+  const todayCount = arvionDocWorkspace.queue.length;
+  const weekTotal = (arvionDocWorkspace.weeklyCounts || []).reduce((a, b) => a + b, 0);
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+  setTxt('doc-kpi-today-patients', todayCount);
+  setTxt('doc-kpi-week-patients', weekTotal);
+  setTxt('doc-kpi-month-patients', weekTotal);
+  setTxt('doc-kpi-today-appts', todayCount);
+  setTxt('doc-kpi-tomorrow-appts', arvionDocWorkspace.followUps.length);
+  setTxt('doc-kpi-all-appts', weekTotal);
+  setTxt('doc-kpi-rx', arvionDocWorkspace.queue.filter(q => q.status === 'Completed').length);
+  setTxt('doc-kpi-drugs', allTemplates.length);
+  setTxt('doc-kpi-lab-orders', repTemplates.length);
+  setTxt('doc-kpi-dose-rules', arvionDocWorkspace.locations.length);
+
+  const isWalkin = (arvionDocWorkspace.activeDeskTab || 'walkin') === 'walkin';
+  const walkBtn = document.getElementById('doc-tab-walkin');
+  const bookBtn = document.getElementById('doc-tab-booked');
+  if (walkBtn) {
+    walkBtn.style.background = isWalkin ? '#134e4a' : 'transparent';
+    walkBtn.style.color = isWalkin ? '#ffffff' : '#1c2826';
+  }
+  if (bookBtn) {
+    bookBtn.style.background = !isWalkin ? '#134e4a' : 'transparent';
+    bookBtn.style.color = !isWalkin ? '#ffffff' : '#1c2826';
+  }
+
+  const deskContainer = document.getElementById('doc-desk-list-container');
+  if (deskContainer) {
+    const filteredQueue = arvionDocWorkspace.queue
+      .map((item, idx) => ({ ...item, _idx: idx }))
+      .filter(q => (q.slotType || 'walkin') === (arvionDocWorkspace.activeDeskTab || 'walkin'));
+
+    if (filteredQueue.length === 0) {
+      deskContainer.innerHTML = `<div style="padding: 20px 12px; text-align: center; color: #576561; font-size: 12.5px; background: #f8f7f3; border-radius: 6px; border: 1px dashed #d6d3c9;">No patients in ${isWalkin ? 'Walk-In Triage' : 'Booked Slots'}. Click <strong>+ Add Consult / Follow-Up</strong> to add one.</div>`;
+    } else {
+      deskContainer.innerHTML = filteredQueue.map(q => `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e8e6df; border-radius: 6px; margin-bottom: 8px; background: #ffffff;">
+          <div>
+            <div style="font-weight: 700; color: #134e4a; font-size: 13px;">${q.token} &bull; ${q.patientName}</div>
+            <div style="font-size: 11.5px; color: #576561;">${q.facility} &bull; ${q.reason}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: ${q.status === 'Completed' ? '#f0fdf4' : '#fef3c7'}; color: ${q.status === 'Completed' ? '#134e4a' : '#92400e'};">${q.status}</span>
+            ${q.status !== 'Completed' ? `<button type="button" onclick="completeDocQueueConsult(${q._idx})" style="background: #134e4a; color: #ffffff; border: none; border-radius: 4px; padding: 4px 9px; font-size: 11.5px; cursor: pointer;">Complete</button>` : ''}
+            <button type="button" onclick="deleteDocQueueConsult(${q._idx})" title="Remove" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 4px; padding: 3px 7px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  const locTbody = document.getElementById('doc-practice-locations-tbody');
+  if (locTbody) {
+    if (arvionDocWorkspace.locations.length === 0) {
+      locTbody.innerHTML = '<tr><td colspan="5" style="padding: 12px 6px; text-align: center; color: #576561;">No practice locations linked yet</td></tr>';
+    } else {
+      locTbody.innerHTML = arvionDocWorkspace.locations.map((loc, i) => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 6px;">${i + 1}</td>
+          <td style="padding: 8px 6px; font-weight: 600; color: #134e4a;">${loc.name}</td>
+          <td style="padding: 8px 6px; text-align: center;"><span style="background: #f0fdf4; color: #134e4a; font-weight: 700; padding: 2px 8px; border-radius: 10px; font-size: 11.5px;">${loc.today || 0}</span></td>
+          <td style="padding: 8px 6px; text-align: center;"><span style="background: #f3f2ed; color: #1c2826; font-weight: 700; padding: 2px 8px; border-radius: 10px; font-size: 11.5px;">${loc.total || 0}</span></td>
+          <td style="padding: 8px 6px; text-align: right;">
+            <button type="button" onclick="deleteArvionPracticeLocation(${i})" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  const barsEl = document.getElementById('doc-weekly-bars');
+  if (barsEl) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const counts = arvionDocWorkspace.weeklyCounts || [0, 0, 0, 0, 0, 0, 0];
+    const maxVal = Math.max(1, ...counts);
+    barsEl.innerHTML = days.map((d, i) => {
+      const val = counts[i] || 0;
+      const pct = Math.max(10, Math.round((val / maxVal) * 75));
+      return `
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+          <span style="font-size: 10.5px; font-weight: 700; color: #134e4a;">${val}</span>
+          <div style="width: 100%; max-width: 24px; height: ${pct}px; background: ${val > 0 ? '#0f766e' : '#cbd5e1'}; border-radius: 4px 4px 0 0;"></div>
+          <span style="font-size: 10.5px; color: #576561; font-weight: 600;">${d}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const fuTbody = document.getElementById('doc-followup-tbody');
+  if (fuTbody) {
+    if (arvionDocWorkspace.followUps.length === 0) {
+      fuTbody.innerHTML = '<tr><td colspan="4" style="padding: 14px 6px; text-align: center; color: #576561;">No follow-up reviews scheduled for tomorrow</td></tr>';
+    } else {
+      fuTbody.innerHTML = arvionDocWorkspace.followUps.map((f, i) => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 6px; font-weight: 600; color: #134e4a;">${f.patientName}</td>
+          <td style="padding: 8px 6px; color: #576561;">${f.facility}</td>
+          <td style="padding: 8px 6px;">${f.mobile}</td>
+          <td style="padding: 8px 6px; text-align: right; white-space: nowrap;">
+            <button type="button" onclick="sendArvionFollowUpReminder(${i})" style="background: #134e4a; color: #ffffff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; margin-right: 4px;"><i class="fa-solid fa-bell"></i> Notify</button>
+            <button type="button" onclick="deleteDocFollowUpItem(${i})" title="Remove" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 4px; padding: 2px 6px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+};
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
