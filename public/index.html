@@ -1187,30 +1187,55 @@
         </div>
       </div>
 
-      <!-- 2. PARTNER LABS -->
-      <div id="dd-panel-labs" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Partner Diagnostic Labs</h4>
-        <form onsubmit="addArvionPartnerLab(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;">
-          <input id="dd-lab-name" type="text" required placeholder="Diagnostic Lab Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <input id="dd-lab-code" type="text" placeholder="Lab Code / NABL ID" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <input id="dd-lab-contact" type="text" placeholder="Contact Number / Email" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Connect Lab</button>
-        </form>
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-            <thead>
-              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
-                <th style="padding: 9px 10px;">#</th>
-                <th style="padding: 9px 10px;">Lab Name</th>
-                <th style="padding: 9px 10px;">Lab Code</th>
-                <th style="padding: 9px 10px;">Contact</th>
-                <th style="padding: 9px 10px;">Action</th>
-              </tr>
-            </thead>
-            <tbody id="dd-labs-tbody">
-              <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No partner labs connected yet.</td></tr>
-            </tbody>
-          </table>
+      <!-- 2. PARTNER LABS (REVERSED ARVION SPLIT LAYOUT) -->
+      <div id="dd-panel-labs" class="dd-subpanel" style="display: none; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start;">
+        <!-- LEFT: Linked Labs Table -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;">
+            <h4 style="margin: 0; color: #134e4a;">Linked Diagnostic Partners</h4>
+            <input id="dd-lab-search" type="text" oninput="renderDoctorDeskAll()" placeholder="Search lab or clinic..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 190px;">
+          </div>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                  <th style="padding: 8px;">Partner Lab</th>
+                  <th style="padding: 8px;">Clinic</th>
+                  <th style="padding: 8px;">Share (%)</th>
+                  <th style="padding: 8px;">Status</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dd-labs-tbody">
+                <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No partner labs linked yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIGHT: Link / Edit Partner Lab Form -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 18px;">
+          <h4 id="dd-lab-form-title" style="margin: 0 0 12px; color: #134e4a;">Link Partner Lab</h4>
+          <form onsubmit="saveArvionPartnerLab(event)" style="display: grid; gap: 11px;">
+            <input id="dd-lab-edit-idx" type="hidden" value="-1">
+            <div>
+              <label style="font-size: 11px; font-weight: 600; color: #475569;">Diagnostic Lab Name *</label>
+              <input id="dd-lab-name" required placeholder="Enter diagnostic center name" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 600; color: #475569;">Referral Share (%) *</label>
+              <input id="dd-lab-share" type="number" min="0" max="100" required placeholder="0" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: 600; color: #475569;">Assigned Clinic *</label>
+              <input id="dd-lab-clinic" list="dd-lab-clinic-options" required placeholder="Select or type clinic" style="width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+              <datalist id="dd-lab-clinic-options"></datalist>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px;">
+              <button type="button" id="dd-lab-cancel-btn" onclick="resetArvionLabForm()" style="display: none; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Link</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -22710,7 +22735,7 @@ window.renderArvionDoctorDashboard = function() {
     document.querySelectorAll('.dd-subpanel').forEach(p => p.style.display = 'none');
     const target = document.getElementById('dd-panel-' + subKey);
     if (target) {
-      target.style.display = subKey === 'discount' ? 'grid' : 'block';
+      target.style.display = (subKey === 'discount' || subKey === 'labs') ? 'grid' : 'block';
     }
     document.querySelectorAll('.doc-desk-pill').forEach(btn => {
       const isMatch = btn.getAttribute('data-sub') === subKey;
@@ -22752,17 +22777,25 @@ window.renderArvionDoctorDashboard = function() {
         : 'No clinics linked yet.';
     }
     // 2. Partner Labs
-    const labsBody = document.getElementById('dd-labs-tbody');
-    if (labsBody) {
-      labsBody.innerHTML = d.labs.length ? d.labs.map((l, i) => `
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:8px 10px;">${i + 1}</td>
-          <td style="padding:8px 10px; font-weight:600;">${l.name}</td>
-          <td style="padding:8px 10px;">${l.code || '-'}</td>
-          <td style="padding:8px 10px;">${l.contact || '-'}</td>
-          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('labs', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
-        </tr>`).join('') : '<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">No partner labs connected yet.</td></tr>';
-    }
+ const clinicOpts = document.getElementById('dd-lab-clinic-options');
+ if (clinicOpts) clinicOpts.innerHTML = d.clinics.map(c => `<option value="${c.name}">`).join('');
+ const labsBody = document.getElementById('dd-labs-tbody');
+ if (labsBody) {
+   const q = (document.getElementById('dd-lab-search')?.value || '').toLowerCase();
+   const rows = d.labs.map((l, i) => ({ ...l, i })).filter(l => !q || l.name.toLowerCase().includes(q) || (l.clinic || '').toLowerCase().includes(q));
+   labsBody.innerHTML = rows.length ? rows.map(l => `
+     <tr style="border-bottom:1px solid #f1f5f9;">
+       <td style="padding:8px;font-weight:600;">${l.name}</td>
+       <td style="padding:8px;">${l.clinic || '-'}</td>
+       <td style="padding:8px;font-weight:600;color:#134e4a;">${l.share ?? 0}%</td>
+       <td style="padding:8px;"><span style="background:${l.status==='Active'?'#e6f4f1':'#fef3c7'};color:${l.status==='Active'?'#134e4a':'#92400e'};padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">${l.status||'Pending'}</span></td>
+       <td style="padding:8px;white-space:nowrap;">
+         <button type="button" onclick="toggleArvionLabStatus(${l.i})" title="Toggle Active/Pending" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-check"></i></button>
+         <button type="button" onclick="editArvionPartnerLab(${l.i})" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>
+         <button type="button" onclick="deleteArvionDocItem('labs', ${l.i})" title="Remove" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+       </td>
+     </tr>`).join('') : '<tr><td colspan="5" style="padding:16px;text-align:center;color:#64748b;">No partner labs linked yet.</td></tr>';
+ }
     // 4. Clinics
     const clinicsBody = document.getElementById('dd-clinics-tbody');
     if (clinicsBody) {
@@ -22900,18 +22933,49 @@ window.renderArvionDoctorDashboard = function() {
     alert('Clinician profile saved.');
   };
 
-  window.addArvionPartnerLab = function(e) {
-    e.preventDefault();
-    const d = getArvionDocData();
-    d.labs.push({
-      name: document.getElementById('dd-lab-name').value.trim(),
-      code: document.getElementById('dd-lab-code').value.trim(),
-      contact: document.getElementById('dd-lab-contact').value.trim()
-    });
-    e.target.reset();
-    saveArvionDocData(d);
-    renderDoctorDeskAll();
-  };
+  window.saveArvionPartnerLab = function(e) {
+e.preventDefault();
+const d = getArvionDocData();
+const idx = parseInt(document.getElementById('dd-lab-edit-idx').value, 10);
+const entry = {
+name: document.getElementById('dd-lab-name').value.trim(),
+share: document.getElementById('dd-lab-share').value.trim(),
+clinic: document.getElementById('dd-lab-clinic').value.trim(),
+status: idx >= 0 && d.labs[idx] ? d.labs[idx].status : 'Active'
+};
+if (idx >= 0) d.labs[idx] = entry; else d.labs.push(entry);
+resetArvionLabForm();
+saveArvionDocData(d);
+renderDoctorDeskAll();
+};
+
+window.editArvionPartnerLab = function(idx) {
+const l = getArvionDocData().labs[idx];
+if (!l) return;
+document.getElementById('dd-lab-edit-idx').value = idx;
+document.getElementById('dd-lab-name').value = l.name || '';
+document.getElementById('dd-lab-share').value = l.share || '';
+document.getElementById('dd-lab-clinic').value = l.clinic || '';
+document.getElementById('dd-lab-form-title').innerText = 'Edit Partner Lab';
+document.getElementById('dd-lab-cancel-btn').style.display = 'inline-block';
+};
+
+window.toggleArvionLabStatus = function(idx) {
+const d = getArvionDocData();
+if (!d.labs[idx]) return;
+d.labs[idx].status = d.labs[idx].status === 'Active' ? 'Pending' : 'Active';
+saveArvionDocData(d);
+renderDoctorDeskAll();
+};
+
+window.resetArvionLabForm = function() {
+document.getElementById('dd-lab-edit-idx').value = '-1';
+document.getElementById('dd-lab-name').value = '';
+document.getElementById('dd-lab-share').value = '';
+document.getElementById('dd-lab-clinic').value = '';
+document.getElementById('dd-lab-form-title').innerText = 'Link Partner Lab';
+document.getElementById('dd-lab-cancel-btn').style.display = 'none';
+};
 
   window.addArvionClinicFromDesk = function(e) {
     e.preventDefault();
