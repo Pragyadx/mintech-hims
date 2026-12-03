@@ -1094,42 +1094,97 @@
         </div>
       </div>
 
-      <!-- 1. MY PROFILE -->
-      <div id="dd-panel-profile" class="dd-subpanel" style="background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Clinician Profile &amp; Credentials</h4>
-        <form onsubmit="saveArvionDocProfile(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Full Name *</label>
-            <input id="dd-prof-name" type="text" required placeholder="e.g., Dr. Pragya Dhiman" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+      <!-- 1. MY PROFILE (REORDERED, ORIGINAL ARVION LAYOUT) -->
+      <div id="dd-panel-profile" class="dd-subpanel" style="display: grid; grid-template-columns: 2.3fr 1fr; gap: 18px; align-items: start;">
+        <form onsubmit="saveArvionDocProfile(event)" style="display: grid; gap: 16px;">
+          <!-- A. Clinical & ABDM Credentials -->
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Clinical &amp; ABDM Credentials</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Specialty *</label><input id="dd-p-spec" required placeholder="e.g., General Medicine" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Focus Area</label><input id="dd-p-focus" placeholder="e.g., Cardiology / OPD" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Years Active *</label><input id="dd-p-exp" type="number" min="0" required placeholder="0" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Clinical Role</label><input id="dd-p-role" placeholder="e.g., Senior Consultant" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Practice Category</label><select id="dd-p-ptype" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"><option value="Consultant">Consultant</option><option value="Resident">Resident</option><option value="Visiting Specialist">Visiting Specialist</option></select></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">ABDM HPR ID (14-Digit)</label><input id="dd-p-hpr" placeholder="e.g., 71-2201-5053-3279" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Council Reg. No.</label><input id="dd-p-reg" placeholder="NMC / State Reg ID" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Council State</label><input id="dd-p-state" placeholder="e.g., Uttar Pradesh / Delhi" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151;padding-top:16px;"><input id="dd-p-hidespec" type="checkbox"> Hide Specialty on Slip</label>
+            </div>
           </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Qualification *</label>
-            <input id="dd-prof-qual" type="text" required placeholder="e.g., MBBS, MD / MS" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+
+          <!-- B. Academic Background -->
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 18px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Academic Background</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Primary Degree *</label><input id="dd-p-ug" required placeholder="e.g., MBBS" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Primary University *</label><input id="dd-p-uginst" required placeholder="Medical College / University" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Postgraduate Degree</label><input id="dd-p-pg" placeholder="e.g., MD / MS / DNB" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">PG University</label><input id="dd-p-pginst" placeholder="PG Institute" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div style="grid-column: 1 / -1;"><label style="font-size:11px;font-weight:600;color:#475569;">Additional Fellowship / Training</label><input id="dd-p-otheredu" placeholder="Optional fellowship or certification" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+            </div>
           </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Department / Specialty *</label>
-            <input id="dd-prof-dept" type="text" required placeholder="e.g., General Medicine / Surgery" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+
+          <!-- C. Identity & Contact -->
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 18px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Identity &amp; Contact</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Salutation</label><select id="dd-p-title" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"><option value="Dr.">Dr.</option><option value="Prof.">Prof.</option></select></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Given Name *</label><input id="dd-p-fname" required placeholder="First name" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Surname *</label><input id="dd-p-lname" required placeholder="Last name" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Public Display Name *</label><input id="dd-p-dname" required placeholder="Name printed on Rx" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Date of Birth</label><input id="dd-p-dob" type="date" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Gender</label><select id="dd-p-gender" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"><option value="">Select</option><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Languages</label><input id="dd-p-lang" placeholder="e.g., English, Hindi" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Mobile *</label><input id="dd-p-phone" required placeholder="10-digit mobile" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Email *</label><input id="dd-p-email" type="email" required placeholder="doctor@clinic.com" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">City</label><input id="dd-p-city" placeholder="City" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">PIN Code</label><input id="dd-p-zip" placeholder="6-digit PIN" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Address</label><input id="dd-p-addr" placeholder="Clinic / residential street" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+            </div>
           </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Medical Council Reg. No.</label>
-            <input id="dd-prof-reg" type="text" placeholder="e.g., NMC / State Reg ID" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Contact Phone</label>
-            <input id="dd-prof-phone" type="text" placeholder="10-digit mobile number" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Standard Consult Fee (₹)</label>
-            <input id="dd-prof-fee" type="number" min="0" placeholder="0" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div style="grid-column: 1 / -1;">
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Prescription Footer / Bio Note</label>
-            <input id="dd-prof-bio" type="text" placeholder="Optional note printed on clinical slips" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
-            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Clinician Profile</button>
+
+          <!-- D. Verification Files & On-Call Status -->
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 18px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Verification Files &amp; On-Call Status</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Government ID Proof</label><input type="file" onchange="setDocFileLabel('dd-f-id', this)" style="font-size:12px;width:100%;"><span id="dd-f-id" style="font-size:11px;color:#134e4a;"></span></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Council License Copy</label><input type="file" onchange="setDocFileLabel('dd-f-lic', this)" style="font-size:12px;width:100%;"><span id="dd-f-lic" style="font-size:11px;color:#134e4a;"></span></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Digital Signature (PNG/JPG)</label><input type="file" accept="image/*" onchange="setDocFileLabel('dd-f-sig', this)" style="font-size:12px;width:100%;"><span id="dd-f-sig" style="font-size:11px;color:#134e4a;"></span></div>
+              <div>
+                <label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">On-Call Emergency Availability</label>
+                <label style="font-size:13px;margin-right:12px;"><input type="radio" name="dd-p-emerg" value="Yes"> Yes</label>
+                <label style="font-size:13px;"><input type="radio" name="dd-p-emerg" value="No" checked> No</label>
+              </div>
+            </div>
+            <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 9px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save &amp; Update Profile</button>
+            </div>
           </div>
         </form>
+
+        <!-- RIGHT SUMMARY CARD (REVERSED FROM SPIRALSHEALTH) -->
+        <div style="display: grid; gap: 14px;">
+          <div style="background: #134e4a; color: #fff; border-radius: 8px; padding: 18px;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+              <div id="dd-card-avatar" style="width: 48px; height: 48px; border-radius: 50%; background: #0f766e; border: 2px solid #99f6e4; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">DR</div>
+              <div>
+                <div id="dd-card-name" style="font-weight: 700; font-size: 15px;">Clinician Not Configured</div>
+                <div id="dd-card-qual" style="font-size: 12px; color: #ccfbf1;">Qualification &amp; Specialty</div>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(255,255,255,0.08); padding: 10px; border-radius: 6px; font-size: 12px;">
+              <div>Active Clinics: <strong id="dd-stat-clinics">0</strong></div>
+              <div>Total Patients: <strong id="dd-stat-patients">0</strong></div>
+              <div>Focus Area: <strong id="dd-stat-focus">-</strong></div>
+              <div>On-Call: <strong id="dd-stat-emerg">No</strong></div>
+            </div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 14px;">
+            <div style="font-size: 12px; font-weight: 700; color: #134e4a; margin-bottom: 8px;">Linked Practice Units</div>
+            <div id="dd-card-clinic-badges" style="display: grid; gap: 6px; font-size: 12px; color: #64748b;">No clinics linked yet.</div>
+          </div>
+        </div>
       </div>
 
       <!-- 2. PARTNER LABS -->
@@ -22673,14 +22728,28 @@ window.renderArvionDoctorDashboard = function() {
   function renderDoctorDeskAll() {
     const d = getArvionDocData();
     // 1. Profile
-    if (document.getElementById('dd-prof-name')) {
-      document.getElementById('dd-prof-name').value = d.profile.name || '';
-      document.getElementById('dd-prof-qual').value = d.profile.qual || '';
-      document.getElementById('dd-prof-dept').value = d.profile.dept || '';
-      document.getElementById('dd-prof-reg').value = d.profile.reg || '';
-      document.getElementById('dd-prof-phone').value = d.profile.phone || '';
-      document.getElementById('dd-prof-fee').value = d.profile.fee || '';
-      document.getElementById('dd-prof-bio').value = d.profile.bio || '';
+    const p = d.profile || {};
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('dd-p-title', p.title || 'Dr.'); setV('dd-p-fname', p.fname); setV('dd-p-lname', p.lname);
+    setV('dd-p-dname', p.name); setV('dd-p-dob', p.dob); setV('dd-p-gender', p.gender);
+    setV('dd-p-lang', p.lang); setV('dd-p-phone', p.phone); setV('dd-p-email', p.email);
+    setV('dd-p-city', p.city); setV('dd-p-zip', p.zip); setV('dd-p-addr', p.addr);
+    setV('dd-p-ug', p.ug); setV('dd-p-uginst', p.uginst); setV('dd-p-pg', p.pg);
+    setV('dd-p-pginst', p.pginst); setV('dd-p-otheredu', p.otheredu);
+    setV('dd-p-spec', p.dept); setV('dd-p-focus', p.focus); setV('dd-p-exp', p.exp);
+    setV('dd-p-role', p.role); setV('dd-p-ptype', p.ptype || 'Consultant');
+    setV('dd-p-hpr', p.hpr); setV('dd-p-reg', p.reg); setV('dd-p-state', p.state);
+    if (document.getElementById('dd-p-hidespec')) document.getElementById('dd-p-hidespec').checked = !!p.hideSpec;
+    if (document.getElementById('dd-card-name')) {
+      document.getElementById('dd-card-name').innerText = p.name || 'Clinician Not Configured';
+      document.getElementById('dd-card-qual').innerText = [p.qual, p.dept].filter(Boolean).join(' • ') || 'Qualification & Specialty';
+      document.getElementById('dd-stat-clinics').innerText = d.clinics.length;
+      document.getElementById('dd-stat-patients').innerText = d.patients.length;
+      document.getElementById('dd-stat-focus').innerText = p.focus || '-';
+      document.getElementById('dd-stat-emerg').innerText = p.emerg || 'No';
+      document.getElementById('dd-card-clinic-badges').innerHTML = d.clinics.length
+        ? d.clinics.map(c => `<div style="background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;padding:6px 10px;border-radius:6px;font-weight:600;">${c.name}</div>`).join('')
+        : 'No clinics linked yet.';
     }
     // 2. Partner Labs
     const labsBody = document.getElementById('dd-labs-tbody');
@@ -22804,20 +22873,31 @@ window.renderArvionDoctorDashboard = function() {
     }
   }
 
+ window.setDocFileLabel = function(spanId, input) {
+    const el = document.getElementById(spanId);
+    if (el && input.files && input.files[0]) el.innerText = 'Attached: ' + input.files[0].name;
+  };
+
   window.saveArvionDocProfile = function(e) {
     e.preventDefault();
     const d = getArvionDocData();
+    const g = id => (document.getElementById(id)?.value || '').trim();
+    const emerg = document.querySelector('input[name="dd-p-emerg"]:checked')?.value || 'No';
     d.profile = {
-      name: document.getElementById('dd-prof-name').value.trim(),
-      qual: document.getElementById('dd-prof-qual').value.trim(),
-      dept: document.getElementById('dd-prof-dept').value.trim(),
-      reg: document.getElementById('dd-prof-reg').value.trim(),
-      phone: document.getElementById('dd-prof-phone').value.trim(),
-      fee: document.getElementById('dd-prof-fee').value.trim(),
-      bio: document.getElementById('dd-prof-bio').value.trim()
+      title: g('dd-p-title'), fname: g('dd-p-fname'), lname: g('dd-p-lname'),
+      name: g('dd-p-dname') || `${g('dd-p-title')} ${g('dd-p-fname')} ${g('dd-p-lname')}`.trim(),
+      dob: g('dd-p-dob'), gender: g('dd-p-gender'), lang: g('dd-p-lang'),
+      phone: g('dd-p-phone'), email: g('dd-p-email'), city: g('dd-p-city'),
+      zip: g('dd-p-zip'), addr: g('dd-p-addr'),
+      qual: [g('dd-p-ug'), g('dd-p-pg')].filter(Boolean).join(', '),
+      ug: g('dd-p-ug'), uginst: g('dd-p-uginst'), pg: g('dd-p-pg'), pginst: g('dd-p-pginst'), otheredu: g('dd-p-otheredu'),
+      dept: g('dd-p-spec'), focus: g('dd-p-focus'), exp: g('dd-p-exp'), role: g('dd-p-role'),
+      ptype: g('dd-p-ptype'), hpr: g('dd-p-hpr'), reg: g('dd-p-reg'), state: g('dd-p-state'),
+      hideSpec: !!document.getElementById('dd-p-hidespec')?.checked, emerg
     };
     saveArvionDocData(d);
-    alert('Clinician profile updated.');
+    renderDoctorDeskAll();
+    alert('Clinician profile saved.');
   };
 
   window.addArvionPartnerLab = function(e) {
