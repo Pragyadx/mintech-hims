@@ -11921,10 +11921,7 @@ function openPrintPrescription(uhid, name, doctor, complaints, vitals, rx) {
       renderArvionDoctorDashboard();
     }
   }
-  if (isDoctorRole && typeof renderArvionDoctorDashboard === 'function') {
-    renderArvionDoctorDashboard();
-  }
-}
+  
 
     // Ensure all tabs including billing are always available
     const defaultTabs = ['dashboard', 'registration', 'opd', 'billing', 'lab', 'ipd', 'beds', 'pharmacy', 'abdm'];
