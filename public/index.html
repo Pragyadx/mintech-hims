@@ -11910,14 +11910,17 @@ function openPrintPrescription(uhid, name, doctor, complaints, vitals, rx) {
     document.getElementById("current-user-name").innerText = currentUser.name;
     document.getElementById("current-user-role").innerText = `${currentUser.role} (${currentUser.department || ''})`;
     const isDoctorRole = currentUser && String(currentUser.role || '').toUpperCase() === 'DOCTOR';
-const docDashEl = document.getElementById('doctor-clinical-dashboard');
-if (docDashEl) {
-  docDashEl.style.display = isDoctorRole ? 'block' : 'none';
-  Array.from(docDashEl.parentElement.children).forEach(el => {
-    if (el.id !== 'doctor-clinical-dashboard') {
-      el.style.display = isDoctorRole ? 'none' : '';
+  const docDashEl = document.getElementById('doctor-clinical-dashboard');
+  const adminDashEl = document.getElementById('hospital-admin-dashboard-view');
+  if (docDashEl) {
+    docDashEl.style.display = isDoctorRole ? 'block' : 'none';
+    if (adminDashEl) {
+      adminDashEl.style.display = isDoctorRole ? 'none' : '';
     }
-  });
+    if (isDoctorRole && typeof renderArvionDoctorDashboard === 'function') {
+      renderArvionDoctorDashboard();
+    }
+  }
   if (isDoctorRole && typeof renderArvionDoctorDashboard === 'function') {
     renderArvionDoctorDashboard();
   }
