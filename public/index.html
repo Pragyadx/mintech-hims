@@ -1061,10 +1061,400 @@
     <!-- ========================================================= -->
     <!-- ARVION DOCTOR PORTAL: 12 MODULE WORKSPACE SECTIONS (2-13) -->
     <!-- ========================================================= -->
-    <section id="tab-doc-desk" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Doctor Desk</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — consultation schedules, slot management, and visiting clinicians will be built here next.</p>
+    <!-- 2. DOCTOR DESK (12-MODULE CLINICAL WORKSPACE) -->
+    <section id="tab-doc-desk" class="tab-content" style="display: none; padding: 22px 26px; background: #f8f7f3; min-height: calc(100vh - 60px);">
+      <!-- Top Sub-Navigation Ribbon -->
+      <div style="background: #ffffff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="background: #134e4a; color: #ffffff; width: 28px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;">
+              <i class="fa-solid fa-user-doctor"></i>
+            </span>
+            <div>
+              <h3 style="margin: 0; font-size: 16px; color: #134e4a;">Doctor Desk</h3>
+              <span style="font-size: 11px; color: #576561;">Clinician profile, clinics, appointments, discounts, reports & activity logs</span>
+            </div>
+          </div>
+          <span id="doc-desk-active-badge" style="font-size: 11px; font-weight: 700; color: #134e4a; background: #e6f4f1; padding: 4px 10px; border-radius: 20px;">1. My Profile</span>
+        </div>
+
+        <div id="doc-desk-nav-pills" style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <button type="button" class="doc-desk-pill active" data-sub="profile" onclick="switchDoctorDeskTab('profile', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #134e4a; background: #134e4a; color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;">1. My Profile</button>
+          <button type="button" class="doc-desk-pill" data-sub="labs" onclick="switchDoctorDeskTab('labs', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">2. Partner Labs</button>
+          <button type="button" class="doc-desk-pill" data-sub="add-clinic" onclick="switchDoctorDeskTab('add-clinic', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">3. New Clinic</button>
+          <button type="button" class="doc-desk-pill" data-sub="view-clinic" onclick="switchDoctorDeskTab('view-clinic', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">4. Clinic List</button>
+          <button type="button" class="doc-desk-pill" data-sub="patients" onclick="switchDoctorDeskTab('patients', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">5. Patient Directory</button>
+          <button type="button" class="doc-desk-pill" data-sub="appointments" onclick="switchDoctorDeskTab('appointments', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">6. Appointments</button>
+          <button type="button" class="doc-desk-pill" data-sub="discount" onclick="switchDoctorDeskTab('discount', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">7. Discount</button>
+          <button type="button" class="doc-desk-pill" data-sub="lab-results" onclick="switchDoctorDeskTab('lab-results', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">8. Lab Results</button>
+          <button type="button" class="doc-desk-pill" data-sub="case-notes" onclick="switchDoctorDeskTab('case-notes', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">9. Case Notes</button>
+          <button type="button" class="doc-desk-pill" data-sub="issue-cert" onclick="switchDoctorDeskTab('issue-cert', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">10. Issue Certificate</button>
+          <button type="button" class="doc-desk-pill" data-sub="doc-formats" onclick="switchDoctorDeskTab('doc-formats', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">11. Doc Formats</button>
+          <button type="button" class="doc-desk-pill" data-sub="activity-logs" onclick="switchDoctorDeskTab('activity-logs', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">12. Activity Logs</button>
+        </div>
+      </div>
+
+      <!-- 1. MY PROFILE -->
+      <div id="dd-panel-profile" class="dd-subpanel" style="background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Clinician Profile &amp; Credentials</h4>
+        <form onsubmit="saveArvionDocProfile(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Full Name *</label>
+            <input id="dd-prof-name" type="text" required placeholder="e.g., Dr. Pragya Dhiman" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Qualification *</label>
+            <input id="dd-prof-qual" type="text" required placeholder="e.g., MBBS, MD / MS" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Department / Specialty *</label>
+            <input id="dd-prof-dept" type="text" required placeholder="e.g., General Medicine / Surgery" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Medical Council Reg. No.</label>
+            <input id="dd-prof-reg" type="text" placeholder="e.g., NMC / State Reg ID" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Contact Phone</label>
+            <input id="dd-prof-phone" type="text" placeholder="10-digit mobile number" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Standard Consult Fee (₹)</label>
+            <input id="dd-prof-fee" type="number" min="0" placeholder="0" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Prescription Footer / Bio Note</label>
+            <input id="dd-prof-bio" type="text" placeholder="Optional note printed on clinical slips" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Clinician Profile</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. PARTNER LABS -->
+      <div id="dd-panel-labs" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Partner Diagnostic Labs</h4>
+        <form onsubmit="addArvionPartnerLab(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;">
+          <input id="dd-lab-name" type="text" required placeholder="Diagnostic Lab Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-lab-code" type="text" placeholder="Lab Code / NABL ID" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-lab-contact" type="text" placeholder="Contact Number / Email" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Connect Lab</button>
+        </form>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 9px 10px;">#</th>
+                <th style="padding: 9px 10px;">Lab Name</th>
+                <th style="padding: 9px 10px;">Lab Code</th>
+                <th style="padding: 9px 10px;">Contact</th>
+                <th style="padding: 9px 10px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-labs-tbody">
+              <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No partner labs connected yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. NEW CLINIC -->
+      <div id="dd-panel-add-clinic" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Register New Practice Location</h4>
+        <form onsubmit="addArvionClinicFromDesk(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Hospital / Clinic Name *</label>
+            <input id="dd-clinic-name" type="text" required placeholder="e.g., Main OPD Wing / City Clinic" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Room / Floor</label>
+            <input id="dd-clinic-room" type="text" placeholder="e.g., Room 104, Ground Floor" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">OPD Timings</label>
+            <input id="dd-clinic-timing" type="text" placeholder="e.g., Mon–Sat, 10:00 AM – 2:00 PM" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">City / Address</label>
+            <input id="dd-clinic-address" type="text" placeholder="Street, City" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          </div>
+          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Add Practice Location</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 4. CLINIC LIST -->
+      <div id="dd-panel-view-clinic" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <h4 style="margin: 0; color: #134e4a;">Active Practice Locations</h4>
+          <button type="button" onclick="switchDoctorDeskTab('add-clinic')" style="background: #e6f4f1; color: #134e4a; border: 1px solid #99f6e4; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ New Clinic</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 9px 10px;">#</th>
+                <th style="padding: 9px 10px;">Facility / Wing</th>
+                <th style="padding: 9px 10px;">Room</th>
+                <th style="padding: 9px 10px;">Timings</th>
+                <th style="padding: 9px 10px;">Address</th>
+                <th style="padding: 9px 10px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-clinics-tbody">
+              <tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b;">No practice locations added yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. PATIENT DIRECTORY -->
+      <div id="dd-panel-patients" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Outpatient Directory</h4>
+        <form onsubmit="addArvionPatientRecord(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px;">
+          <input id="dd-pat-name" type="text" required placeholder="Patient Full Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-pat-phone" type="text" required placeholder="Mobile Number *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-pat-age" type="text" placeholder="Age / Gender (e.g., 34 / F)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-pat-notes" type="text" placeholder="Primary Complaint / Tag" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Add Patient</button>
+        </form>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 9px 10px;">UHID</th>
+                <th style="padding: 9px 10px;">Patient Name</th>
+                <th style="padding: 9px 10px;">Phone</th>
+                <th style="padding: 9px 10px;">Age / Sex</th>
+                <th style="padding: 9px 10px;">Notes</th>
+                <th style="padding: 9px 10px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-patients-tbody">
+              <tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b;">No outpatient records entered yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 6. APPOINTMENTS -->
+      <div id="dd-panel-appointments" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Appointments</h4>
+        <form onsubmit="addArvionAppointmentSlot(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px;">
+          <input id="dd-appt-patient" type="text" required placeholder="Patient Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-appt-phone" type="text" placeholder="Contact Number" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-appt-date" type="date" required style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-appt-time" type="time" required style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <select id="dd-appt-type" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            <option value="Walk-In">Walk-In</option>
+            <option value="Booked Slot">Booked Slot</option>
+            <option value="Follow-Up">Follow-Up</option>
+          </select>
+          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Book Appointment</button>
+        </form>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 9px 10px;">#</th>
+                <th style="padding: 9px 10px;">Patient</th>
+                <th style="padding: 9px 10px;">Date &amp; Time</th>
+                <th style="padding: 9px 10px;">Visit Type</th>
+                <th style="padding: 9px 10px;">Status</th>
+                <th style="padding: 9px 10px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-appointments-tbody">
+              <tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b;">No appointments scheduled yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 7. DISCOUNT -->
+      <div id="dd-panel-discount" class="dd-subpanel" style="display: none; display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px;">
+        <div style="background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+          <h4 style="margin: 0 0 14px 0; color: #134e4a;">Create Discount</h4>
+          <form onsubmit="addArvionDoctorDiscount(event)" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Value *</label>
+              <input id="dd-disc-value" type="number" min="1" required placeholder="e.g., 20" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Value Type *</label>
+              <select id="dd-disc-type" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                <option value="%">Percentage (%)</option>
+                <option value="₹">Flat Amount (₹)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Expires On *</label>
+              <input id="dd-disc-expiry" type="date" required style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Description</label>
+              <input id="dd-disc-desc" type="text" placeholder="Coupon / Concession note" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+              <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Discount</button>
+            </div>
+          </form>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+          <h4 style="margin: 0 0 14px 0; color: #134e4a;">My Discounts</h4>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 8px;">Value</th>
+                <th style="padding: 8px;">Expires On</th>
+                <th style="padding: 8px;">Created On</th>
+                <th style="padding: 8px;"></th>
+              </tr>
+            </thead>
+            <tbody id="dd-discounts-tbody">
+              <tr><td colspan="4" style="padding: 14px; text-align: center; color: #64748b;">No discounts created yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 8. LAB RESULTS -->
+      <div id="dd-panel-lab-results" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Shared Lab Results</h4>
+        <form onsubmit="addArvionLabResult(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px;">
+          <input id="dd-lr-patient" type="text" required placeholder="Patient Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-lr-test" type="text" required placeholder="Test / Panel Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-lr-lab" type="text" placeholder="Lab Center" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-lr-summary" type="text" placeholder="Key Finding / Result" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Log Lab Result</button>
+        </form>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+              <th style="padding: 9px 10px;">Date</th>
+              <th style="padding: 9px 10px;">Patient</th>
+              <th style="padding: 9px 10px;">Investigation</th>
+              <th style="padding: 9px 10px;">Lab</th>
+              <th style="padding: 9px 10px;">Finding</th>
+            </tr>
+          </thead>
+          <tbody id="dd-lab-results-tbody">
+            <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No lab results logged yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 9. CASE NOTES (MEDICAL REPORT) -->
+      <div id="dd-panel-case-notes" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Clinical Case Notes &amp; Medical Reports</h4>
+        <form onsubmit="addArvionCaseNote(event)" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+          <input id="dd-cn-patient" type="text" required placeholder="Patient Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-cn-diagnosis" type="text" required placeholder="Primary Diagnosis *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <textarea id="dd-cn-summary" rows="2" required placeholder="Clinical findings, treatment plan, and advice *" style="grid-column: 1 / -1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
+          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Case Note</button>
+          </div>
+        </form>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+              <th style="padding: 9px 10px;">Date</th>
+              <th style="padding: 9px 10px;">Patient</th>
+              <th style="padding: 9px 10px;">Diagnosis</th>
+              <th style="padding: 9px 10px;">Clinical Summary</th>
+            </tr>
+          </thead>
+          <tbody id="dd-case-notes-tbody">
+            <tr><td colspan="4" style="padding: 16px; text-align: center; color: #64748b;">No clinical case notes saved yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 10. ISSUE CERTIFICATE -->
+      <div id="dd-panel-issue-cert" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Issue Medical Certificate</h4>
+        <form onsubmit="issueArvionMedicalCert(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px;">
+          <input id="dd-cert-patient" type="text" required placeholder="Patient Full Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <select id="dd-cert-type" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            <option value="Medical Fitness Certificate">Medical Fitness Certificate</option>
+            <option value="Medical Leave / Rest Certificate">Medical Leave / Rest Certificate</option>
+            <option value="OPD Attendance Certificate">OPD Attendance Certificate</option>
+          </select>
+          <input id="dd-cert-days" type="text" placeholder="Rest Duration (e.g., 3 Days)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <textarea id="dd-cert-remarks" rows="2" required placeholder="Certificate statement / clinical remarks *" style="grid-column: 1 / -1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
+          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Issue &amp; Record Certificate</button>
+          </div>
+        </form>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+              <th style="padding: 9px 10px;">Issued On</th>
+              <th style="padding: 9px 10px;">Patient</th>
+              <th style="padding: 9px 10px;">Certificate Type</th>
+              <th style="padding: 9px 10px;">Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="dd-certs-tbody">
+            <tr><td colspan="4" style="padding: 16px; text-align: center; color: #64748b;">No certificates issued yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 11. DOC FORMATS (CERTIFICATE TEMPLATES) -->
+      <div id="dd-panel-doc-formats" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Saved Document &amp; Certificate Formats</h4>
+        <form onsubmit="addArvionDocFormat(event)" style="display: grid; gap: 10px; margin-bottom: 16px;">
+          <input id="dd-fmt-title" type="text" required placeholder="Format Title (e.g., Standard Fitness Clearance) *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <textarea id="dd-fmt-body" rows="3" required placeholder="Template text (use [Patient Name], [Date], [Days] as placeholders) *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Save Format</button>
+          </div>
+        </form>
+        <div id="dd-formats-list" style="display: grid; gap: 10px;">
+          <div style="padding: 14px; text-align: center; color: #64748b; font-size: 13px; border: 1px dashed #cbd5e1; border-radius: 6px;">No custom document formats saved yet.</div>
+        </div>
+      </div>
+
+      <!-- 12. ACTIVITY LOGS (UNIFIED TRANSACTION HISTORY + CALL HISTORY) -->
+      <div id="dd-panel-activity-logs" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+          <h4 style="margin: 0; color: #134e4a;">Unified Activity Logs (Transactions &amp; Calls)</h4>
+          <span style="font-size: 12px; color: #576561;">Combined chronological log of consultation payments and patient calls</span>
+        </div>
+        <form onsubmit="addArvionActivityLog(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px;">
+          <select id="dd-log-category" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            <option value="Transaction">Transaction History</option>
+            <option value="Call">Call History</option>
+          </select>
+          <input id="dd-log-patient" type="text" required placeholder="Patient Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <input id="dd-log-detail" type="text" required placeholder="Amount (₹) or Call Duration/Note *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+          <select id="dd-log-status" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            <option value="Completed">Completed / Paid</option>
+            <option value="Follow-Up Needed">Follow-Up Needed</option>
+            <option value="Missed / Pending">Missed / Pending</option>
+          </select>
+          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Add Entry</button>
+        </form>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 9px 10px;">Date &amp; Time</th>
+                <th style="padding: 9px 10px;">Log Type</th>
+                <th style="padding: 9px 10px;">Patient</th>
+                <th style="padding: 9px 10px;">Transaction / Call Detail</th>
+                <th style="padding: 9px 10px;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dd-activity-tbody">
+              <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No transactions or call logs recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -22235,6 +22625,355 @@ window.renderArvionDoctorDashboard = function() {
     }
   }
 };
+// =========================================================
+  // ARVION DOCTOR DESK (12 SUB-MODULES) ENGINE
+  // =========================================================
+  function getArvionDocData() {
+    const raw = JSON.parse(localStorage.getItem('arvion_doc_workspace') || '{}');
+    raw.profile = raw.profile || {};
+    raw.labs = raw.labs || [];
+    raw.clinics = raw.clinics || [];
+    raw.patients = raw.patients || [];
+    raw.appointments = raw.appointments || [];
+    raw.discounts = raw.discounts || [];
+    raw.labResults = raw.labResults || [];
+    raw.caseNotes = raw.caseNotes || [];
+    raw.certificates = raw.certificates || [];
+    raw.formats = raw.formats || [];
+    raw.activityLogs = raw.activityLogs || [];
+    return raw;
+  }
+
+  function saveArvionDocData(data) {
+    localStorage.setItem('arvion_doc_workspace', JSON.stringify(data));
+    if (typeof renderArvionDoctorDashboard === 'function') {
+      renderArvionDoctorDashboard();
+    }
+  }
+
+  window.switchDoctorDeskTab = function(subKey, btnEl) {
+    document.querySelectorAll('.dd-subpanel').forEach(p => p.style.display = 'none');
+    const target = document.getElementById('dd-panel-' + subKey);
+    if (target) {
+      target.style.display = subKey === 'discount' ? 'grid' : 'block';
+    }
+    document.querySelectorAll('.doc-desk-pill').forEach(btn => {
+      const isMatch = btn.getAttribute('data-sub') === subKey;
+      btn.style.background = isMatch ? '#134e4a' : '#f8f7f3';
+      btn.style.color = isMatch ? '#ffffff' : '#1f2937';
+      btn.style.borderColor = isMatch ? '#134e4a' : '#d6d3c9';
+      if (isMatch) {
+        const badge = document.getElementById('doc-desk-active-badge');
+        if (badge) badge.innerText = btn.innerText;
+      }
+    });
+    renderDoctorDeskAll();
+  };
+
+  function renderDoctorDeskAll() {
+    const d = getArvionDocData();
+    // 1. Profile
+    if (document.getElementById('dd-prof-name')) {
+      document.getElementById('dd-prof-name').value = d.profile.name || '';
+      document.getElementById('dd-prof-qual').value = d.profile.qual || '';
+      document.getElementById('dd-prof-dept').value = d.profile.dept || '';
+      document.getElementById('dd-prof-reg').value = d.profile.reg || '';
+      document.getElementById('dd-prof-phone').value = d.profile.phone || '';
+      document.getElementById('dd-prof-fee').value = d.profile.fee || '';
+      document.getElementById('dd-prof-bio').value = d.profile.bio || '';
+    }
+    // 2. Partner Labs
+    const labsBody = document.getElementById('dd-labs-tbody');
+    if (labsBody) {
+      labsBody.innerHTML = d.labs.length ? d.labs.map((l, i) => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${i + 1}</td>
+          <td style="padding:8px 10px; font-weight:600;">${l.name}</td>
+          <td style="padding:8px 10px;">${l.code || '-'}</td>
+          <td style="padding:8px 10px;">${l.contact || '-'}</td>
+          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('labs', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
+        </tr>`).join('') : '<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">No partner labs connected yet.</td></tr>';
+    }
+    // 4. Clinics
+    const clinicsBody = document.getElementById('dd-clinics-tbody');
+    if (clinicsBody) {
+      clinicsBody.innerHTML = d.clinics.length ? d.clinics.map((c, i) => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${i + 1}</td>
+          <td style="padding:8px 10px; font-weight:600;">${c.name}</td>
+          <td style="padding:8px 10px;">${c.room || '-'}</td>
+          <td style="padding:8px 10px;">${c.timing || '-'}</td>
+          <td style="padding:8px 10px;">${c.address || '-'}</td>
+          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('clinics', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="padding:16px; text-align:center; color:#64748b;">No practice locations added yet.</td></tr>';
+    }
+    // 5. Patients
+    const patBody = document.getElementById('dd-patients-tbody');
+    if (patBody) {
+      patBody.innerHTML = d.patients.length ? d.patients.map((p, i) => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px; font-weight:600; color:#134e4a;">${p.uhid}</td>
+          <td style="padding:8px 10px; font-weight:600;">${p.name}</td>
+          <td style="padding:8px 10px;">${p.phone}</td>
+          <td style="padding:8px 10px;">${p.age || '-'}</td>
+          <td style="padding:8px 10px;">${p.notes || '-'}</td>
+          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('patients', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="padding:16px; text-align:center; color:#64748b;">No outpatient records entered yet.</td></tr>';
+    }
+    // 6. Appointments
+    const apptBody = document.getElementById('dd-appointments-tbody');
+    if (apptBody) {
+      apptBody.innerHTML = d.appointments.length ? d.appointments.map((a, i) => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${i + 1}</td>
+          <td style="padding:8px 10px; font-weight:600;">${a.patient} <span style="font-size:11px; color:#64748b;">${a.phone || ''}</span></td>
+          <td style="padding:8px 10px;">${a.date} • ${a.time}</td>
+          <td style="padding:8px 10px;">${a.type}</td>
+          <td style="padding:8px 10px;"><span style="background:#e6f4f1; color:#134e4a; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600;">${a.status}</span></td>
+          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('appointments', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="padding:16px; text-align:center; color:#64748b;">No appointments scheduled yet.</td></tr>';
+    }
+    // 7. Discounts
+    const discBody = document.getElementById('dd-discounts-tbody');
+    if (discBody) {
+      discBody.innerHTML = d.discounts.length ? d.discounts.map((dc, i) => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px; font-weight:700; color:#134e4a;">${dc.type === '₹' ? '₹' + dc.value : dc.value + '%'}</td>
+          <td style="padding:8px;">${dc.expiry}</td>
+          <td style="padding:8px;">${dc.created}</td>
+          <td style="padding:8px;"><button type="button" onclick="deleteArvionDocItem('discounts', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">×</button></td>
+        </tr>`).join('') : '<tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">No discounts created yet.</td></tr>';
+    }
+    // 8. Lab Results
+    const lrBody = document.getElementById('dd-lab-results-tbody');
+    if (lrBody) {
+      lrBody.innerHTML = d.labResults.length ? d.labResults.map(r => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${r.date}</td>
+          <td style="padding:8px 10px; font-weight:600;">${r.patient}</td>
+          <td style="padding:8px 10px;">${r.test}</td>
+          <td style="padding:8px 10px;">${r.lab || '-'}</td>
+          <td style="padding:8px 10px;">${r.summary || '-'}</td>
+        </tr>`).join('') : '<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">No lab results logged yet.</td></tr>';
+    }
+    // 9. Case Notes
+    const cnBody = document.getElementById('dd-case-notes-tbody');
+    if (cnBody) {
+      cnBody.innerHTML = d.caseNotes.length ? d.caseNotes.map(n => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${n.date}</td>
+          <td style="padding:8px 10px; font-weight:600;">${n.patient}</td>
+          <td style="padding:8px 10px; color:#134e4a; font-weight:600;">${n.diagnosis}</td>
+          <td style="padding:8px 10px;">${n.summary}</td>
+        </tr>`).join('') : '<tr><td colspan="4" style="padding:16px; text-align:center; color:#64748b;">No clinical case notes saved yet.</td></tr>';
+    }
+    // 10. Certificates
+    const certBody = document.getElementById('dd-certs-tbody');
+    if (certBody) {
+      certBody.innerHTML = d.certificates.length ? d.certificates.map(c => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${c.date}</td>
+          <td style="padding:8px 10px; font-weight:600;">${c.patient}</td>
+          <td style="padding:8px 10px;">${c.type} ${c.days ? '(' + c.days + ')' : ''}</td>
+          <td style="padding:8px 10px;">${c.remarks}</td>
+        </tr>`).join('') : '<tr><td colspan="4" style="padding:16px; text-align:center; color:#64748b;">No certificates issued yet.</td></tr>';
+    }
+    // 11. Doc Formats
+    const fmtList = document.getElementById('dd-formats-list');
+    if (fmtList) {
+      fmtList.innerHTML = d.formats.length ? d.formats.map((f, i) => `
+        <div style="border:1px solid #e2e0d8; border-radius:6px; padding:12px; background:#f8f7f3;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="color:#134e4a; font-size:13px;">${f.title}</strong>
+            <button type="button" onclick="deleteArvionDocItem('formats', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer; font-size:12px;">Delete</button>
+          </div>
+          <p style="margin:0; font-size:12px; color:#374151; white-space:pre-wrap;">${f.body}</p>
+        </div>`).join('') : '<div style="padding:14px; text-align:center; color:#64748b; font-size:13px; border:1px dashed #cbd5e1; border-radius:6px;">No custom document formats saved yet.</div>';
+    }
+    // 12. Unified Activity Logs
+    const actBody = document.getElementById('dd-activity-tbody');
+    if (actBody) {
+      actBody.innerHTML = d.activityLogs.length ? d.activityLogs.map(log => `
+        <tr style="border-bottom:1px solid #f1f5f9;">
+          <td style="padding:8px 10px;">${log.timestamp}</td>
+          <td style="padding:8px 10px;"><span style="background:${log.category === 'Transaction' ? '#e6f4f1' : '#fef3c7'}; color:${log.category === 'Transaction' ? '#134e4a' : '#92400e'}; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600;">${log.category}</span></td>
+          <td style="padding:8px 10px; font-weight:600;">${log.patient}</td>
+          <td style="padding:8px 10px;">${log.detail}</td>
+          <td style="padding:8px 10px;">${log.status}</td>
+        </tr>`).join('') : '<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">No transactions or call logs recorded yet.</td></tr>';
+    }
+  }
+
+  window.saveArvionDocProfile = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.profile = {
+      name: document.getElementById('dd-prof-name').value.trim(),
+      qual: document.getElementById('dd-prof-qual').value.trim(),
+      dept: document.getElementById('dd-prof-dept').value.trim(),
+      reg: document.getElementById('dd-prof-reg').value.trim(),
+      phone: document.getElementById('dd-prof-phone').value.trim(),
+      fee: document.getElementById('dd-prof-fee').value.trim(),
+      bio: document.getElementById('dd-prof-bio').value.trim()
+    };
+    saveArvionDocData(d);
+    alert('Clinician profile updated.');
+  };
+
+  window.addArvionPartnerLab = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.labs.push({
+      name: document.getElementById('dd-lab-name').value.trim(),
+      code: document.getElementById('dd-lab-code').value.trim(),
+      contact: document.getElementById('dd-lab-contact').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionClinicFromDesk = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.clinics.push({
+      name: document.getElementById('dd-clinic-name').value.trim(),
+      room: document.getElementById('dd-clinic-room').value.trim(),
+      timing: document.getElementById('dd-clinic-timing').value.trim(),
+      address: document.getElementById('dd-clinic-address').value.trim(),
+      todayCount: 0,
+      totalCount: 0
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    switchDoctorDeskTab('view-clinic');
+  };
+
+  window.addArvionPatientRecord = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.patients.push({
+      uhid: 'ARV-' + String(1001 + d.patients.length),
+      name: document.getElementById('dd-pat-name').value.trim(),
+      phone: document.getElementById('dd-pat-phone').value.trim(),
+      age: document.getElementById('dd-pat-age').value.trim(),
+      notes: document.getElementById('dd-pat-notes').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionAppointmentSlot = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.appointments.push({
+      patient: document.getElementById('dd-appt-patient').value.trim(),
+      phone: document.getElementById('dd-appt-phone').value.trim(),
+      date: document.getElementById('dd-appt-date').value,
+      time: document.getElementById('dd-appt-time').value,
+      type: document.getElementById('dd-appt-type').value,
+      status: 'Scheduled'
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionDoctorDiscount = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.discounts.push({
+      value: document.getElementById('dd-disc-value').value,
+      type: document.getElementById('dd-disc-type').value,
+      expiry: document.getElementById('dd-disc-expiry').value,
+      desc: document.getElementById('dd-disc-desc').value.trim(),
+      created: new Date().toLocaleDateString('en-GB')
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionLabResult = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.labResults.unshift({
+      date: new Date().toLocaleDateString('en-GB'),
+      patient: document.getElementById('dd-lr-patient').value.trim(),
+      test: document.getElementById('dd-lr-test').value.trim(),
+      lab: document.getElementById('dd-lr-lab').value.trim(),
+      summary: document.getElementById('dd-lr-summary').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionCaseNote = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.caseNotes.unshift({
+      date: new Date().toLocaleDateString('en-GB'),
+      patient: document.getElementById('dd-cn-patient').value.trim(),
+      diagnosis: document.getElementById('dd-cn-diagnosis').value.trim(),
+      summary: document.getElementById('dd-cn-summary').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.issueArvionMedicalCert = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.certificates.unshift({
+      date: new Date().toLocaleDateString('en-GB'),
+      patient: document.getElementById('dd-cert-patient').value.trim(),
+      type: document.getElementById('dd-cert-type').value,
+      days: document.getElementById('dd-cert-days').value.trim(),
+      remarks: document.getElementById('dd-cert-remarks').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionDocFormat = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.formats.push({
+      title: document.getElementById('dd-fmt-title').value.trim(),
+      body: document.getElementById('dd-fmt-body').value.trim()
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.addArvionActivityLog = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.activityLogs.unshift({
+      timestamp: new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }),
+      category: document.getElementById('dd-log-category').value,
+      patient: document.getElementById('dd-log-patient').value.trim(),
+      detail: document.getElementById('dd-log-detail').value.trim(),
+      status: document.getElementById('dd-log-status').value
+    });
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.deleteArvionDocItem = function(key, idx) {
+    const d = getArvionDocData();
+    if (Array.isArray(d[key])) {
+      d[key].splice(idx, 1);
+      saveArvionDocData(d);
+      renderDoctorDeskAll();
+    }
+  };
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
