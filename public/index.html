@@ -23062,7 +23062,7 @@ window.renderArvionDoctorDashboard = function() {
       document.getElementById('dd-card-clinic-badges').innerHTML = d.clinics.length
         ? d.clinics.map(c => `<div style="background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;padding:6px 10px;border-radius:6px;font-weight:600;">${c.name}</div>`).join('')
         : 'No clinics linked yet.';
-    }
+    }};
     // 2. Partner Labs
  const clinicOpts = document.getElementById('dd-lab-clinic-options');
  if (clinicOpts) clinicOpts.innerHTML = d.clinics.map(c => `<option value="${c.name}">`).join('');
