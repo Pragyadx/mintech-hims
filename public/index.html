@@ -1239,52 +1239,96 @@
         </div>
       </div>
 
-      <!-- 3. NEW CLINIC -->
-      <div id="dd-panel-add-clinic" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Register New Practice Location</h4>
-        <form onsubmit="addArvionClinicFromDesk(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Hospital / Clinic Name *</label>
-            <input id="dd-clinic-name" type="text" required placeholder="e.g., Main OPD Wing / City Clinic" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+      <!-- 3. NEW CLINIC (REVERSED ARVION LAYOUT) -->
+      <div id="dd-panel-add-clinic" class="dd-subpanel" style="display: none; grid-template-columns: 1fr 2fr; gap: 18px; align-items: start;">
+        <!-- LEFT: Registered Units Quick List -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
+          <h4 style="margin: 0 0 10px; color: #134e4a;">Registered Units</h4>
+          <div id="dd-addclinic-sidebar-list" style="display: grid; gap: 8px; font-size: 13px; color: #64748b;">No practice units added yet.</div>
+        </div>
+
+        <!-- RIGHT: New / Edit Practice Unit Form -->
+        <form onsubmit="addArvionClinicFromDesk(event)" style="display: grid; gap: 14px;">
+          <input id="dd-c-edit-idx" type="hidden" value="-1">
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 16px;">
+            <h4 id="dd-c-form-title" style="margin: 0 0 12px; color: #134e4a;">Unit Identity &amp; Fee</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Unit / Clinic Name *</label><input id="dd-c-name" required placeholder="Facility or wing name" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Unit Coordinator *</label><input id="dd-c-person" required placeholder="Contact person" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Desk Email *</label><input id="dd-c-email" type="email" required placeholder="desk@clinic.com" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Mobile *</label><input id="dd-c-mobile" required placeholder="10-digit mobile" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Landline</label><input id="dd-c-phone" placeholder="Optional landline" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">OPD Consult Fee (₹) *</label><input id="dd-c-fee" type="number" min="0" required placeholder="0" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Locality *</label><input id="dd-c-loc" required placeholder="Area / Sector" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">City</label><input id="dd-c-city" placeholder="City" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">State</label><input id="dd-c-state" placeholder="State" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">PIN Code *</label><input id="dd-c-zip" required placeholder="6-digit PIN" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Clinical Services</label><input id="dd-c-services" placeholder="e.g., OPD, ECG, Minor OT" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Street Address *</label><input id="dd-c-addr" required placeholder="Building, Street" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+            </div>
           </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Room / Floor</label>
-            <input id="dd-clinic-room" type="text" placeholder="e.g., Room 104, Ground Floor" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 16px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Emergency Desk &amp; OPD Hours</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: center;">
+              <div>
+                <label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Emergency Care *</label>
+                <label style="font-size:12px;margin-right:10px;"><input type="radio" name="dd-c-emerg" value="Yes"> Yes</label>
+                <label style="font-size:12px;"><input type="radio" name="dd-c-emerg" value="No" checked> No</label>
+              </div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Emergency Helpline</label><input id="dd-c-emnum" placeholder="Urgent contact" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Emergency Fee (₹)</label><input id="dd-c-emfee" type="number" min="0" placeholder="0" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Weekly Off Day</label><select id="dd-c-off" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"><option value="None">None (Open All Days)</option><option value="Sunday">Sunday</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option></select></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Opens At *</label><input id="dd-c-open" type="time" value="09:00" required style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Closes At *</label><input id="dd-c-close" type="time" value="20:00" required style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"></div>
+            </div>
           </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">OPD Timings</label>
-            <input id="dd-clinic-timing" type="text" placeholder="e.g., Mon–Sat, 10:00 AM – 2:00 PM" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div>
-            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">City / Address</label>
-            <input id="dd-clinic-address" type="text" placeholder="Street, City" style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          </div>
-          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
-            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Add Practice Location</button>
+
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 16px;">
+            <h4 style="margin: 0 0 12px; color: #134e4a;">Rx Header Branding &amp; Unit Photos</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: center;">
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Clinic Logo</label><input type="file" accept="image/*" onchange="setDocFileLabel('dd-c-logo-lbl', this)" style="font-size:12px;width:100%;"><span id="dd-c-logo-lbl" style="font-size:11px;color:#134e4a;"></span></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Rx Watermark / Backdrop</label><input type="file" accept="image/*" onchange="setDocFileLabel('dd-c-bg-lbl', this)" style="font-size:12px;width:100%;"><span id="dd-c-bg-lbl" style="font-size:11px;color:#134e4a;"></span></div>
+              <div><label style="font-size:11px;font-weight:600;color:#475569;">Facility Photos</label><input type="file" accept="image/*" multiple onchange="setDocFileLabel('dd-c-img-lbl', this)" style="font-size:12px;width:100%;"><span id="dd-c-img-lbl" style="font-size:11px;color:#134e4a;"></span></div>
+              <div>
+                <label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Rx Print Placement</label>
+                <select id="dd-c-printmode" style="width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;"><option value="None">None</option><option value="Full Header">Full Header</option><option value="Full Background">Full Background</option></select>
+              </div>
+            </div>
+            <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px;">
+              <button type="button" onclick="resetArvionClinicForm()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer;">Reset</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save Practice Unit</button>
+            </div>
           </div>
         </form>
       </div>
 
-      <!-- 4. CLINIC LIST -->
-      <div id="dd-panel-view-clinic" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-          <h4 style="margin: 0; color: #134e4a;">Active Practice Locations</h4>
-          <button type="button" onclick="switchDoctorDeskTab('add-clinic')" style="background: #e6f4f1; color: #134e4a; border: 1px solid #99f6e4; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ New Clinic</button>
+      <!-- 4. CLINIC LIST (DEDICATED DIRECTORY TABLE) -->
+      <div id="dd-panel-view-clinic" class="dd-subpanel" style="display: none; background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;">
+          <h4 style="margin: 0; color: #134e4a;">Practice Directory</h4>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input id="dd-clinic-search" type="text" oninput="renderDoctorDeskAll()" placeholder="Search clinic, city, coordinator..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 210px;">
+            <button type="button" onclick="resetArvionClinicForm(); switchDoctorDeskTab('add-clinic')" style="background: #134e4a; color: #fff; border: none; padding: 7px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ New Clinic</button>
+          </div>
         </div>
         <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
             <thead>
               <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
-                <th style="padding: 9px 10px;">#</th>
-                <th style="padding: 9px 10px;">Facility / Wing</th>
-                <th style="padding: 9px 10px;">Room</th>
-                <th style="padding: 9px 10px;">Timings</th>
-                <th style="padding: 9px 10px;">Address</th>
-                <th style="padding: 9px 10px;">Action</th>
+                <th style="padding: 8px;">Unit Name</th>
+                <th style="padding: 8px;">Coordinator</th>
+                <th style="padding: 8px;">Desk Email</th>
+                <th style="padding: 8px;">Address</th>
+                <th style="padding: 8px;">Locality</th>
+                <th style="padding: 8px;">City</th>
+                <th style="padding: 8px;">Hours</th>
+                <th style="padding: 8px;">Off Day</th>
+                <th style="padding: 8px;">Actions</th>
               </tr>
             </thead>
             <tbody id="dd-clinics-tbody">
-              <tr><td colspan="6" style="padding: 16px; text-align: center; color: #64748b;">No practice locations added yet.</td></tr>
+              <tr><td colspan="9" style="padding: 16px; text-align: center; color: #64748b;">No practice locations added yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -22735,7 +22779,7 @@ window.renderArvionDoctorDashboard = function() {
     document.querySelectorAll('.dd-subpanel').forEach(p => p.style.display = 'none');
     const target = document.getElementById('dd-panel-' + subKey);
     if (target) {
-      target.style.display = (subKey === 'discount' || subKey === 'labs') ? 'grid' : 'block';
+      target.style.display = (subKey === 'discount' || subKey === 'labs' || subKey === 'add-clinic') ? 'grid' : 'block';
     }
     document.querySelectorAll('.doc-desk-pill').forEach(btn => {
       const isMatch = btn.getAttribute('data-sub') === subKey;
@@ -22796,19 +22840,39 @@ window.renderArvionDoctorDashboard = function() {
        </td>
      </tr>`).join('') : '<tr><td colspan="5" style="padding:16px;text-align:center;color:#64748b;">No partner labs linked yet.</td></tr>';
  }
-    // 4. Clinics
+ // 3. New Clinic
+  const addSideList = document.getElementById('dd-addclinic-sidebar-list');
+  if (addSideList) {
+    addSideList.innerHTML = d.clinics.length ? d.clinics.map((c, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e2e0d8;border-left:3px solid #134e4a;border-radius:6px;background:#f8f7f3;">
+        <div><div style="font-weight:600;color:#1e293b;">${c.name}</div><div style="font-size:11px;color:#64748b;">${c.city || c.locality || ''} • ₹${c.fee || 0}</div></div>
+        <div>
+          <button type="button" onclick="editArvionClinic(${i})" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:4px;"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" onclick="deleteArvionDocItem('clinics', ${i})" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>`).join('') : 'No practice units added yet.';
+  }
     const clinicsBody = document.getElementById('dd-clinics-tbody');
-    if (clinicsBody) {
-      clinicsBody.innerHTML = d.clinics.length ? d.clinics.map((c, i) => `
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:8px 10px;">${i + 1}</td>
-          <td style="padding:8px 10px; font-weight:600;">${c.name}</td>
-          <td style="padding:8px 10px;">${c.room || '-'}</td>
-          <td style="padding:8px 10px;">${c.timing || '-'}</td>
-          <td style="padding:8px 10px;">${c.address || '-'}</td>
-          <td style="padding:8px 10px;"><button type="button" onclick="deleteArvionDocItem('clinics', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer;">Remove</button></td>
-        </tr>`).join('') : '<tr><td colspan="6" style="padding:16px; text-align:center; color:#64748b;">No practice locations added yet.</td></tr>';
-    }
+ if (clinicsBody) {
+   const cq = (document.getElementById('dd-clinic-search')?.value || '').toLowerCase();
+   const crows = d.clinics.map((c, i) => ({ ...c, i })).filter(c => !cq || [c.name, c.person, c.city, c.locality].some(v => (v || '').toLowerCase().includes(cq)));
+   clinicsBody.innerHTML = crows.length ? crows.map(c => `
+     <tr style="border-bottom:1px solid #f1f5f9;">
+       <td style="padding:8px;font-weight:600;color:#134e4a;">${c.name}</td>
+       <td style="padding:8px;">${c.person || '-'}</td>
+       <td style="padding:8px;">${c.email || '-'}</td>
+       <td style="padding:8px;">${c.address || '-'}</td>
+       <td style="padding:8px;">${c.locality || '-'}</td>
+       <td style="padding:8px;">${c.city || '-'}</td>
+       <td style="padding:8px;white-space:nowrap;">${c.timing || '-'}</td>
+       <td style="padding:8px;">${c.off || 'None'}</td>
+       <td style="padding:8px;white-space:nowrap;">
+         <button type="button" onclick="toggleArvionClinicVerify(${c.i})" style="background:${c.verified?'#e6f4f1':'#fef3c7'};color:${c.verified?'#134e4a':'#92400e'};border:none;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;margin-right:6px;">${c.verified?'Verified':'Verify'}</button>
+         <button type="button" onclick="editArvionClinic(${c.i});switchDoctorDeskTab('add-clinic')" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>
+         <button type="button" onclick="deleteArvionDocItem('clinics', ${c.i})" title="Remove" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+       </td>
+     </tr>`).join('') : '<tr><td colspan="9" style="padding:16px;text-align:center;color:#64748b;">No practice locations added yet.</td></tr>';
+ }
     // 5. Patients
     const patBody = document.getElementById('dd-patients-tbody');
     if (patBody) {
@@ -22978,19 +23042,53 @@ document.getElementById('dd-lab-cancel-btn').style.display = 'none';
 };
 
   window.addArvionClinicFromDesk = function(e) {
-    e.preventDefault();
+e.preventDefault();
+const d = getArvionDocData();
+const g = id => (document.getElementById(id)?.value || '').trim();
+const idx = parseInt(g('dd-c-edit-idx'), 10);
+const entry = {
+name: g('dd-c-name'), person: g('dd-c-person'), email: g('dd-c-email'),
+mobile: g('dd-c-mobile'), phone: g('dd-c-phone'), fee: g('dd-c-fee'),
+locality: g('dd-c-loc'), city: g('dd-c-city'), state: g('dd-c-state'),
+zip: g('dd-c-zip'), services: g('dd-c-services'), address: g('dd-c-addr'),
+emerg: document.querySelector('input[name="dd-c-emerg"]:checked')?.value || 'No',
+emnum: g('dd-c-emnum'), emfee: g('dd-c-emfee'), off: g('dd-c-off'),
+open: g('dd-c-open'), close: g('dd-c-close'), printMode: g('dd-c-printmode'),
+timing: `${g('dd-c-open')} - ${g('dd-c-close')}`, room: g('dd-c-loc') || g('dd-c-city'),
+todayCount: idx >= 0 && d.clinics[idx] ? d.clinics[idx].todayCount : 0,
+totalCount: idx >= 0 && d.clinics[idx] ? d.clinics[idx].totalCount : 0
+};
+if (idx >= 0) d.clinics[idx] = entry; else d.clinics.push(entry);
+resetArvionClinicForm();
+saveArvionDocData(d);
+renderDoctorDeskAll();
+};
+
+window.editArvionClinic = function(idx) {
+const c = getArvionDocData().clinics[idx];
+if (!c) return;
+const s = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+s('dd-c-edit-idx', idx); s('dd-c-name', c.name); s('dd-c-person', c.person);
+s('dd-c-email', c.email); s('dd-c-mobile', c.mobile); s('dd-c-phone', c.phone);
+s('dd-c-fee', c.fee); s('dd-c-loc', c.locality); s('dd-c-city', c.city);
+s('dd-c-state', c.state); s('dd-c-zip', c.zip); s('dd-c-services', c.services);
+s('dd-c-addr', c.address); s('dd-c-emnum', c.emnum); s('dd-c-emfee', c.emfee);
+s('dd-c-off', c.off || 'None'); s('dd-c-open', c.open || '09:00');
+s('dd-c-close', c.close || '20:00'); s('dd-c-printmode', c.printMode || 'None');
+document.getElementById('dd-c-form-title').innerText = 'Edit Practice Unit';
+};
+
+window.resetArvionClinicForm = function() {
+document.getElementById('dd-c-edit-idx').value = '-1';
+document.getElementById('dd-c-form-title').innerText = 'Unit Identity & Fee';
+document.querySelector('#dd-panel-add-clinic form')?.reset();
+};
+window.toggleArvionClinicVerify = function(idx) {
     const d = getArvionDocData();
-    d.clinics.push({
-      name: document.getElementById('dd-clinic-name').value.trim(),
-      room: document.getElementById('dd-clinic-room').value.trim(),
-      timing: document.getElementById('dd-clinic-timing').value.trim(),
-      address: document.getElementById('dd-clinic-address').value.trim(),
-      todayCount: 0,
-      totalCount: 0
-    });
-    e.target.reset();
+    if (!d.clinics[idx]) return;
+    d.clinics[idx].verified = !d.clinics[idx].verified;
     saveArvionDocData(d);
-    switchDoctorDeskTab('view-clinic');
+    renderDoctorDeskAll();
   };
 
   window.addArvionPatientRecord = function(e) {
