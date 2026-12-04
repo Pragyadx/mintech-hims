@@ -1931,10 +1931,61 @@
       </div>
     </section>
 
-    <section id="tab-doc-records" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Patient Records</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — patient clinical directory, visit history, and case files will be built here next.</p>
+    <section id="tab-doc-patients" class="tab-content" style="display: none; padding: 22px 26px;">
+      <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+        <!-- Top Header & Phone/UHID Lookup Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <h3 style="margin: 0; color: #134e4a; font-size: 18px;">Clinical Patient Vault</h3>
+            <span style="font-size: 12px; color: #64748b;">Instant mobile/UHID lookup, ABHA linkage &amp; editable medical cards</span>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input id="pt-lookup-input" type="text" oninput="renderArvionPatientVault()" placeholder="Lookup by Phone, Name or UHID..." style="padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; width: 230px;">
+            <button type="button" onclick="toggleArvionPtForm(true)" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">+ New Patient</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Add / Edit Patient Form -->
+        <form id="pt-vault-form" onsubmit="saveArvionPatientRecord(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 12px; margin-bottom: 14px; gap: 8px;">
+          <input id="pt-edit-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.3fr 1fr 0.8fr 0.7fr; gap: 8px;">
+            <input id="pt-name" required placeholder="Patient Full Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="pt-phone" required placeholder="Mobile Number *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="pt-agesex" required placeholder="Age / Sex (e.g. 32 / M) *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <select id="pt-blood" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <option value="O+">O+</option><option value="O-">O-</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 8px;">
+            <input id="pt-abha" placeholder="ABHA ID / Address (optional)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="pt-notes" placeholder="Allergies / Chronic Conditions / Clinical Note" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <div style="display: flex; gap: 6px;">
+              <button type="button" onclick="toggleArvionPtForm(false)" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 6px 11px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Record</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Patient Vault Table -->
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">UHID</th>
+                <th style="padding: 8px;">Patient &amp; Age/Sex</th>
+                <th style="padding: 8px;">Mobile</th>
+                <th style="padding: 8px;">Blood</th>
+                <th style="padding: 8px;">ABHA ID</th>
+                <th style="padding: 8px;">Allergies / Notes</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pt-vault-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -24438,7 +24489,86 @@ alert('Standard hospital certificate formats are active and ready.');
     w.document.write('<div style="font-family:sans-serif;padding:24px;"><h2 style="color:#134e4a;border-bottom:2px solid #134e4a;padding-bottom:6px;">ArvionHIMS — Finance & Settlement Statement</h2><table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:#f8f7f3;"><th style="padding:6px;border:1px solid #cbd5e1;">Date</th><th style="padding:6px;border:1px solid #cbd5e1;">Type</th><th style="padding:6px;border:1px solid #cbd5e1;">Particulars</th><th style="padding:6px;border:1px solid #cbd5e1;">Mode</th><th style="padding:6px;border:1px solid #cbd5e1;">Amount</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
     w.document.close(); w.print();
   };
-  
+  // === CLINICAL PATIENT VAULT (PATIENT RECORDS) ===
+  const getArvionPtVault = () => JSON.parse(localStorage.getItem('arvion_patient_vault') || '[]');
+  const saveArvionPtVault = list => localStorage.setItem('arvion_patient_vault', JSON.stringify(list));
+
+  window.toggleArvionPtForm = function(show) {
+    const f = document.getElementById('pt-vault-form');
+    if (!f) return;
+    f.style.display = show ? 'grid' : 'none';
+    if (!show) { f.reset(); document.getElementById('pt-edit-idx').value = '-1'; }
+  };
+
+  window.renderArvionPatientVault = function() {
+    const tbody = document.getElementById('pt-vault-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('pt-lookup-input')?.value || '').toLowerCase();
+    const rows = getArvionPtVault().map((p, i) => ({ ...p, i })).filter(p =>
+      !q || [p.uhid, p.name, p.phone, p.abha, p.notes].some(v => (v || '').toLowerCase().includes(q))
+    );
+    tbody.innerHTML = rows.length ? rows.map(p =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + p.uhid + '</td>' +
+        '<td style="padding:8px;"><div style="font-weight:600;color:#1e293b;">' + p.name + '</div><div style="font-size:11px;color:#64748b;">' + p.agesex + '</div></td>' +
+        '<td style="padding:8px;">' + p.phone + '</td>' +
+        '<td style="padding:8px;"><span style="background:#e6f4f1;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;">' + p.blood + '</span></td>' +
+        '<td style="padding:8px;font-size:12px;">' + (p.abha || '-') + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + (p.notes || 'None recorded') + '</td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="printArvionPtCard(' + p.i + ')" title="Print Health Card" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-id-card"></i></button>' +
+          '<button type="button" onclick="editArvionPtRecord(' + p.i + ')" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionPtRecord(' + p.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748b;">No matching patients — enter details via "+ New Patient" above.</td></tr>';
+  };
+
+  window.saveArvionPatientRecord = function(e) {
+    e.preventDefault();
+    const list = getArvionPtVault();
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const idx = parseInt(val('pt-edit-idx'), 10);
+    const entry = {
+      uhid: idx >= 0 ? list[idx].uhid : ('ARV-' + (list.length + 1001)),
+      name: val('pt-name'), phone: val('pt-phone'), agesex: val('pt-agesex'),
+      blood: val('pt-blood'), abha: val('pt-abha'), notes: val('pt-notes')
+    };
+    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+    saveArvionPtVault(list);
+    toggleArvionPtForm(false);
+    renderArvionPatientVault();
+  };
+
+  window.editArvionPtRecord = function(idx) {
+    const p = getArvionPtVault()[idx];
+    if (!p) return;
+    toggleArvionPtForm(true);
+    document.getElementById('pt-edit-idx').value = idx;
+    document.getElementById('pt-name').value = p.name || '';
+    document.getElementById('pt-phone').value = p.phone || '';
+    document.getElementById('pt-agesex').value = p.agesex || '';
+    document.getElementById('pt-blood').value = p.blood || 'O+';
+    document.getElementById('pt-abha').value = p.abha || '';
+    document.getElementById('pt-notes').value = p.notes || '';
+  };
+
+  window.deleteArvionPtRecord = function(idx) {
+    const list = getArvionPtVault();
+    list.splice(idx, 1);
+    saveArvionPtVault(list);
+    renderArvionPatientVault();
+  };
+
+  window.printArvionPtCard = function(idx) {
+    const p = getArvionPtVault()[idx];
+    if (!p) return;
+    const w = window.open('', '_blank', 'width=540,height=380');
+    w.document.write('<div style="font-family:sans-serif;padding:22px;border:2px solid #134e4a;border-radius:8px;margin:12px;line-height:1.6;"><h3 style="color:#134e4a;margin:0 0 8px;border-bottom:2px solid #134e4a;padding-bottom:4px;">ArvionHIMS — Patient Health Card</h3><p><b>UHID:</b> ' + p.uhid + ' &nbsp;|&nbsp; <b>Blood Group:</b> ' + p.blood + '</p><p><b>Name:</b> ' + p.name + ' (' + p.agesex + ')</p><p><b>Mobile:</b> ' + p.phone + ' &nbsp;|&nbsp; <b>ABHA:</b> ' + (p.abha || '-') + '</p><p><b>Allergies / Notes:</b> ' + (p.notes || 'None') + '</p></div>');
+    w.document.close(); w.print();
+  };
+
+  renderArvionPatientVault();
+
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
