@@ -1989,10 +1989,85 @@
       </div>
     </section>
 
-    <section id="tab-doc-organs" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Organ Registry</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — organ pledge registry, donor criteria, and transplant tracking will be built here next.</p>
+    <section id="tab-doc-organs" class="tab-content" style="display: none; padding: 22px 26px;">
+      <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+        <!-- Header & Quick Filter Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <h3 style="margin: 0; color: #134e4a; font-size: 18px;">Donor &amp; Organ Pledge Registry</h3>
+            <span style="font-size: 12px; color: #64748b;">Verified blood &amp; organ donor pledges, proximity radius &amp; eligibility tracker</span>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <select id="org-blood-filter" onchange="renderArvionOrgans()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; color: #134e4a;">
+              <option value="all">All Blood Groups</option>
+              <option value="O+">O+</option><option value="O-">O-</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+            </select>
+            <input id="org-search" type="text" oninput="renderArvionOrgans()" placeholder="Search donor, city, phone..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 180px;">
+            <button type="button" onclick="toggleArvionOrgForm(true)" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">+ Register Donor</button>
+          </div>
+        </div>
+
+        <!-- Organ / Blood Type Pills -->
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button type="button" id="org-pill-All" onclick="setArvionOrgType('All')" style="background: #134e4a; color: #fff; border: 1px solid #134e4a; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">All Pledges</button>
+          <button type="button" id="org-pill-Blood" onclick="setArvionOrgType('Blood')" style="background: #f8f7f3; color: #334155; border: 1px solid #e2e0d8; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Blood</button>
+          <button type="button" id="org-pill-Kidney" onclick="setArvionOrgType('Kidney')" style="background: #f8f7f3; color: #334155; border: 1px solid #e2e0d8; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Kidney</button>
+          <button type="button" id="org-pill-Liver" onclick="setArvionOrgType('Liver')" style="background: #f8f7f3; color: #334155; border: 1px solid #e2e0d8; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Liver</button>
+          <button type="button" id="org-pill-Cornea" onclick="setArvionOrgType('Cornea')" style="background: #f8f7f3; color: #334155; border: 1px solid #e2e0d8; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Cornea</button>
+          <button type="button" id="org-pill-Heart" onclick="setArvionOrgType('Heart')" style="background: #f8f7f3; color: #334155; border: 1px solid #e2e0d8; padding: 4px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 600; cursor: pointer;">Heart / Lung</button>
+        </div>
+
+        <!-- Collapsible Donor Registration Form -->
+        <form id="org-pledge-form" onsubmit="saveArvionDonor(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 12px; margin-bottom: 12px; gap: 8px;">
+          <input id="org-edit-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.3fr 0.7fr 1fr 0.9fr; gap: 8px;">
+            <input id="org-name" required placeholder="Donor Full Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <select id="org-blood" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <option value="O+">O+</option><option value="O-">O-</option>
+              <option value="A+">A+</option><option value="A-">A-</option>
+              <option value="B+">B+</option><option value="B-">B-</option>
+              <option value="AB+">AB+</option><option value="AB-">AB-</option>
+            </select>
+            <input id="org-phone" required placeholder="Contact Number *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <select id="org-type" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <option value="Blood">Blood</option>
+              <option value="Kidney">Kidney</option>
+              <option value="Liver">Liver</option>
+              <option value="Cornea">Cornea</option>
+              <option value="Heart">Heart / Lung</option>
+            </select>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 0.8fr 1fr auto; gap: 8px;">
+            <input id="org-city" required placeholder="Locality / City *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="org-dist" type="number" step="0.1" placeholder="Radius (km)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="org-last-date" type="date" title="Last Donation Date (leave blank if first-time)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <div style="display: flex; gap: 6px;">
+              <button type="button" onclick="toggleArvionOrgForm(false)" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 6px 11px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Pledge</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Clean Registry Table -->
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Donor &amp; Contact</th>
+                <th style="padding: 8px;">Blood</th>
+                <th style="padding: 8px;">Pledged Organ</th>
+                <th style="padding: 8px;">Location / Radius</th>
+                <th style="padding: 8px;">Last Donation</th>
+                <th style="padding: 8px;">Status</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="org-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -24568,6 +24643,100 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   renderArvionPatientVault();
+  // === DONOR & ORGAN PLEDGE REGISTRY ===
+  let arvionOrgTypeFilter = 'All';
+  const getArvionDonors = () => JSON.parse(localStorage.getItem('arvion_organ_donors') || '[]');
+  const saveArvionDonors = list => localStorage.setItem('arvion_organ_donors', JSON.stringify(list));
+
+  window.setArvionOrgType = function(type) {
+    arvionOrgTypeFilter = type;
+    ['All', 'Blood', 'Kidney', 'Liver', 'Cornea', 'Heart'].forEach(t => {
+      const b = document.getElementById('org-pill-' + t);
+      if (!b) return;
+      b.style.background = t === type ? '#134e4a' : '#f8f7f3';
+      b.style.color = t === type ? '#fff' : '#334155';
+      b.style.borderColor = t === type ? '#134e4a' : '#e2e0d8';
+    });
+    renderArvionOrgans();
+  };
+
+  window.toggleArvionOrgForm = function(show) {
+    const f = document.getElementById('org-pledge-form');
+    if (!f) return;
+    f.style.display = show ? 'grid' : 'none';
+    if (!show) { f.reset(); document.getElementById('org-edit-idx').value = '-1'; }
+  };
+
+  window.renderArvionOrgans = function() {
+    const tbody = document.getElementById('org-tbody');
+    if (!tbody) return;
+    const bf = document.getElementById('org-blood-filter')?.value || 'all';
+    const q = (document.getElementById('org-search')?.value || '').toLowerCase();
+    const rows = getArvionDonors().map((d, i) => ({ ...d, i })).filter(d =>
+      (arvionOrgTypeFilter === 'All' || d.type === arvionOrgTypeFilter) &&
+      (bf === 'all' || d.blood === bf) &&
+      (!q || [d.name, d.phone, d.city, d.type, d.blood].some(v => (v || '').toLowerCase().includes(q)))
+    );
+    tbody.innerHTML = rows.length ? rows.map(d => {
+      const days = d.lastDate ? Math.floor((Date.now() - new Date(d.lastDate)) / 86400000) : 999;
+      const ready = d.type !== 'Blood' || days >= 90;
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;"><div style="font-weight:600;color:#1e293b;">' + d.name + '</div><div style="font-size:11px;color:#64748b;">' + d.phone + '</div></td>' +
+        '<td style="padding:8px;"><span style="background:#e6f4f1;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;">' + d.blood + '</span></td>' +
+        '<td style="padding:8px;font-weight:600;color:#134e4a;">' + d.type + '</td>' +
+        '<td style="padding:8px;">' + d.city + (d.dist ? ' <span style="color:#64748b;font-size:11px;">(' + d.dist + ' km)</span>' : '') + '</td>' +
+        '<td style="padding:8px;">' + (d.lastDate || 'First-time Pledge') + '</td>' +
+        '<td style="padding:8px;"><span style="background:' + (ready ? '#dcfce7;color:#166534' : '#fef3c7;color:#92400e') + ';padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">' + (ready ? 'Eligible' : 'Recovery (' + (90 - days) + 'd)') + '</span></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="printArvionPledge(' + d.i + ')" title="Pledge Card" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-certificate"></i></button>' +
+          '<button type="button" onclick="editArvionDonor(' + d.i + ')" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionDonor(' + d.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748b;">No donor pledges yet — click "+ Register Donor" to add one.</td></tr>';
+  };
+
+  window.saveArvionDonor = function(e) {
+    e.preventDefault();
+    const list = getArvionDonors();
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const idx = parseInt(val('org-edit-idx'), 10);
+    const entry = { name: val('org-name'), blood: val('org-blood'), phone: val('org-phone'), type: val('org-type'), city: val('org-city'), dist: val('org-dist'), lastDate: val('org-last-date') };
+    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+    saveArvionDonors(list);
+    toggleArvionOrgForm(false);
+    renderArvionOrgans();
+  };
+
+  window.editArvionDonor = function(idx) {
+    const d = getArvionDonors()[idx];
+    if (!d) return;
+    toggleArvionOrgForm(true);
+    document.getElementById('org-edit-idx').value = idx;
+    document.getElementById('org-name').value = d.name || '';
+    document.getElementById('org-blood').value = d.blood || 'O+';
+    document.getElementById('org-phone').value = d.phone || '';
+    document.getElementById('org-type').value = d.type || 'Blood';
+    document.getElementById('org-city').value = d.city || '';
+    document.getElementById('org-dist').value = d.dist || '';
+    document.getElementById('org-last-date').value = d.lastDate || '';
+  };
+
+  window.deleteArvionDonor = function(idx) {
+    const list = getArvionDonors();
+    list.splice(idx, 1);
+    saveArvionDonors(list);
+    renderArvionOrgans();
+  };
+
+  window.printArvionPledge = function(idx) {
+    const d = getArvionDonors()[idx];
+    if (!d) return;
+    const w = window.open('', '_blank', 'width=560,height=400');
+    w.document.write('<div style="font-family:sans-serif;padding:24px;border:2px solid #134e4a;border-radius:8px;margin:12px;line-height:1.6;"><h3 style="color:#134e4a;margin:0 0 8px;border-bottom:2px solid #134e4a;padding-bottom:4px;">ArvionHIMS — Organ & Blood Donor Pledge</h3><p><b>Donor:</b> ' + d.name + ' &nbsp;|&nbsp; <b>Blood Group:</b> ' + d.blood + '</p><p><b>Pledged Type:</b> ' + d.type + ' &nbsp;|&nbsp; <b>Contact:</b> ' + d.phone + '</p><p><b>Locality:</b> ' + d.city + ' &nbsp;|&nbsp; <b>Last Donation:</b> ' + (d.lastDate || 'First-time Pledge') + '</p></div>');
+    w.document.close(); w.print();
+  };
+
+  renderArvionOrgans();
 
 </script>
 <!-- MODAL: CREATE ABHA -->
