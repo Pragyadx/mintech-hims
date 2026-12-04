@@ -1088,9 +1088,9 @@
           <button type="button" class="doc-desk-pill" data-sub="discount" onclick="switchDoctorDeskTab('discount', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">7. Discount</button>
           <button type="button" class="doc-desk-pill" data-sub="lab-report" onclick="switchDoctorDeskTab('lab-report', this)" style="padding: 7px 13px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">8. Lab Results</button>
           <button type="button" class="doc-desk-pill" data-sub="medical-report" onclick="switchDoctorDeskTab('medical-report', this)" style="padding: 7px 13px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">9. Case Notes</button>
-          <button type="button" class="doc-desk-pill" data-sub="issue-cert" onclick="switchDoctorDeskTab('issue-cert', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">10. Issue Certificate</button>
-          <button type="button" class="doc-desk-pill" data-sub="doc-formats" onclick="switchDoctorDeskTab('doc-formats', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">11. Doc Formats</button>
-          <button type="button" class="doc-desk-pill" data-sub="activity-logs" onclick="switchDoctorDeskTab('activity-logs', this)" style="padding: 6px 11px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">12. Activity Logs</button>
+          <button type="button" class="doc-desk-pill" data-sub="issue-cert" onclick="switchDoctorDeskTab('issue-cert', this)" style="padding: 7px 13px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">10. Issue Certificate</button>
+          <button type="button" class="doc-desk-pill" data-sub="doc-formats" onclick="switchDoctorDeskTab('doc-formats', this)" style="padding: 7px 13px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">11. Doc Formats</button>
+          <button type="button" class="doc-desk-pill" data-sub="activity-logs" onclick="switchDoctorDeskTab('activity-logs', this)" style="padding: 7px 13px; border-radius: 6px; border: 1px solid #d6d3c9; background: #f8f7f3; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer;">12. Activity Logs</button>
         </div>
       </div>
 
@@ -1578,48 +1578,146 @@
       </div>
 
       <!-- 10. ISSUE CERTIFICATE -->
-      <div id="dd-panel-issue-cert" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Issue Medical Certificate</h4>
-        <form onsubmit="issueArvionMedicalCert(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px;">
-          <input id="dd-cert-patient" type="text" required placeholder="Patient Full Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <select id="dd-cert-type" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-            <option value="Medical Fitness Certificate">Medical Fitness Certificate</option>
-            <option value="Medical Leave / Rest Certificate">Medical Leave / Rest Certificate</option>
-            <option value="OPD Attendance Certificate">OPD Attendance Certificate</option>
-          </select>
-          <input id="dd-cert-days" type="text" placeholder="Rest Duration (e.g., 3 Days)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <textarea id="dd-cert-remarks" rows="2" required placeholder="Certificate statement / clinical remarks *" style="grid-column: 1 / -1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
-          <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
-            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Issue &amp; Record Certificate</button>
+      <div id="dd-panel-issue-cert" class="dd-subpanel" style="display: none; grid-template-columns: 1fr 1.75fr; gap: 16px; align-items: start;">
+        <!-- LEFT: Generate / Edit Certificate -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
+          <h4 id="dd-cert-form-title" style="margin: 0 0 10px; color: #134e4a;">Generate Medical Certificate</h4>
+          <form onsubmit="saveArvionCertificate(event)" style="display: grid; gap: 8px;">
+            <input id="dd-cert-edit-idx" type="hidden" value="-1">
+            <select id="dd-cert-type" required style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <option value="Medical Leave / Sickness Certificate">Medical Leave / Sickness Certificate</option>
+              <option value="General Fitness Certificate">General Fitness Certificate</option>
+              <option value="Food Handler Fitness (FSSAI)">Food Handler Fitness (FSSAI)</option>
+              <option value="Eye & Vision Fitness Record">Eye &amp; Vision Fitness Record</option>
+              <option value="Industrial / Worker Fitness Form">Industrial / Worker Fitness Form</option>
+            </select>
+            <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px;">
+              <input id="dd-cert-patient" required placeholder="Patient Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <input id="dd-cert-phone" placeholder="Mobile Number" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px;">
+              <input id="dd-cert-agesex" placeholder="Age / Sex (e.g. 28 / M)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <input id="dd-cert-clinic" placeholder="Clinic / Hospital Branch" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <input id="dd-cert-days" type="number" min="0" placeholder="Rest / Leave Days" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <input id="dd-cert-date" type="date" required title="Issue / Fit Date" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            </div>
+            <textarea id="dd-cert-remarks" rows="3" required placeholder="Clinical diagnosis, fitness opinion or remarks *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; resize: vertical;"></textarea>
+            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+              <button type="button" onclick="resetArvionCertForm()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 7px 11px; border-radius: 6px; font-size: 12px; cursor: pointer;">Reset</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Save &amp; Issue</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- RIGHT: Certificate Register with Filters -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 16px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+            <input id="dd-cert-search" type="text" oninput="renderDoctorDeskAll()" placeholder="Patient, mobile or cert no..." style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; flex: 1; min-width: 150px;">
+            <select id="dd-cert-filter-type" onchange="renderDoctorDeskAll()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="">All certificate types</option>
+              <option value="Medical Leave / Sickness Certificate">Medical Leave / Sickness</option>
+              <option value="General Fitness Certificate">General Fitness</option>
+              <option value="Food Handler Fitness (FSSAI)">Food Handler (FSSAI)</option>
+              <option value="Eye & Vision Fitness Record">Eye &amp; Vision</option>
+              <option value="Industrial / Worker Fitness Form">Industrial / Worker</option>
+            </select>
+            <input id="dd-cert-from" type="date" onchange="renderDoctorDeskAll()" title="From Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-cert-to" type="date" onchange="renderDoctorDeskAll()" title="To Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <button type="button" onclick="resetArvionCertFilters()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;">Reset</button>
           </div>
-        </form>
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-          <thead>
-            <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
-              <th style="padding: 9px 10px;">Issued On</th>
-              <th style="padding: 9px 10px;">Patient</th>
-              <th style="padding: 9px 10px;">Certificate Type</th>
-              <th style="padding: 9px 10px;">Remarks</th>
-            </tr>
-          </thead>
-          <tbody id="dd-certs-tbody">
-            <tr><td colspan="4" style="padding: 16px; text-align: center; color: #64748b;">No certificates issued yet.</td></tr>
-          </tbody>
-        </table>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                  <th style="padding: 8px;">Cert No.</th>
+                  <th style="padding: 8px;">Date</th>
+                  <th style="padding: 8px;">Patient</th>
+                  <th style="padding: 8px;">Age / Sex</th>
+                  <th style="padding: 8px;">Certificate Type</th>
+                  <th style="padding: 8px;">Clinic</th>
+                  <th style="padding: 8px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dd-certs-tbody">
+                <tr><td colspan="7" style="padding: 16px; text-align: center; color: #64748b;">No certificates issued yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
-      <!-- 11. DOC FORMATS (CERTIFICATE TEMPLATES) -->
-      <div id="dd-panel-doc-formats" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <h4 style="margin: 0 0 14px 0; color: #134e4a;">Saved Document &amp; Certificate Formats</h4>
-        <form onsubmit="addArvionDocFormat(event)" style="display: grid; gap: 10px; margin-bottom: 16px;">
-          <input id="dd-fmt-title" type="text" required placeholder="Format Title (e.g., Standard Fitness Clearance) *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <textarea id="dd-fmt-body" rows="3" required placeholder="Template text (use [Patient Name], [Date], [Days] as placeholders) *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
-          <div style="display: flex; justify-content: flex-end;">
-            <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Save Format</button>
+      <!-- 11. DOC FORMATS -->
+      <div id="dd-panel-doc-formats" class="dd-subpanel" style="display: none; background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+        <!-- TOP: My Custom Formats -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <h4 style="margin: 0; color: #134e4a;">My Custom Formats</h4>
+          <button type="button" onclick="toggleArvionFmtEditor(true)" style="background: #134e4a; color: #fff; border: none; padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">+ New Format</button>
+        </div>
+
+        <!-- Inline Add / Edit Form -->
+        <form id="dd-fmt-editor" onsubmit="saveArvionDocFormat(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 12px; margin-bottom: 14px; gap: 8px;">
+          <input id="dd-fmt-edit-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr 85px; gap: 8px;">
+            <input id="dd-fmt-title" required placeholder="Format Title *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <select id="dd-fmt-cat" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              <option value="General">General</option>
+              <option value="Occupational Health">Occupational Health</option>
+              <option value="Statutory Form">Statutory Form</option>
+              <option value="Clinical Consent">Clinical Consent</option>
+            </select>
+            <input id="dd-fmt-clinic" value="All clinics" placeholder="Available in" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+            <input id="dd-fmt-fields" type="number" min="1" value="6" title="Fields count" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+          </div>
+          <textarea id="dd-fmt-desc" rows="2" required placeholder="Format description & default certificate wording *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; resize: vertical;"></textarea>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button type="button" onclick="toggleArvionFmtEditor(false)" style="background: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 6px 11px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Format</button>
           </div>
         </form>
-        <div id="dd-formats-list" style="display: grid; gap: 10px;">
-          <div style="padding: 14px; text-align: center; color: #64748b; font-size: 13px; border: 1px dashed #cbd5e1; border-radius: 6px;">No custom document formats saved yet.</div>
+
+        <div style="overflow-x: auto; margin-bottom: 20px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 8px;">Format Name</th>
+                <th style="padding: 8px;">Category</th>
+                <th style="padding: 8px;">Available In</th>
+                <th style="padding: 8px;">Fields</th>
+                <th style="padding: 8px;">Status</th>
+                <th style="padding: 8px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-myfmt-tbody">
+              <tr><td colspan="6" style="padding: 14px; text-align: center; color: #64748b;">No custom formats created yet. Click "+ New Format" or "Clone & Edit" below.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- BOTTOM: Standard Hospital Formats -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="color: #134e4a; font-size: 14px;">Standard Hospital Formats</strong>
+            <span style="font-size: 11.5px; color: #64748b; margin-left: 6px;">(ready to issue, or clone to edit)</span>
+          </div>
+          <button type="button" onclick="restoreArvionStdFormats()" style="background: #f8f7f3; color: #134e4a; border: 1px solid #cbd5e1; padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Restore Standard</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                <th style="padding: 8px;">Format Name</th>
+                <th style="padding: 8px;">Category</th>
+                <th style="padding: 8px;">Available In</th>
+                <th style="padding: 8px;">Fields</th>
+                <th style="padding: 8px;">Status</th>
+                <th style="padding: 8px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dd-stdfmt-tbody"></tbody>
+          </table>
         </div>
       </div>
 
@@ -22859,7 +22957,7 @@ window.renderArvionDoctorDashboard = function() {
     document.querySelectorAll('.dd-subpanel').forEach(p => p.style.display = 'none');
     const target = document.getElementById('dd-panel-' + subKey);
     if (target) {
-      target.style.display = (subKey === 'discount' || subKey === 'labs' || subKey === 'add-clinic' || subKey === 'medical-report') ? 'grid' : 'block';
+      target.style.display = (subKey === 'discount' || subKey === 'labs' || subKey === 'add-clinic' || subKey === 'medical-report' || subKey === 'issue-cert') ? 'grid' : 'block';
     }
     document.querySelectorAll('.doc-desk-pill').forEach(btn => {
       const isMatch = btn.getAttribute('data-sub') === subKey;
@@ -23057,29 +23155,71 @@ window.renderArvionDoctorDashboard = function() {
      </tr>`).join('') : '<tr><td colspan="4" style="padding:16px;text-align:center;color:#64748b;">No case notes created yet.</td></tr>';
  }
 
-    // 10. Certificates
+    // 10. Issue Certificate Register
     const certBody = document.getElementById('dd-certs-tbody');
     if (certBody) {
-      certBody.innerHTML = d.certificates.length ? d.certificates.map(c => `
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:8px 10px;">${c.date}</td>
-          <td style="padding:8px 10px; font-weight:600;">${c.patient}</td>
-          <td style="padding:8px 10px;">${c.type} ${c.days ? '(' + c.days + ')' : ''}</td>
-          <td style="padding:8px 10px;">${c.remarks}</td>
-        </tr>`).join('') : '<tr><td colspan="4" style="padding:16px; text-align:center; color:#64748b;">No certificates issued yet.</td></tr>';
+      const cq = (document.getElementById('dd-cert-search')?.value || '').toLowerCase();
+      const ct = document.getElementById('dd-cert-filter-type')?.value || '';
+      const cf = document.getElementById('dd-cert-from')?.value || '';
+      const cto = document.getElementById('dd-cert-to')?.value || '';
+      const crows = (d.certificates || []).map((c, i) => ({ ...c, i })).filter(c =>
+        (!cq || [c.certNo, c.patient, c.phone].some(v => (v || '').toLowerCase().includes(cq))) &&
+        (!ct || c.type === ct) && (!cf || (c.date || '') >= cf) && (!cto || (c.date || '') <= cto)
+      );
+      certBody.innerHTML = crows.length ? crows.map(c =>
+        '<tr style="border-bottom:1px solid #f1f5f9;">' +
+          '<td style="padding:8px;font-weight:600;color:#134e4a;">' + c.certNo + '</td>' +
+          '<td style="padding:8px;">' + (c.date || '-') + '</td>' +
+          '<td style="padding:8px;"><div style="font-weight:600;">' + c.patient + '</div><div style="font-size:11px;color:#64748b;">' + (c.phone || '') + '</div></td>' +
+          '<td style="padding:8px;">' + (c.ageSex || '-') + '</td>' +
+          '<td style="padding:8px;">' + c.type + '</td>' +
+          '<td style="padding:8px;">' + (c.clinic || 'All clinics') + '</td>' +
+          '<td style="padding:8px;white-space:nowrap;">' +
+            '<button type="button" onclick="printArvionCertificate(' + c.i + ')" title="Print / View" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-print"></i></button>' +
+            '<button type="button" onclick="editArvionCertificate(' + c.i + ')" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+            '<button type="button" onclick="deleteArvionDocItem(\'certificates\', ' + c.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+          '</td>' +
+        '</tr>'
+      ).join('') : '<tr><td colspan="7" style="padding:16px;text-align:center;color:#64748b;">No certificates issued yet.</td></tr>';
     }
-    // 11. Doc Formats
-    const fmtList = document.getElementById('dd-formats-list');
-    if (fmtList) {
-      fmtList.innerHTML = d.formats.length ? d.formats.map((f, i) => `
-        <div style="border:1px solid #e2e0d8; border-radius:6px; padding:12px; background:#f8f7f3;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="color:#134e4a; font-size:13px;">${f.title}</strong>
-            <button type="button" onclick="deleteArvionDocItem('formats', ${i})" style="color:#dc2626; background:none; border:none; cursor:pointer; font-size:12px;">Delete</button>
-          </div>
-          <p style="margin:0; font-size:12px; color:#374151; white-space:pre-wrap;">${f.body}</p>
-        </div>`).join('') : '<div style="padding:14px; text-align:center; color:#64748b; font-size:13px; border:1px dashed #cbd5e1; border-radius:6px;">No custom document formats saved yet.</div>';
-    }
+
+    // 11. Doc Formats (Custom + Standard)
+ const myFmtBody = document.getElementById('dd-myfmt-tbody');
+ if (myFmtBody) {
+   const mlist = d.templates || [];
+   myFmtBody.innerHTML = mlist.length ? mlist.map((t, i) =>
+     '<tr style="border-bottom:1px solid #f1f5f9;">' +
+       '<td style="padding:8px;"><div style="font-weight:600;color:#1e293b;">' + t.title + '</div><div style="font-size:11px;color:#64748b;">' + (t.desc || '') + '</div></td>' +
+       '<td style="padding:8px;">' + t.cat + '</td>' +
+       '<td style="padding:8px;">' + (t.clinic || 'All clinics') + '</td>' +
+       '<td style="padding:8px;">' + (t.fields || 6) + '</td>' +
+       '<td style="padding:8px;"><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">Active</span></td>' +
+       '<td style="padding:8px;white-space:nowrap;">' +
+         '<button type="button" onclick="useArvionFormatToIssue(\'my\', ' + i + ')" style="background:#134e4a;color:#fff;border:none;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;margin-right:5px;">+ Issue</button>' +
+         '<button type="button" onclick="editArvionDocFormat(' + i + ')" title="Edit" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:5px;"><i class="fa-solid fa-pen"></i></button>' +
+         '<button type="button" onclick="deleteArvionDocItem(\'templates\', ' + i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+       '</td>' +
+     '</tr>'
+   ).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No custom formats created yet. Click "+ New Format" or "Clone & Edit" below.</td></tr>';
+ }
+
+ const stdFmtBody = document.getElementById('dd-stdfmt-tbody');
+ if (stdFmtBody) {
+   stdFmtBody.innerHTML = ARVION_STD_FORMATS.map((s, i) =>
+     '<tr style="border-bottom:1px solid #f1f5f9;">' +
+       '<td style="padding:8px;"><div style="font-weight:600;color:#1e293b;">' + s.title + '</div><div style="font-size:11px;color:#64748b;">' + s.desc + '</div></td>' +
+       '<td style="padding:8px;">' + s.cat + '</td>' +
+       '<td style="padding:8px;">All clinics</td>' +
+       '<td style="padding:8px;">' + s.fields + '</td>' +
+       '<td style="padding:8px;"><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">Active</span></td>' +
+       '<td style="padding:8px;white-space:nowrap;">' +
+         '<button type="button" onclick="useArvionFormatToIssue(\'std\', ' + i + ')" style="background:#134e4a;color:#fff;border:none;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;margin-right:5px;">+ Issue</button>' +
+         '<button type="button" onclick="cloneArvionStdFormat(' + i + ')" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;">Clone &amp; Edit</button>' +
+       '</td>' +
+     '</tr>'
+   ).join('');
+ }
+
     // 12. Unified Activity Logs
     const actBody = document.getElementById('dd-activity-tbody');
     if (actBody) {
@@ -23400,32 +23540,145 @@ s('dd-lr-repdate', r.repDate || r.date); s('dd-lr-summary', r.summary || r.test)
     w.print();
   };
 
-  window.issueArvionMedicalCert = function(e) {
-    e.preventDefault();
-    const d = getArvionDocData();
-    d.certificates.unshift({
-      date: new Date().toLocaleDateString('en-GB'),
-      patient: document.getElementById('dd-cert-patient').value.trim(),
-      type: document.getElementById('dd-cert-type').value,
-      days: document.getElementById('dd-cert-days').value.trim(),
-      remarks: document.getElementById('dd-cert-remarks').value.trim()
-    });
-    e.target.reset();
-    saveArvionDocData(d);
-    renderDoctorDeskAll();
-  };
+  window.saveArvionCertificate = function(e) {
+e.preventDefault();
+const d = getArvionDocData();
+d.certificates = d.certificates || [];
+const val = id => (document.getElementById(id)?.value || '').trim();
+const idx = parseInt(val('dd-cert-edit-idx'), 10);
+const certNo = idx >= 0 && d.certificates[idx] ? d.certificates[idx].certNo : String(d.certificates.length + 1).padStart(5, '0') + '/' + new Date().getFullYear();
+const entry = {
+certNo: certNo, type: val('dd-cert-type'), patient: val('dd-cert-patient'),
+phone: val('dd-cert-phone'), ageSex: val('dd-cert-agesex'),
+clinic: val('dd-cert-clinic') || (d.clinics?.[0]?.name || 'Main Clinic'),
+days: val('dd-cert-days'), date: val('dd-cert-date'), remarks: val('dd-cert-remarks')
+};
+if (idx >= 0) d.certificates[idx] = entry; else d.certificates.unshift(entry);
+resetArvionCertForm();
+saveArvionDocData(d);
+renderDoctorDeskAll();
+};
 
-  window.addArvionDocFormat = function(e) {
-    e.preventDefault();
-    const d = getArvionDocData();
-    d.formats.push({
-      title: document.getElementById('dd-fmt-title').value.trim(),
-      body: document.getElementById('dd-fmt-body').value.trim()
-    });
-    e.target.reset();
-    saveArvionDocData(d);
-    renderDoctorDeskAll();
-  };
+window.editArvionCertificate = function(idx) {
+const c = (getArvionDocData().certificates || [])[idx];
+if (!c) return;
+const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+set('dd-cert-edit-idx', idx); set('dd-cert-type', c.type); set('dd-cert-patient', c.patient);
+set('dd-cert-phone', c.phone); set('dd-cert-agesex', c.ageSex); set('dd-cert-clinic', c.clinic);
+set('dd-cert-days', c.days); set('dd-cert-date', c.date); set('dd-cert-remarks', c.remarks);
+document.getElementById('dd-cert-form-title').innerText = 'Edit Certificate (' + c.certNo + ')';
+};
+
+window.resetArvionCertForm = function() {
+document.getElementById('dd-cert-edit-idx').value = '-1';
+document.getElementById('dd-cert-form-title').innerText = 'Generate Medical Certificate';
+document.querySelector('#dd-panel-issue-cert form')?.reset();
+};
+
+window.resetArvionCertFilters = function() {
+['dd-cert-search', 'dd-cert-filter-type', 'dd-cert-from', 'dd-cert-to'].forEach(id => {
+const el = document.getElementById(id); if (el) el.value = '';
+});
+renderDoctorDeskAll();
+};
+
+window.printArvionCertificate = function(idx) {
+const d = getArvionDocData();
+const c = (d.certificates || [])[idx];
+if (!c) return;
+const html = '' +
+'' +
+'' + (d.profile.name || 'ArvionHIMS Clinician') + '' +
+'' + (d.profile.qual || '') + (d.profile.reg ? ' | Reg: ' + d.profile.reg : '') + '' +
+'Cert No: ' + c.certNo + 'Date: ' + c.date + '' +
+'' +
+'' + c.type.toUpperCase() + '' +
+'This certifies that ' + c.patient + '' + (c.ageSex ? ' (' + c.ageSex + ')' : '') + ' was examined at ' + (c.clinic || 'Clinic') + '.' +
+'Clinical Assessment / Opinion: ' + c.remarks + '' +
+(c.days ? 'Advised Rest / Period: ' + c.days + ' day(s)' : '') +
+'Signature & Seal of Medical Practitioner';
+const w = window.open('', '_blank', 'width=740,height=640');
+w.document.write(html); w.document.close(); w.print();
+};
+
+  const ARVION_STD_FORMATS = [
+{ title: 'Medical Leave / Sickness Certificate', cat: 'General', fields: 7, desc: 'Illness or injury care period, advised rest, and fit-to-resume date.' },
+{ title: 'General Fitness Certificate', cat: 'Occupational Health', fields: 12, desc: 'Vitals, vision check, and overall medical fitness for employment or academics.' },
+{ title: 'Food Handler Fitness (FSSAI)', cat: 'Occupational Health', fields: 10, desc: 'Screening confirming freedom from communicable infections for food workers.' },
+{ title: 'Eye & Vision Fitness Record', cat: 'Statutory Form', fields: 6, desc: 'Visual acuity, refraction, and colour vision assessment record.' },
+{ title: 'Industrial / Worker Fitness Form', cat: 'Statutory Form', fields: 6, desc: 'Pre-employment and periodic medical examination certificate for site workers.' }
+];
+
+window.toggleArvionFmtEditor = function(show) {
+const form = document.getElementById('dd-fmt-editor');
+if (!form) return;
+form.style.display = show ? 'grid' : 'none';
+if (!show) { form.reset(); document.getElementById('dd-fmt-edit-idx').value = '-1'; }
+};
+
+window.saveArvionDocFormat = function(e) {
+e.preventDefault();
+const d = getArvionDocData();
+d.templates = d.templates || [];
+const val = id => (document.getElementById(id)?.value || '').trim();
+const idx = parseInt(val('dd-fmt-edit-idx'), 10);
+const entry = {
+title: val('dd-fmt-title'), cat: val('dd-fmt-cat'),
+clinic: val('dd-fmt-clinic') || 'All clinics',
+fields: parseInt(val('dd-fmt-fields'), 10) || 6,
+desc: val('dd-fmt-desc')
+};
+if (idx >= 0) d.templates[idx] = entry; else d.templates.push(entry);
+toggleArvionFmtEditor(false);
+saveArvionDocData(d);
+renderDoctorDeskAll();
+};
+
+window.editArvionDocFormat = function(idx) {
+const t = (getArvionDocData().templates || [])[idx];
+if (!t) return;
+toggleArvionFmtEditor(true);
+document.getElementById('dd-fmt-edit-idx').value = idx;
+document.getElementById('dd-fmt-title').value = t.title || '';
+document.getElementById('dd-fmt-cat').value = t.cat || 'General';
+document.getElementById('dd-fmt-clinic').value = t.clinic || 'All clinics';
+document.getElementById('dd-fmt-fields').value = t.fields || 6;
+document.getElementById('dd-fmt-desc').value = t.desc || '';
+};
+
+window.cloneArvionStdFormat = function(idx) {
+const s = ARVION_STD_FORMATS[idx];
+if (!s) return;
+const d = getArvionDocData();
+d.templates = d.templates || [];
+d.templates.push({ title: s.title + ' (Custom)', cat: s.cat, clinic: 'All clinics', fields: s.fields, desc: s.desc });
+saveArvionDocData(d);
+renderDoctorDeskAll();
+editArvionDocFormat(d.templates.length - 1);
+};
+
+window.useArvionFormatToIssue = function(source, idx) {
+const item = source === 'my' ? (getArvionDocData().templates || [])[idx] : ARVION_STD_FORMATS[idx];
+if (!item) return;
+const issuePill = document.querySelector('.doc-desk-pill[data-sub="issue-cert"]');
+if (issuePill) switchDoctorDeskTab('issue-cert', issuePill);
+const typeSel = document.getElementById('dd-cert-type');
+if (typeSel) {
+if (![...typeSel.options].some(o => o.value === item.title)) {
+const opt = document.createElement('option');
+opt.value = item.title; opt.textContent = item.title;
+typeSel.appendChild(opt);
+}
+typeSel.value = item.title;
+}
+const rem = document.getElementById('dd-cert-remarks');
+if (rem && !rem.value) rem.value = item.desc || '';
+};
+
+window.restoreArvionStdFormats = function() {
+renderDoctorDeskAll();
+alert('Standard hospital certificate formats are active and ready.');
+};
 
   window.addArvionActivityLog = function(e) {
     e.preventDefault();
