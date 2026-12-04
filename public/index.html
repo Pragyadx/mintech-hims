@@ -2071,12 +2071,168 @@
       </div>
     </section>
 
-    <section id="tab-doc-invoices" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Invoices</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — custom consultation fee slips and itemized patient invoices will be built here next.</p>
+    <section id="tab-doc-invoices" class="tab-content" style="display: none; padding: 22px 26px;">
+      <!-- Top Sub-Module Switcher Bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <div style="display: inline-flex; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid #e2e0d8;">
+          <button type="button" id="inv-tab-btn-reg" onclick="switchArvionInvSub('reg')" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Registered Invoices</button>
+          <button type="button" id="inv-tab-btn-issue" onclick="switchArvionInvSub('issue')" style="background: transparent; color: #475569; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">+ Issue Invoice</button>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button type="button" onclick="exportArvionInvoicesCsv()" style="background: #fff; color: #134e4a; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+        </div>
       </div>
-    </section>
+
+      <!-- SUB-PANEL 1: REGISTERED INVOICES -->
+      <div id="inv-sub-reg">
+        <!-- 4 Live Totals Strip -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;">
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 10px 14px;">
+            <div style="font-size: 10.5px; color: #64748b; font-weight: 600; text-transform: uppercase;">Gross Billed</div>
+            <div id="inv-tot-gross" style="font-size: 18px; font-weight: 700; color: #134e4a; margin-top: 2px;">₹ 0</div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #64748b; border-radius: 8px; padding: 10px 14px;">
+            <div style="font-size: 10.5px; color: #64748b; font-weight: 600; text-transform: uppercase;">Discounts</div>
+            <div id="inv-tot-disc" style="font-size: 18px; font-weight: 700; color: #475569; margin-top: 2px;">₹ 0</div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 10px 14px;">
+            <div style="font-size: 10.5px; color: #64748b; font-weight: 600; text-transform: uppercase;">Net Collected</div>
+            <div id="inv-tot-paid" style="font-size: 18px; font-weight: 700; color: #0f766e; margin-top: 2px;">₹ 0</div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #d97706; border-radius: 8px; padding: 10px 14px;">
+            <div style="font-size: 10.5px; color: #64748b; font-weight: 600; text-transform: uppercase;">Pending Dues</div>
+            <div id="inv-tot-due" style="font-size: 18px; font-weight: 700; color: #b45309; margin-top: 2px;">₹ 0</div>
+          </div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
+          <!-- Filter Bar (Period Pills + Date Range + Search) -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+              <select id="inv-period" onchange="renderArvionInvoices()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; color: #134e4a;">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="dues">Pending Dues Only</option>
+              </select>
+              <input id="inv-from" type="date" onchange="renderArvionInvoices()" title="From Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <span style="color: #94a3b8; font-size: 12px;">to</span>
+              <input id="inv-to" type="date" onchange="renderArvionInvoices()" title="To Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            </div>
+            <input id="inv-search" type="text" oninput="renderArvionInvoices()" placeholder="Bill #, patient, UHID, mode..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 210px;">
+          </div>
+
+          <!-- Registered Invoices Table -->
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Bill # &amp; Date</th>
+                  <th style="padding: 8px;">Patient &amp; UHID</th>
+                  <th style="padding: 8px;">Mode</th>
+                  <th style="padding: 8px;">Gross / Disc.</th>
+                  <th style="padding: 8px;">Payable</th>
+                  <th style="padding: 8px;">Paid / Balance</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inv-reg-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 2: ISSUE INVOICE -->
+      <div id="inv-sub-issue" style="display: none;">
+        <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start;">
+          <!-- LEFT: Patient Strip + Tariff & Service Picker -->
+          <div style="display: grid; gap: 12px;">
+            <!-- Patient & Tariff Header -->
+            <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 14px;">
+              <input id="iss-edit-idx" type="hidden" value="-1">
+              <div style="display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 8px; margin-bottom: 8px;">
+                <input id="iss-phone" oninput="lookupArvionBillingPatient()" placeholder="Mobile / UHID (auto-fills)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+                <input id="iss-patient" required placeholder="Patient Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+                <input id="iss-uhid" placeholder="UHID (optional)" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px;">
+              </div>
+              <div style="display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 8px;">
+                <input id="iss-ref-doc" placeholder="Referred / Consulting Doctor" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+                <select id="iss-tariff" onchange="renderArvionQuickCatalog()" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600; color: #134e4a;">
+                  <option value="1">Tariff: Standard OPD</option>
+                  <option value="0.8">Tariff: CGHS (-20%)</option>
+                  <option value="0.7">Tariff: PMJAY (-30%)</option>
+                  <option value="1.25">Tariff: Emergency (+25%)</option>
+                </select>
+                <input id="iss-date" type="date" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              </div>
+            </div>
+
+            <!-- Quick Service Catalog + Custom Line Item -->
+            <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 12.5px; font-weight: 700; color: #134e4a;">Quick Clinical Charges</span>
+                <input id="iss-cat-search" type="text" oninput="renderArvionQuickCatalog()" placeholder="Filter services..." style="padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 11.5px; width: 150px;">
+              </div>
+              <div id="iss-catalog-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px;"></div>
+
+              <!-- Custom Charge Adder -->
+              <div style="display: grid; grid-template-columns: 1.6fr 0.8fr auto; gap: 6px; background: #f8f7f3; padding: 8px; border-radius: 6px;">
+                <input id="iss-custom-name" placeholder="Custom service / procedure name" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+                <input id="iss-custom-rate" type="number" min="0" placeholder="Fee (₹)" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+                <button type="button" onclick="addArvionCustomCharge()" style="background: #0f766e; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Add</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Live Bill Slip & Settlement Card -->
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #0f766e; border-radius: 8px; padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; margin-bottom: 10px;">
+              <h4 style="margin: 0; color: #134e4a; font-size: 15px;">Counter Receipt Slip</h4>
+              <button type="button" onclick="resetArvionIssueForm()" style="background: none; border: none; color: #64748b; font-size: 11.5px; cursor: pointer;">Reset</button>
+            </div>
+
+            <!-- Selected Line Items -->
+            <div id="iss-line-items" style="min-height: 95px; max-height: 210px; overflow-y: auto; border-bottom: 1px solid #e2e0d8; padding-bottom: 8px; margin-bottom: 10px; font-size: 12.5px;"></div>
+
+            <!-- Totals & Discount -->
+            <div style="display: grid; gap: 6px; font-size: 12.5px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; color: #475569;">
+                <span>Gross Subtotal</span>
+                <b id="iss-sub-lbl">₹ 0</b>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; color: #475569;">
+                <span>Discount (₹)</span>
+                <input id="iss-disc" type="number" min="0" value="0" oninput="recalcArvionBill()" style="width: 90px; text-align: right; padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; background: #f8f7f3; padding: 8px 10px; border-radius: 6px; font-size: 14px; font-weight: 700; color: #134e4a;">
+                <span>Net Payable</span>
+                <span id="iss-pay-lbl">₹ 0</span>
+              </div>
+            </div>
+
+            <!-- Payment Mode & Received Amount -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+              <div>
+                <label style="display: block; font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 3px;">Settlement Mode</label>
+                <select id="iss-mode" style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600;">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Debit / Credit Card</option>
+                  <option value="CGHS">CGHS</option>
+                  <option value="PMJAY">PMJAY</option>
+                  <option value="Credit / Due">Keep as Due</option>
+                </select>
+              </div>
+              <div>
+                <label style="display: block; font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 3px;">Amount Received (₹)</label>
+                <input id="iss-paid" type="number" min="0" placeholder="Auto = full" style="width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              </div>
+            </div>
+
+            <button type="button" onclick="saveArvionIssuedInvoice()" style="width: 100%; background: #134e4a; color: #fff; border: none; padding: 9px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">Save &amp; Issue Receipt</button>
+          </div>
+        </div>
+      </div>
+
 
     <section id="tab-doc-accounts" class="tab-content" style="display: none; padding: 22px 26px;">
       <!-- PIN Gate Banner (Auto-uses Desk PIN from Security Key, default 1234) -->
@@ -24737,7 +24893,223 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   renderArvionOrgans();
+  // === BILLING & REGISTERED INVOICES ===
+  const getArvionInvoices = () => JSON.parse(localStorage.getItem('arvion_invoices') || '[]');
+  const saveArvionInvoices = list => localStorage.setItem('arvion_invoices', JSON.stringify(list));
 
+  window.switchArvionInvSub = function(tab) {
+    document.getElementById('inv-sub-reg').style.display = tab === 'reg' ? 'block' : 'none';
+    document.getElementById('inv-sub-issue').style.display = tab === 'issue' ? 'block' : 'none';
+    const bReg = document.getElementById('inv-tab-btn-reg'), bIss = document.getElementById('inv-tab-btn-issue');
+    if (bReg && bIss) {
+      bReg.style.background = tab === 'reg' ? '#134e4a' : 'transparent';
+      bReg.style.color = tab === 'reg' ? '#fff' : '#475569';
+      bIss.style.background = tab === 'issue' ? '#134e4a' : 'transparent';
+      bIss.style.color = tab === 'issue' ? '#fff' : '#475569';
+    }
+    if (tab === 'reg') renderArvionInvoices();
+  };
+
+  window.renderArvionInvoices = function() {
+    const tbody = document.getElementById('inv-reg-tbody');
+    if (!tbody) return;
+    const period = document.getElementById('inv-period')?.value || 'all';
+    const from = document.getElementById('inv-from')?.value || '';
+    const to = document.getElementById('inv-to')?.value || '';
+    const q = (document.getElementById('inv-search')?.value || '').toLowerCase();
+    const today = new Date().toISOString().slice(0, 10);
+
+    let gSum = 0, dSum = 0, pSum = 0, dueSum = 0;
+    const rows = getArvionInvoices().map((inv, i) => ({ ...inv, i })).filter(inv => {
+      const due = Math.max(0, (parseFloat(inv.payable) || 0) - (parseFloat(inv.paid) || 0));
+      if (period === 'today' && inv.date !== today) return false;
+      if (period === 'dues' && due <= 0) return false;
+      if (from && inv.date < from) return false;
+      if (to && inv.date > to) return false;
+      return !q || [inv.billNo, inv.patient, inv.uhid, inv.mode].some(v => (v || '').toLowerCase().includes(q));
+    });
+
+    tbody.innerHTML = rows.length ? rows.map(inv => {
+      const gross = parseFloat(inv.gross) || 0, disc = parseFloat(inv.disc) || 0;
+      const pay = parseFloat(inv.payable) || Math.max(0, gross - disc);
+      const paid = parseFloat(inv.paid) || 0, due = Math.max(0, pay - paid);
+      gSum += gross; dSum += disc; pSum += paid; dueSum += due;
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;"><div style="font-weight:700;color:#134e4a;">' + inv.billNo + '</div><div style="font-size:11px;color:#64748b;">' + inv.date + '</div></td>' +
+        '<td style="padding:8px;"><div style="font-weight:600;color:#1e293b;">' + inv.patient + '</div><div style="font-size:11px;color:#64748b;">' + (inv.uhid || 'Walk-in') + '</div></td>' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;">' + inv.mode + '</span></td>' +
+        '<td style="padding:8px;">₹' + gross.toFixed(0) + (disc ? ' <span style="color:#64748b;font-size:11px;">(-₹' + disc.toFixed(0) + ')</span>' : '') + '</td>' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">₹' + pay.toFixed(0) + '</td>' +
+        '<td style="padding:8px;"><span style="color:#0f766e;font-weight:600;">₹' + paid.toFixed(0) + '</span>' +
+          (due > 0 ? ' <span style="background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:700;">Due ₹' + due.toFixed(0) + '</span>' : ' <span style="color:#16a34a;font-size:11px;">• Settled</span>') + '</td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          (due > 0 ? '<button type="button" onclick="settleArvionInvDue(' + inv.i + ')" title="Settle Due" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-circle-check"></i></button>' : '') +
+          '<button type="button" onclick="printArvionInvoice(' + inv.i + ')" title="Print Receipt" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-print"></i></button>' +
+          '<button type="button" onclick="editArvionInvoice(' + inv.i + ')" title="Edit in Issue Invoice" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionInvoice(' + inv.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748b;">No registered invoices yet — click "+ Issue Invoice" above to create one.</td></tr>';
+
+    if (document.getElementById('inv-tot-gross')) document.getElementById('inv-tot-gross').innerText = '₹ ' + gSum.toFixed(0);
+    if (document.getElementById('inv-tot-disc')) document.getElementById('inv-tot-disc').innerText = '₹ ' + dSum.toFixed(0);
+    if (document.getElementById('inv-tot-paid')) document.getElementById('inv-tot-paid').innerText = '₹ ' + pSum.toFixed(0);
+    if (document.getElementById('inv-tot-due')) document.getElementById('inv-tot-due').innerText = '₹ ' + dueSum.toFixed(0);
+  };
+
+  window.settleArvionInvDue = function(idx) {
+    const list = getArvionInvoices();
+    if (!list[idx]) return;
+    list[idx].paid = list[idx].payable;
+    saveArvionInvoices(list);
+    renderArvionInvoices();
+  };
+
+  window.deleteArvionInvoice = function(idx) {
+    const list = getArvionInvoices();
+    list.splice(idx, 1);
+    saveArvionInvoices(list);
+    renderArvionInvoices();
+  };
+
+  window.exportArvionInvoicesCsv = function() {
+    const rows = [['BillNo', 'Date', 'Patient', 'UHID', 'Mode', 'Gross', 'Discount', 'Payable', 'Paid'],
+      ...getArvionInvoices().map(x => [x.billNo, x.date, x.patient, x.uhid || '', x.mode, x.gross, x.disc, x.payable, x.paid])];
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.map(r => r.join(',')).join('\n'));
+    a.download = 'arvion_registered_invoices.csv';
+    a.click();
+  };
+
+  window.printArvionInvoice = function(idx) {
+    const inv = getArvionInvoices()[idx];
+    if (!inv) return;
+    const itemsHtml = (inv.items || []).map(it => '<tr><td style="padding:5px;border-bottom:1px solid #e2e0d8;">' + it.name + '</td><td style="padding:5px;border-bottom:1px solid #e2e0d8;text-align:right;">₹ ' + it.rate + '</td></tr>').join('');
+    const w = window.open('', '_blank', 'width=600,height=520');
+    w.document.write('<div style="font-family:sans-serif;padding:24px;border:2px solid #134e4a;margin:12px;line-height:1.6;"><h3 style="color:#134e4a;margin:0 0 6px;border-bottom:2px solid #134e4a;padding-bottom:4px;">ArvionHIMS — Tax & Consultation Receipt</h3><p><b>Bill #:</b> ' + inv.billNo + ' &nbsp;|&nbsp; <b>Date:</b> ' + inv.date + '</p><p><b>Patient:</b> ' + inv.patient + ' (' + (inv.uhid || 'Walk-in') + ') &nbsp;|&nbsp; <b>Mode:</b> ' + inv.mode + '</p><table style="width:100%;border-collapse:collapse;margin:10px 0;">' + itemsHtml + '</table><p style="text-align:right;"><b>Payable:</b> ₹ ' + inv.payable + ' &nbsp;|&nbsp; <b>Paid:</b> ₹ ' + inv.paid + '</p></div>');
+    w.document.close(); w.print();
+  };
+
+  renderArvionInvoices();
+// === ISSUE INVOICE COUNTER ===
+  const arvionBaseServices = [
+    { name: 'OPD Consultation', base: 500 },
+    { name: 'Follow-up Visit', base: 250 },
+    { name: 'CBC + ESR Panel', base: 400 },
+    { name: '12-Lead ECG', base: 300 },
+    { name: 'Digital X-Ray', base: 450 },
+    { name: 'Wound Dressing', base: 200 }
+  ];
+  let arvionBillCart = [];
+
+  window.renderArvionQuickCatalog = function() {
+    const grid = document.getElementById('iss-catalog-grid');
+    if (!grid) return;
+    const mult = parseFloat(document.getElementById('iss-tariff')?.value || '1');
+    const q = (document.getElementById('iss-cat-search')?.value || '').toLowerCase();
+    grid.innerHTML = arvionBaseServices.filter(s => !q || s.name.toLowerCase().includes(q)).map(s => {
+      const rate = Math.round(s.base * mult);
+      return '<button type="button" onclick="addArvionBillItem(\'' + s.name.replace(/'/g, "\\'") + '\',' + rate + ')" style="text-align:left;background:#f8f7f3;border:1px solid #e2e0d8;border-radius:6px;padding:7px 9px;cursor:pointer;">' +
+        '<div style="font-size:11.5px;font-weight:600;color:#1e293b;">' + s.name + '</div>' +
+        '<div style="font-size:11px;font-weight:700;color:#134e4a;">+ ₹' + rate + '</div></button>';
+    }).join('');
+  };
+
+  window.lookupArvionBillingPatient = function() {
+    const q = (document.getElementById('iss-phone')?.value || '').trim().toLowerCase();
+    if (q.length < 3) return;
+    const match = JSON.parse(localStorage.getItem('arvion_patient_vault') || '[]')
+      .find(p => (p.phone || '').toLowerCase().includes(q) || (p.uhid || '').toLowerCase() === q);
+    if (match) {
+      document.getElementById('iss-patient').value = match.name || '';
+      document.getElementById('iss-uhid').value = match.uhid || '';
+    }
+  };
+
+  window.addArvionBillItem = function(name, rate) {
+    arvionBillCart.push({ name, rate: parseFloat(rate) || 0 });
+    recalcArvionBill();
+  };
+
+  window.addArvionCustomCharge = function() {
+    const nEl = document.getElementById('iss-custom-name'), rEl = document.getElementById('iss-custom-rate');
+    const name = (nEl?.value || '').trim(), rate = parseFloat(rEl?.value || '0');
+    if (!name || rate <= 0) return;
+    addArvionBillItem(name, rate);
+    nEl.value = ''; rEl.value = '';
+  };
+
+  window.removeArvionBillItem = function(i) {
+    arvionBillCart.splice(i, 1);
+    recalcArvionBill();
+  };
+
+  window.recalcArvionBill = function() {
+    const box = document.getElementById('iss-line-items');
+    if (box) {
+      box.innerHTML = arvionBillCart.length ? arvionBillCart.map((it, i) =>
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #f1f5f9;">' +
+        '<span>' + it.name + '</span>' +
+        '<span><b>₹' + it.rate + '</b> <button type="button" onclick="removeArvionBillItem(' + i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;margin-left:4px;">×</button></span></div>'
+      ).join('') : '<div style="color:#94a3b8;text-align:center;padding:22px 0;">Tap a service on the left or add a custom charge</div>';
+    }
+    const gross = arvionBillCart.reduce((s, it) => s + (parseFloat(it.rate) || 0), 0);
+    const disc = parseFloat(document.getElementById('iss-disc')?.value || '0') || 0;
+    const payable = Math.max(0, gross - disc);
+    if (document.getElementById('iss-sub-lbl')) document.getElementById('iss-sub-lbl').innerText = '₹ ' + gross.toFixed(0);
+    if (document.getElementById('iss-pay-lbl')) document.getElementById('iss-pay-lbl').innerText = '₹ ' + payable.toFixed(0);
+  };
+
+  window.resetArvionIssueForm = function() {
+    arvionBillCart = [];
+    document.getElementById('iss-edit-idx').value = '-1';
+    ['iss-phone', 'iss-patient', 'iss-uhid', 'iss-ref-doc', 'iss-paid'].forEach(id => { if (document.getElementById(id)) document.getElementById(id).value = ''; });
+    document.getElementById('iss-disc').value = '0';
+    document.getElementById('iss-date').value = new Date().toISOString().slice(0, 10);
+    recalcArvionBill();
+  };
+
+  window.saveArvionIssuedInvoice = function() {
+    const patient = (document.getElementById('iss-patient')?.value || '').trim();
+    if (!patient || !arvionBillCart.length) { alert('Enter patient name and add at least one service.'); return; }
+    const list = getArvionInvoices();
+    const idx = parseInt(document.getElementById('iss-edit-idx')?.value || '-1', 10);
+    const gross = arvionBillCart.reduce((s, it) => s + (parseFloat(it.rate) || 0), 0);
+    const disc = parseFloat(document.getElementById('iss-disc')?.value || '0') || 0;
+    const payable = Math.max(0, gross - disc);
+    const mode = document.getElementById('iss-mode')?.value || 'UPI';
+    const rawPaid = document.getElementById('iss-paid')?.value;
+    const paid = mode === 'Credit / Due' ? 0 : (rawPaid === '' ? payable : Math.min(payable, parseFloat(rawPaid) || 0));
+    const entry = {
+      billNo: idx >= 0 ? list[idx].billNo : ('INV-' + (list.length + 1001)),
+      date: document.getElementById('iss-date')?.value || new Date().toISOString().slice(0, 10),
+      patient, uhid: (document.getElementById('iss-uhid')?.value || '').trim(),
+      mode, gross, disc, payable, paid, items: [...arvionBillCart]
+    };
+    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+    saveArvionInvoices(list);
+    resetArvionIssueForm();
+    switchArvionInvSub('reg');
+  };
+
+  window.editArvionInvoice = function(idx) {
+    const inv = getArvionInvoices()[idx];
+    if (!inv) return;
+    switchArvionInvSub('issue');
+    document.getElementById('iss-edit-idx').value = idx;
+    document.getElementById('iss-patient').value = inv.patient || '';
+    document.getElementById('iss-uhid').value = inv.uhid || '';
+    document.getElementById('iss-date').value = inv.date || '';
+    document.getElementById('iss-disc').value = inv.disc || 0;
+    document.getElementById('iss-mode').value = inv.mode || 'UPI';
+    document.getElementById('iss-paid').value = inv.paid ?? '';
+    arvionBillCart = [...(inv.items || [])];
+    recalcArvionBill();
+  };
+
+  if (document.getElementById('iss-date')) document.getElementById('iss-date').value = new Date().toISOString().slice(0, 10);
+  renderArvionQuickCatalog();
+  recalcArvionBill();
+  
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
