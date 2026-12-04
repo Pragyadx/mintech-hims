@@ -1721,41 +1721,106 @@
         </div>
       </div>
 
-      <!-- 12. ACTIVITY LOGS (UNIFIED TRANSACTION HISTORY + CALL HISTORY) -->
-      <div id="dd-panel-activity-logs" class="dd-subpanel" style="display: none; background: #ffffff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 20px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-          <h4 style="margin: 0; color: #134e4a;">Unified Activity Logs (Transactions &amp; Calls)</h4>
-          <span style="font-size: 12px; color: #576561;">Combined chronological log of consultation payments and patient calls</span>
+      <!-- 12. ACTIVITY LOGS (TRANSACTION & CALL HISTORY) -->
+      <div id="dd-panel-activity-logs" class="dd-subpanel" style="display: none; background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+        <!-- Interior Sub-Tabs -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e0d8; padding-bottom: 10px;">
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="dd-log-sub-txn" onclick="switchArvionLogSub('txn')" style="background: #134e4a; color: #fff; border: 1px solid #134e4a; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Transaction History</button>
+            <button type="button" id="dd-log-sub-call" onclick="switchArvionLogSub('call')" style="background: #f8f7f3; color: #1f2937; border: 1px solid #d6d3c9; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Call History</button>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <input id="dd-log-from" type="date" onchange="renderDoctorDeskAll()" title="Start Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-log-to" type="date" onchange="renderDoctorDeskAll()" title="End Date" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <select id="dd-log-range" onchange="applyArvionLogQuickRange()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="all">All Dates</option>
+              <option value="today">Today</option>
+            </select>
+            <input id="dd-log-search" type="text" oninput="renderDoctorDeskAll()" placeholder="Search..." style="padding: 5px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 150px;">
+            <button type="button" onclick="resetArvionLogFilters()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 5px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;">Reset</button>
+          </div>
         </div>
-        <form onsubmit="addArvionActivityLog(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px;">
-          <select id="dd-log-category" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-            <option value="Transaction">Transaction History</option>
-            <option value="Call">Call History</option>
-          </select>
-          <input id="dd-log-patient" type="text" required placeholder="Patient Name *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <input id="dd-log-detail" type="text" required placeholder="Amount (₹) or Call Duration/Note *" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-          <select id="dd-log-status" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-            <option value="Completed">Completed / Paid</option>
-            <option value="Follow-Up Needed">Follow-Up Needed</option>
-            <option value="Missed / Pending">Missed / Pending</option>
-          </select>
-          <button type="submit" style="background: #134e4a; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">+ Add Entry</button>
-        </form>
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-            <thead>
-              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
-                <th style="padding: 9px 10px;">Date &amp; Time</th>
-                <th style="padding: 9px 10px;">Log Type</th>
-                <th style="padding: 9px 10px;">Patient</th>
-                <th style="padding: 9px 10px;">Transaction / Call Detail</th>
-                <th style="padding: 9px 10px;">Status</th>
-              </tr>
-            </thead>
-            <tbody id="dd-activity-tbody">
-              <tr><td colspan="5" style="padding: 16px; text-align: center; color: #64748b;">No transactions or call logs recorded yet.</td></tr>
-            </tbody>
-          </table>
+
+        <!-- SUB-VIEW 1: TRANSACTION HISTORY -->
+        <div id="dd-log-view-txn">
+          <form onsubmit="saveArvionTxnLog(event)" style="display: grid; grid-template-columns: 1fr 1.2fr 1.1fr 1fr 1fr auto; gap: 8px; margin-bottom: 12px; background: #f8f7f3; padding: 10px; border-radius: 6px;">
+            <input id="dd-txn-edit-idx" type="hidden" value="-1">
+            <input id="dd-txn-amt" type="number" step="0.01" required placeholder="Amount (₹) *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <select id="dd-txn-type" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="OPD Consultation">OPD Consultation</option>
+              <option value="Tele-Consultation">Tele-Consultation</option>
+              <option value="Procedure / Lab Share">Procedure / Lab Share</option>
+              <option value="Settlement / Payout">Settlement / Payout</option>
+            </select>
+            <select id="dd-txn-paystatus" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="Paid (UPI)">Paid (UPI)</option>
+              <option value="Paid (Cash)">Paid (Cash)</option>
+              <option value="CGHS / PMJAY">CGHS / PMJAY</option>
+              <option value="Pending">Pending</option>
+            </select>
+            <select id="dd-txn-status" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="Completed">Completed</option>
+              <option value="Processing">Processing</option>
+              <option value="Refunded">Refunded</option>
+            </select>
+            <input id="dd-txn-date" type="date" required style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Add</button>
+          </form>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                  <th style="padding: 8px;">Amount (₹)</th>
+                  <th style="padding: 8px;">Transaction Type</th>
+                  <th style="padding: 8px;">Payment Status</th>
+                  <th style="padding: 8px;">Status</th>
+                  <th style="padding: 8px;">Date</th>
+                  <th style="padding: 8px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dd-txn-tbody"></tbody>
+              <tfoot>
+                <tr style="background: #f8f7f3; border-top: 2px solid #e2e0d8; font-weight: 700; color: #134e4a;">
+                  <td colspan="4" style="padding: 8px; text-align: right;">Page Total:</td>
+                  <td id="dd-txn-total" colspan="2" style="padding: 8px;">₹ 0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW 2: CALL HISTORY -->
+        <div id="dd-log-view-call" style="display: none;">
+          <form onsubmit="saveArvionCallLog(event)" style="display: grid; grid-template-columns: 1fr 1fr 1fr 0.9fr 1fr auto; gap: 8px; margin-bottom: 12px; background: #f8f7f3; padding: 10px; border-radius: 6px;">
+            <input id="dd-call-edit-idx" type="hidden" value="-1">
+            <input id="dd-call-connect" type="datetime-local" required title="Connect Time *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-call-disconnect" type="datetime-local" required title="Disconnect Time *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-call-duration" placeholder="Duration (e.g. 12 min)" required style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-call-rate" type="number" step="0.01" placeholder="Rate (₹/min)" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="dd-call-total" type="number" step="0.01" required placeholder="Total Amount (₹) *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Add</button>
+          </form>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #475569;">
+                  <th style="padding: 8px;">Connect Time</th>
+                  <th style="padding: 8px;">Disconnect Time</th>
+                  <th style="padding: 8px;">Call Duration</th>
+                  <th style="padding: 8px;">Rate (₹)</th>
+                  <th style="padding: 8px;">Total Amount (₹)</th>
+                  <th style="padding: 8px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dd-call-tbody"></tbody>
+              <tfoot>
+                <tr style="background: #f8f7f3; border-top: 2px solid #e2e0d8; font-weight: 700; color: #134e4a;">
+                  <td colspan="4" style="padding: 8px; text-align: right;">Page Total:</td>
+                  <td id="dd-call-grandtotal" colspan="2" style="padding: 8px;">₹ 0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -23220,19 +23285,59 @@ window.renderArvionDoctorDashboard = function() {
    ).join('');
  }
 
-    // 12. Unified Activity Logs
-    const actBody = document.getElementById('dd-activity-tbody');
-    if (actBody) {
-      actBody.innerHTML = d.activityLogs.length ? d.activityLogs.map(log => `
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:8px 10px;">${log.timestamp}</td>
-          <td style="padding:8px 10px;"><span style="background:${log.category === 'Transaction' ? '#e6f4f1' : '#fef3c7'}; color:${log.category === 'Transaction' ? '#134e4a' : '#92400e'}; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600;">${log.category}</span></td>
-          <td style="padding:8px 10px; font-weight:600;">${log.patient}</td>
-          <td style="padding:8px 10px;">${log.detail}</td>
-          <td style="padding:8px 10px;">${log.status}</td>
-        </tr>`).join('') : '<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b;">No transactions or call logs recorded yet.</td></tr>';
-    }
-  }
+    // 12. Activity Logs (Transactions + Call History)
+ const lq = (document.getElementById('dd-log-search')?.value || '').toLowerCase();
+ const lf = document.getElementById('dd-log-from')?.value || '';
+ const lt = document.getElementById('dd-log-to')?.value || '';
+
+ const txnBody = document.getElementById('dd-txn-tbody');
+ if (txnBody) {
+   const txns = (d.transactions || []).map((t, i) => ({ ...t, i })).filter(t =>
+     (!lq || [t.type, t.payStatus, t.status, String(t.amount)].some(v => (v || '').toLowerCase().includes(lq))) &&
+     (!lf || (t.date || '') >= lf) && (!lt || (t.date || '') <= lt)
+   );
+   let txnSum = 0;
+   txnBody.innerHTML = txns.length ? txns.map(t => {
+     txnSum += parseFloat(t.amount) || 0;
+     return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+       '<td style="padding:8px;font-weight:600;color:#134e4a;">₹ ' + t.amount + '</td>' +
+       '<td style="padding:8px;">' + t.type + '</td>' +
+       '<td style="padding:8px;">' + t.payStatus + '</td>' +
+       '<td style="padding:8px;"><span style="background:#e6f4f1;color:#134e4a;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">' + t.status + '</span></td>' +
+       '<td style="padding:8px;">' + (t.date || '-') + '</td>' +
+       '<td style="padding:8px;white-space:nowrap;">' +
+         '<button type="button" onclick="editArvionTxnLog(' + t.i + ')" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+         '<button type="button" onclick="deleteArvionDocItem(\'transactions\', ' + t.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+       '</td></tr>';
+   }).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No transactions recorded yet.</td></tr>';
+   const txnTotEl = document.getElementById('dd-txn-total');
+   if (txnTotEl) txnTotEl.innerText = '₹ ' + txnSum.toFixed(2);
+ }
+
+ const callBody = document.getElementById('dd-call-tbody');
+ if (callBody) {
+   const calls = (d.callLogs || []).map((c, i) => ({ ...c, i })).filter(c => {
+     const cDate = (c.connect || '').slice(0, 10);
+     return (!lq || [c.connect, c.disconnect, c.duration, String(c.total)].some(v => (v || '').toLowerCase().includes(lq))) &&
+       (!lf || cDate >= lf) && (!lt || cDate <= lt);
+   });
+   let callSum = 0;
+   callBody.innerHTML = calls.length ? calls.map(c => {
+     callSum += parseFloat(c.total) || 0;
+     return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+       '<td style="padding:8px;">' + (c.connect || '').replace('T', ' ') + '</td>' +
+       '<td style="padding:8px;">' + (c.disconnect || '').replace('T', ' ') + '</td>' +
+       '<td style="padding:8px;">' + c.duration + '</td>' +
+       '<td style="padding:8px;">₹ ' + (c.rate || '0') + '</td>' +
+       '<td style="padding:8px;font-weight:600;color:#134e4a;">₹ ' + c.total + '</td>' +
+       '<td style="padding:8px;white-space:nowrap;">' +
+         '<button type="button" onclick="editArvionCallLog(' + c.i + ')" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+         '<button type="button" onclick="deleteArvionDocItem(\'callLogs\', ' + c.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+       '</td></tr>';
+   }).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No call logs recorded yet.</td></tr>';
+   const callTotEl = document.getElementById('dd-call-grandtotal');
+   if (callTotEl) callTotEl.innerText = '₹ ' + callSum.toFixed(2);
+ }
 
  window.setDocFileLabel = function(spanId, input) {
     const el = document.getElementById(spanId);
@@ -23680,19 +23785,80 @@ renderDoctorDeskAll();
 alert('Standard hospital certificate formats are active and ready.');
 };
 
-  window.addArvionActivityLog = function(e) {
+  window.switchArvionLogSub = function(sub) {
+    const isTxn = sub === 'txn';
+    document.getElementById('dd-log-view-txn').style.display = isTxn ? 'block' : 'none';
+    document.getElementById('dd-log-view-call').style.display = isTxn ? 'none' : 'block';
+    const bTxn = document.getElementById('dd-log-sub-txn');
+    const bCall = document.getElementById('dd-log-sub-call');
+    bTxn.style.background = isTxn ? '#134e4a' : '#f8f7f3';
+    bTxn.style.color = isTxn ? '#fff' : '#1f2937';
+    bCall.style.background = !isTxn ? '#134e4a' : '#f8f7f3';
+    bCall.style.color = !isTxn ? '#fff' : '#1f2937';
+  };
+
+  window.applyArvionLogQuickRange = function() {
+    const val = document.getElementById('dd-log-range')?.value;
+    const today = val === 'today' ? new Date().toISOString().slice(0, 10) : '';
+    document.getElementById('dd-log-from').value = today;
+    document.getElementById('dd-log-to').value = today;
+    renderDoctorDeskAll();
+  };
+
+  window.resetArvionLogFilters = function() {
+    ['dd-log-from', 'dd-log-to', 'dd-log-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('dd-log-range').value = 'all';
+    renderDoctorDeskAll();
+  };
+
+  window.saveArvionTxnLog = function(e) {
     e.preventDefault();
     const d = getArvionDocData();
-    d.activityLogs.unshift({
-      timestamp: new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }),
-      category: document.getElementById('dd-log-category').value,
-      patient: document.getElementById('dd-log-patient').value.trim(),
-      detail: document.getElementById('dd-log-detail').value.trim(),
-      status: document.getElementById('dd-log-status').value
-    });
+    d.transactions = d.transactions || [];
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const idx = parseInt(val('dd-txn-edit-idx'), 10);
+    const entry = { amount: val('dd-txn-amt'), type: val('dd-txn-type'), payStatus: val('dd-txn-paystatus'), status: val('dd-txn-status'), date: val('dd-txn-date') };
+    if (idx >= 0) d.transactions[idx] = entry; else d.transactions.unshift(entry);
+    document.getElementById('dd-txn-edit-idx').value = '-1';
     e.target.reset();
     saveArvionDocData(d);
     renderDoctorDeskAll();
+  };
+
+  window.editArvionTxnLog = function(idx) {
+    const t = (getArvionDocData().transactions || [])[idx];
+    if (!t) return;
+    document.getElementById('dd-txn-edit-idx').value = idx;
+    document.getElementById('dd-txn-amt').value = t.amount || '';
+    document.getElementById('dd-txn-type').value = t.type || 'OPD Consultation';
+    document.getElementById('dd-txn-paystatus').value = t.payStatus || 'Paid (UPI)';
+    document.getElementById('dd-txn-status').value = t.status || 'Completed';
+    document.getElementById('dd-txn-date').value = t.date || '';
+  };
+
+  window.saveArvionCallLog = function(e) {
+    e.preventDefault();
+    const d = getArvionDocData();
+    d.callLogs = d.callLogs || [];
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const idx = parseInt(val('dd-call-edit-idx'), 10);
+    const entry = { connect: val('dd-call-connect'), disconnect: val('dd-call-disconnect'), duration: val('dd-call-duration'), rate: val('dd-call-rate'), total: val('dd-call-total') };
+    if (idx >= 0) d.callLogs[idx] = entry; else d.callLogs.unshift(entry);
+    document.getElementById('dd-call-edit-idx').value = '-1';
+    e.target.reset();
+    saveArvionDocData(d);
+    renderDoctorDeskAll();
+  };
+
+  window.editArvionCallLog = function(idx) {
+    const c = (getArvionDocData().callLogs || [])[idx];
+    if (!c) return;
+    document.getElementById('dd-call-edit-idx').value = idx;
+    document.getElementById('dd-call-connect').value = c.connect || '';
+    document.getElementById('dd-call-disconnect').value = c.disconnect || '';
+    document.getElementById('dd-call-duration').value = c.duration || '';
+    document.getElementById('dd-call-rate').value = c.rate || '';
+    document.getElementById('dd-call-total').value = c.total || '';
   };
 
   window.deleteArvionDocItem = function(key, idx) {
