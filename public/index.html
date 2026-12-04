@@ -1952,10 +1952,97 @@
       </div>
     </section>
 
-    <section id="tab-doc-accounts" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Accounts</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — consultation collections, payouts, and expense ledger will be built here next.</p>
+    <section id="tab-doc-accounts" class="tab-content" style="display: none; padding: 22px 26px;">
+      <!-- PIN Gate Banner (Auto-uses Desk PIN from Security Key, default 1234) -->
+      <div id="acc-lock-gate" style="max-width: 440px; margin: 28px auto; background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 22px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+          <div style="width: 36px; height: 36px; border-radius: 8px; background: #e6f4f1; color: #134e4a; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-vault"></i></div>
+          <div>
+            <h3 style="margin: 0; color: #134e4a; font-size: 16px;">Finance &amp; Settlement Vault</h3>
+            <span style="font-size: 11.5px; color: #64748b;">Protected by your 4-Digit Desk PIN</span>
+          </div>
+        </div>
+        <form onsubmit="unlockArvionAccounts(event)" style="display: flex; gap: 8px; margin-top: 12px;">
+          <input id="acc-pin-input" type="password" maxlength="4" required placeholder="Enter 4-digit PIN (default 1234)" style="flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; letter-spacing: 2px;">
+          <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Unlock</button>
+        </form>
+        <div id="acc-pin-err" style="margin-top: 6px; font-size: 11.5px; color: #dc2626;"></div>
+      </div>
+
+      <!-- Unlocked Ledger Workspace -->
+      <div id="acc-ledger-body" style="display: none;">
+        <!-- 3 Live Summary Cards -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px;">
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Gross Collections</div>
+            <div id="acc-kpi-in" style="font-size: 21px; font-weight: 700; color: #134e4a; margin-top: 2px;">₹ 0.00</div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #d97706; border-radius: 8px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Expenses &amp; Deductions</div>
+            <div id="acc-kpi-out" style="font-size: 21px; font-weight: 700; color: #b45309; margin-top: 2px;">₹ 0.00</div>
+          </div>
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 12px 16px;">
+            <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Net Clinician Balance</div>
+            <div id="acc-kpi-net" style="font-size: 21px; font-weight: 700; color: #0f766e; margin-top: 2px;">₹ 0.00</div>
+          </div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
+          <!-- Header & Controls -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 18px;">Finance &amp; Settlement Ledger</h3>
+              <span style="font-size: 12px; color: #64748b;">OPD/IPD fee receipts, scheme settlements &amp; clinic expenses</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <select id="acc-filter-kind" onchange="renderArvionAccounts()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+                <option value="all">All Entries</option>
+                <option value="Income">Collections (+)</option>
+                <option value="Expense">Expenses (-)</option>
+              </select>
+              <input id="acc-search" type="text" oninput="renderArvionAccounts()" placeholder="Search head, ref, mode..." style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 170px;">
+              <button type="button" onclick="printArvionLedgerSheet()" style="background: #f8f7f3; color: #134e4a; border: 1px solid #cbd5e1; padding: 6px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;"><i class="fa-solid fa-print"></i> Statement</button>
+              <button type="button" onclick="lockArvionAccounts()" style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 6px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;"><i class="fa-solid fa-lock"></i> Lock</button>
+            </div>
+          </div>
+
+          <!-- Inline Entry Bar -->
+          <form onsubmit="saveArvionLedgerEntry(event)" style="display: grid; grid-template-columns: 0.9fr 1.4fr 0.9fr 1fr 0.9fr auto; gap: 8px; background: #f8f7f3; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+            <input id="acc-edit-idx" type="hidden" value="-1">
+            <select id="acc-kind" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; font-weight: 600;">
+              <option value="Income">+ Collection</option>
+              <option value="Expense">- Expense</option>
+            </select>
+            <input id="acc-head" required placeholder="Particulars / Patient or Expense Head *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <input id="acc-amt" type="number" step="0.01" required placeholder="Amount (₹) *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <select id="acc-mode" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="CGHS">CGHS</option>
+              <option value="PMJAY">PMJAY</option>
+              <option value="Bank / NEFT">Bank / NEFT</option>
+            </select>
+            <input id="acc-date" type="date" required style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </form>
+
+          <!-- Ledger Table -->
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Date</th>
+                  <th style="padding: 8px;">Type</th>
+                  <th style="padding: 8px;">Particulars / Head</th>
+                  <th style="padding: 8px;">Payment Mode</th>
+                  <th style="padding: 8px;">Amount (₹)</th>
+                  <th style="padding: 8px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="acc-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -24258,6 +24345,100 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   renderArvionSecurityVault();
+  // === FINANCE & SETTLEMENT LEDGER (ACCOUNTS) ===
+  const getArvionLedger = () => JSON.parse(localStorage.getItem('arvion_accounts_ledger') || '[]');
+  const saveArvionLedger = list => localStorage.setItem('arvion_accounts_ledger', JSON.stringify(list));
+
+  window.unlockArvionAccounts = function(e) {
+    e.preventDefault();
+    const entered = (document.getElementById('acc-pin-input')?.value || '').trim();
+    const vaultPin = (JSON.parse(localStorage.getItem('arvion_security_vault') || '{}').pin) || '1234';
+    if (entered !== vaultPin) {
+      document.getElementById('acc-pin-err').innerText = 'Incorrect PIN. Use your Security Key PIN (or 1234 if unset).';
+      return;
+    }
+    document.getElementById('acc-pin-err').innerText = '';
+    document.getElementById('acc-pin-input').value = '';
+    document.getElementById('acc-lock-gate').style.display = 'none';
+    document.getElementById('acc-ledger-body').style.display = 'block';
+    if (!document.getElementById('acc-date').value) document.getElementById('acc-date').value = new Date().toISOString().slice(0, 10);
+    renderArvionAccounts();
+  };
+
+  window.lockArvionAccounts = function() {
+    document.getElementById('acc-ledger-body').style.display = 'none';
+    document.getElementById('acc-lock-gate').style.display = 'block';
+  };
+
+  window.renderArvionAccounts = function() {
+    const tbody = document.getElementById('acc-tbody');
+    if (!tbody) return;
+    const all = getArvionLedger();
+    let totalIn = 0, totalOut = 0;
+    all.forEach(x => { const v = parseFloat(x.amt) || 0; if (x.kind === 'Income') totalIn += v; else totalOut += v; });
+    if (document.getElementById('acc-kpi-in')) document.getElementById('acc-kpi-in').innerText = '₹ ' + totalIn.toFixed(2);
+    if (document.getElementById('acc-kpi-out')) document.getElementById('acc-kpi-out').innerText = '₹ ' + totalOut.toFixed(2);
+    if (document.getElementById('acc-kpi-net')) document.getElementById('acc-kpi-net').innerText = '₹ ' + (totalIn - totalOut).toFixed(2);
+
+    const kf = document.getElementById('acc-filter-kind')?.value || 'all';
+    const q = (document.getElementById('acc-search')?.value || '').toLowerCase();
+    const rows = all.map((x, i) => ({ ...x, i })).filter(x =>
+      (kf === 'all' || x.kind === kf) && (!q || [x.head, x.mode, x.date, String(x.amt)].some(v => (v || '').toLowerCase().includes(q)))
+    );
+    tbody.innerHTML = rows.length ? rows.map(x => {
+      const isIn = x.kind === 'Income';
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;">' + x.date + '</td>' +
+        '<td style="padding:8px;"><span style="background:' + (isIn ? '#e6f4f1;color:#134e4a' : '#fef3c7;color:#92400e') + ';padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">' + (isIn ? 'Collection' : 'Expense') + '</span></td>' +
+        '<td style="padding:8px;font-weight:600;color:#1e293b;">' + x.head + '</td>' +
+        '<td style="padding:8px;">' + x.mode + '</td>' +
+        '<td style="padding:8px;font-weight:700;color:' + (isIn ? '#134e4a' : '#b45309') + ';">' + (isIn ? '+ ₹ ' : '- ₹ ') + parseFloat(x.amt || 0).toFixed(2) + '</td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionLedgerEntry(' + x.i + ')" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:6px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionLedgerEntry(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="padding:16px;text-align:center;color:#64748b;">No ledger entries recorded yet.</td></tr>';
+  };
+
+  window.saveArvionLedgerEntry = function(e) {
+    e.preventDefault();
+    const list = getArvionLedger();
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const idx = parseInt(val('acc-edit-idx'), 10);
+    const entry = { kind: val('acc-kind'), head: val('acc-head'), amt: val('acc-amt'), mode: val('acc-mode'), date: val('acc-date') };
+    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+    document.getElementById('acc-edit-idx').value = '-1';
+    e.target.reset();
+    document.getElementById('acc-date').value = new Date().toISOString().slice(0, 10);
+    saveArvionLedger(list);
+    renderArvionAccounts();
+  };
+
+  window.editArvionLedgerEntry = function(idx) {
+    const x = getArvionLedger()[idx];
+    if (!x) return;
+    document.getElementById('acc-edit-idx').value = idx;
+    document.getElementById('acc-kind').value = x.kind || 'Income';
+    document.getElementById('acc-head').value = x.head || '';
+    document.getElementById('acc-amt').value = x.amt || '';
+    document.getElementById('acc-mode').value = x.mode || 'UPI';
+    document.getElementById('acc-date').value = x.date || '';
+  };
+
+  window.deleteArvionLedgerEntry = function(idx) {
+    const list = getArvionLedger();
+    list.splice(idx, 1);
+    saveArvionLedger(list);
+    renderArvionAccounts();
+  };
+
+  window.printArvionLedgerSheet = function() {
+    const rows = getArvionLedger().map(x => '<tr><td style="padding:6px;border:1px solid #cbd5e1;">' + x.date + '</td><td style="padding:6px;border:1px solid #cbd5e1;">' + x.kind + '</td><td style="padding:6px;border:1px solid #cbd5e1;">' + x.head + '</td><td style="padding:6px;border:1px solid #cbd5e1;">' + x.mode + '</td><td style="padding:6px;border:1px solid #cbd5e1;">₹ ' + x.amt + '</td></tr>').join('');
+    const w = window.open('', '_blank', 'width=720,height=540');
+    w.document.write('<div style="font-family:sans-serif;padding:24px;"><h2 style="color:#134e4a;border-bottom:2px solid #134e4a;padding-bottom:6px;">ArvionHIMS — Finance & Settlement Statement</h2><table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:#f8f7f3;"><th style="padding:6px;border:1px solid #cbd5e1;">Date</th><th style="padding:6px;border:1px solid #cbd5e1;">Type</th><th style="padding:6px;border:1px solid #cbd5e1;">Particulars</th><th style="padding:6px;border:1px solid #cbd5e1;">Mode</th><th style="padding:6px;border:1px solid #cbd5e1;">Amount</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+    w.document.close(); w.print();
+  };
+  
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
