@@ -23017,7 +23017,7 @@ window.renderArvionDoctorDashboard = function() {
     // 8. Lab Reports
  const lrLabOpts = document.getElementById('dd-lr-lab-options');
  if (lrLabOpts) lrLabOpts.innerHTML = d.labs.map(l => `<option value="${l.name}">`).join('');
- const lrBody = document.getElementById('dd-labreports-tbody');
+ const lrows = (d.labReports || []).map((r, i) => ({ ...r, i })).filter(r => !lq || [r.apptNo, r.lab, r.patient, r.phone].some(v => (v || '').toLowerCase().includes(lq)));
  if (lrBody) {
    const lq = (document.getElementById('dd-lr-search')?.value || '').toLowerCase();
    const lrows = d.labReports.map((r, i) => ({ ...r, i })).filter(r => !lq || [r.apptNo, r.lab, r.patient, r.phone].some(v => (v || '').toLowerCase().includes(lq)));
@@ -23042,7 +23042,7 @@ window.renderArvionDoctorDashboard = function() {
  const mrBody = document.getElementById('dd-medreports-tbody');
  if (mrBody) {
    const mq = (document.getElementById('dd-mr-search')?.value || '').toLowerCase();
-   const mrows = d.medReports.map((m, i) => ({ ...m, i })).filter(m => !mq || (m.patient || '').toLowerCase().includes(mq));
+   const mrows = (d.medReports || []).map((m, i) => ({ ...m, i })).filter(m => !mq || (m.patient || '').toLowerCase().includes(mq));
    mrBody.innerHTML = mrows.length ? mrows.map(m => `
      <tr style="border-bottom:1px solid #f1f5f9;">
        <td style="padding:7px;font-weight:600;color:#134e4a;">#${m.i + 1}</td>
@@ -23321,6 +23321,7 @@ apptNo: g('dd-lr-apptno'), lab: g('dd-lr-lab'), patient: g('dd-lr-patient'),
 phone: g('dd-lr-phone'), apptDate: g('dd-lr-apptdate'), repDate: g('dd-lr-repdate'),
 summary: g('dd-lr-summary')
 };
+d.labReports = d.labReports || [];
 if (idx >= 0) d.labReports[idx] = entry; else d.labReports.push(entry);
 document.getElementById('dd-lr-edit-idx').value = '-1';
 e.target.reset();
@@ -23349,6 +23350,7 @@ s('dd-lr-repdate', r.repDate || r.date); s('dd-lr-summary', r.summary || r.test)
       restFrom: val('dd-mr-restfrom'), restTo: val('dd-mr-restto'), resume: val('dd-mr-resume'),
       printHeader: document.querySelector('input[name="dd-mr-header"]:checked')?.value || 'Yes'
     };
+    d.medReports = d.medReports || [];
     if (idx >= 0) d.medReports[idx] = entry; else d.medReports.push(entry);
     resetArvionMedReportForm();
     saveArvionDocData(d);
