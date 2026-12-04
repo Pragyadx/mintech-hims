@@ -2232,7 +2232,7 @@
           </div>
         </div>
       </div>
-
+</section>
 
     <section id="tab-doc-accounts" class="tab-content" style="display: none; padding: 22px 26px;">
       <!-- PIN Gate Banner (Auto-uses Desk PIN from Security Key, default 1234) -->
@@ -2421,7 +2421,8 @@
           </div>
         </div>
       </div>
-    </section>
+  </section>
+
 
     <section id="tab-doc-settings" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
       <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
@@ -2429,7 +2430,7 @@
         <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — prescription preferences, digital signature, and clinical defaults will be built here next.</p>
       </div>
     </section>
-    
+    <section id="tab-opd" class="tab-content" style="display: none; padding: 22px 26px;">
       
       <!-- ArvionCLINICAL SUB-NAVIGATION BAR (LIGHT TEAL PALETTE) -->
 <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15, 118, 110, 0.05);">
@@ -3538,11 +3539,8 @@
               <div style="font-size: 10px; color: #94a3b8;">Authorized Signatory / Seal</div>
             </div>
           </div>
-
         </div>
-
       </div>
-
     </div>
     <!-- CARD: ArvionOPD ANALYTICS & MIS REPORTS SUB-VIEW -->
     <div id="opd-subview-analytics" style="display: none; background: #ffffff; border: 1px solid #99f6e4; border-radius: 8px; padding: 14px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(15, 118, 110, 0.05);">
@@ -25109,7 +25107,7 @@ alert('Standard hospital certificate formats are active and ready.');
   if (document.getElementById('iss-date')) document.getElementById('iss-date').value = new Date().toISOString().slice(0, 10);
   renderArvionQuickCatalog();
   recalcArvionBill();
-  
+
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
