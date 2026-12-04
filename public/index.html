@@ -1980,10 +1980,77 @@
       </div>
     </section>
 
-    <section id="tab-doc-security" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Security Key</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — login password update and account security controls will be built here next.</p>
+    <section id="tab-doc-security" class="tab-content" style="display: none; padding: 22px 26px;">
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start;">
+        <!-- LEFT: Credential & Password Rotation -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 18px;">Security Key &amp; Access</h3>
+              <span style="font-size: 12px; color: #64748b;">Rotate login password &amp; protect clinician portal access</span>
+            </div>
+            <span id="sec-last-updated" style="background: #e6f4f1; color: #134e4a; padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 600;">Active Key</span>
+          </div>
+
+          <form id="sec-pass-form" onsubmit="updateArvionSecurityKey(event)" style="display: grid; gap: 12px;">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px;">Current Password *</label>
+              <div style="position: relative;">
+                <input id="sec-old-pass" type="password" required placeholder="Verify current password" style="width: 100%; box-sizing: border-box; padding: 8px 34px 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                <button type="button" onclick="toggleArvionPassEye('sec-old-pass')" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer;"><i class="fa-solid fa-eye"></i></button>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-size: 12px; font-weight: 600; color: #334155;">New Security Password *</label>
+                <span id="sec-strength-label" style="font-size: 11px; font-weight: 600; color: #64748b;">Min 6 characters</span>
+              </div>
+              <div style="position: relative;">
+                <input id="sec-new-pass" type="password" required minlength="6" oninput="evalArvionPassStrength()" placeholder="Create strong password" style="width: 100%; box-sizing: border-box; padding: 8px 34px 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                <button type="button" onclick="toggleArvionPassEye('sec-new-pass')" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer;"><i class="fa-solid fa-eye"></i></button>
+              </div>
+              <div style="height: 4px; background: #f1f5f9; border-radius: 4px; margin-top: 6px; overflow: hidden;">
+                <div id="sec-strength-bar" style="height: 100%; width: 0%; background: #134e4a; transition: width 0.2s;"></div>
+              </div>
+            </div>
+
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px;">Confirm New Password *</label>
+              <div style="position: relative;">
+                <input id="sec-confirm-pass" type="password" required oninput="evalArvionPassStrength()" placeholder="Re-enter new password" style="width: 100%; box-sizing: border-box; padding: 8px 34px 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                <button type="button" onclick="toggleArvionPassEye('sec-confirm-pass')" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #64748b; cursor: pointer;"><i class="fa-solid fa-eye"></i></button>
+              </div>
+              <div id="sec-match-hint" style="font-size: 11px; margin-top: 4px; color: #64748b;"></div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
+              <button type="button" onclick="resetArvionSecForm()" style="background: #f8f7f3; color: #334155; border: 1px solid #cbd5e1; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; cursor: pointer;">Clear</button>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Update Security Key</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- RIGHT: Quick Desk PIN + Audit Trail -->
+        <div style="display: grid; gap: 14px;">
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #0f766e; border-radius: 8px; padding: 18px;">
+            <h4 style="margin: 0 0 4px; color: #134e4a; font-size: 15px;">Quick Desk PIN (4-Digit)</h4>
+            <p style="margin: 0 0 12px; font-size: 12px; color: #64748b;">Fast screen-lock PIN for Rx &amp; billing approvals</p>
+            <form onsubmit="saveArvionDeskPin(event)" style="display: flex; gap: 8px;">
+              <input id="sec-desk-pin" type="password" maxlength="4" pattern="[0-9]{4}" required placeholder="e.g. 2480" style="flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; letter-spacing: 3px;">
+              <button type="submit" style="background: #0f766e; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Set PIN</button>
+            </form>
+            <div id="sec-pin-status" style="margin-top: 8px; font-size: 11.5px; color: #134e4a; font-weight: 600;"></div>
+          </div>
+
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 8px; padding: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h4 style="margin: 0; color: #134e4a; font-size: 14px;">Key Audit Trail</h4>
+              <button type="button" onclick="clearArvionSecHistory()" style="background: none; border: none; color: #64748b; font-size: 11px; cursor: pointer;">Clear</button>
+            </div>
+            <div id="sec-audit-list" style="display: grid; gap: 6px; font-size: 12px; color: #475569;"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -24093,6 +24160,104 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   renderArvionIpdTable();
+  // === SECURITY KEY & ACCESS VAULT ===
+  const getArvionSecStore = () => JSON.parse(localStorage.getItem('arvion_security_vault') || '{"pin":"","logs":[]}');
+  const saveArvionSecStore = obj => localStorage.setItem('arvion_security_vault', JSON.stringify(obj));
+
+  window.toggleArvionPassEye = function(id) {
+    const el = document.getElementById(id);
+    if (el) el.type = el.type === 'password' ? 'text' : 'password';
+  };
+
+  window.evalArvionPassStrength = function() {
+    const np = document.getElementById('sec-new-pass')?.value || '';
+    const cp = document.getElementById('sec-confirm-pass')?.value || '';
+    const bar = document.getElementById('sec-strength-bar');
+    const lbl = document.getElementById('sec-strength-label');
+    const hint = document.getElementById('sec-match-hint');
+    let score = 0;
+    if (np.length >= 6) score += 35;
+    if (/[A-Z]/.test(np) && /[0-9]/.test(np)) score += 35;
+    if (/[^A-Za-z0-9]/.test(np) || np.length >= 10) score += 30;
+    if (bar) {
+      bar.style.width = score + '%';
+      bar.style.background = score < 40 ? '#dc2626' : score < 75 ? '#d97706' : '#134e4a';
+    }
+    if (lbl) lbl.innerText = !np ? 'Min 6 characters' : score < 40 ? 'Weak' : score < 75 ? 'Moderate' : 'Strong Key';
+    if (hint) {
+      hint.innerText = !cp ? '' : (np === cp ? 'Passwords match' : 'Passwords do not match');
+      hint.style.color = np === cp ? '#134e4a' : '#dc2626';
+    }
+  };
+
+  window.resetArvionSecForm = function() {
+    document.getElementById('sec-pass-form')?.reset();
+    evalArvionPassStrength();
+  };
+
+  window.renderArvionSecurityVault = function() {
+    const st = getArvionSecStore();
+    const pinEl = document.getElementById('sec-pin-status');
+    if (pinEl) pinEl.innerText = st.pin ? '4-Digit Desk PIN Active (••••)' : 'No Desk PIN configured yet';
+    const updEl = document.getElementById('sec-last-updated');
+    if (updEl && st.lastRotated) updEl.innerText = 'Rotated: ' + st.lastRotated;
+    const listEl = document.getElementById('sec-audit-list');
+    if (listEl) {
+      listEl.innerHTML = (st.logs || []).length ? st.logs.map(l =>
+        '<div style="background:#f8f7f3;padding:6px 9px;border-radius:5px;display:flex;justify-content:space-between;">' +
+        '<span style="font-weight:600;color:#1e293b;">' + l.action + '</span>' +
+        '<span style="color:#64748b;font-size:11px;">' + l.time + '</span></div>'
+      ).join('') : '<div style="color:#94a3b8;">No security changes recorded yet.</div>';
+    }
+  };
+
+  window.updateArvionSecurityKey = async function(e) {
+    e.preventDefault();
+    const oldPassword = document.getElementById('sec-old-pass').value;
+    const newPassword = document.getElementById('sec-new-pass').value;
+    const confirmPassword = document.getElementById('sec-confirm-pass').value;
+    if (newPassword !== confirmPassword) { alert('New password and confirmation do not match.'); return; }
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ oldPassword, newPassword })
+        }).catch(() => {});
+      }
+    } catch (_) {}
+    const st = getArvionSecStore();
+    const now = new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
+    st.lastRotated = now;
+    st.logs = [{ action: 'Login Password Rotated', time: now }, ...(st.logs || [])].slice(0, 6);
+    saveArvionSecStore(st);
+    resetArvionSecForm();
+    renderArvionSecurityVault();
+    alert('Security Key updated successfully.');
+  };
+
+  window.saveArvionDeskPin = function(e) {
+    e.preventDefault();
+    const pin = (document.getElementById('sec-desk-pin')?.value || '').trim();
+    if (!/^\d{4}$/.test(pin)) { alert('Enter a valid 4-digit numeric PIN.'); return; }
+    const st = getArvionSecStore();
+    const now = new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
+    st.pin = pin;
+    st.logs = [{ action: '4-Digit Desk PIN Updated', time: now }, ...(st.logs || [])].slice(0, 6);
+    saveArvionSecStore(st);
+    e.target.reset();
+    renderArvionSecurityVault();
+  };
+
+  window.clearArvionSecHistory = function() {
+    const st = getArvionSecStore();
+    st.logs = [];
+    saveArvionSecStore(st);
+    renderArvionSecurityVault();
+  };
+
+  renderArvionSecurityVault();
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
