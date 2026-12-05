@@ -2790,34 +2790,18 @@
         </form>
       </div>
 
-      <!-- SUB-PANEL 2: BRANCH COLLECTIONS (Up: Summary & Ledger | Down: Collection Entry Bar) -->
+      <!-- SUB-PANEL 2: BRANCH COLLECTIONS (Up: Collection Ledger | Down: Collection Entry Bar) -->
       <div id="clinic-sub-rev" style="display: none;">
-        <!-- TOP: KPI Strip + Branch Revenue Ledger -->
+        <!-- TOP: Branch Collections Table -->
         <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
             <div>
-              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Branch-Wise Revenue &amp; Settlement Ledger</h3>
-              <span style="font-size: 11.5px; color: #64748b;">Track daily OPD, diagnostics &amp; IPD collections across registered clinic wings</span>
+              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Branch Collections</h3>
+              <span style="font-size: 11.5px; color: #64748b;">Log and edit OPD &amp; diagnostic collections per clinic</span>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
               <select id="rev-branch-filter" onchange="renderArvionCollections()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; color: #134e4a;"></select>
               <input id="rev-search" type="text" oninput="renderArvionCollections()" placeholder="Filter date or mode..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 170px;">
-            </div>
-          </div>
-
-          <!-- Compact 3-Metric Strip -->
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
-            <div style="background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 9px 12px;">
-              <div style="font-size: 11px; color: #64748b; font-weight: 600;">Total Gross Collection</div>
-              <div id="rev-kpi-total" style="font-size: 17px; font-weight: 700; color: #134e4a;">₹0</div>
-            </div>
-            <div style="background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 9px 12px;">
-              <div style="font-size: 11px; color: #64748b; font-weight: 600;">Settled to Bank</div>
-              <div id="rev-kpi-settled" style="font-size: 17px; font-weight: 700; color: #0f766e;">₹0</div>
-            </div>
-            <div style="background: #f8f7f3; border: 1px solid #e2e0d8; border-radius: 6px; padding: 9px 12px;">
-              <div style="font-size: 11px; color: #64748b; font-weight: 600;">Pending Reconciliation</div>
-              <div id="rev-kpi-pending" style="font-size: 17px; font-weight: 700; color: #b45309;">₹0</div>
             </div>
           </div>
 
@@ -2826,12 +2810,12 @@
               <thead>
                 <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
                   <th style="padding: 8px;">Date</th>
-                  <th style="padding: 8px;">Clinic Branch</th>
+                  <th style="padding: 8px;">Clinic</th>
                   <th style="padding: 8px;">OPD (₹)</th>
                   <th style="padding: 8px;">Diagnostics &amp; IPD (₹)</th>
-                  <th style="padding: 8px;">Net Total</th>
+                  <th style="padding: 8px;">Total (₹)</th>
                   <th style="padding: 8px;">Mode</th>
-                  <th style="padding: 8px;">Settlement</th>
+                  <th style="padding: 8px;">Status</th>
                   <th style="padding: 8px;">Actions</th>
                 </tr>
               </thead>
@@ -2843,7 +2827,7 @@
         <!-- BOTTOM: Log / Edit Branch Collection Bar -->
         <form id="clinic-rev-form" onsubmit="saveArvionCollection(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <strong id="rev-form-title" style="color: #134e4a; font-size: 13px;">+ Log Branch Collection</strong>
+            <strong id="rev-form-title" style="color: #134e4a; font-size: 13px;">+ Add Collection Entry</strong>
             <button type="button" onclick="resetArvionRevForm()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
           </div>
           <input id="rev-idx" type="hidden" value="-1">
@@ -2854,8 +2838,8 @@
             <input id="rev-diag" type="number" min="0" placeholder="Diag / IPD ₹" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
             <select id="rev-mode" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
               <option value="UPI / QR">UPI / QR</option>
-              <option value="Cash Desk">Cash Desk</option>
-              <option value="Card / POS">Card / POS</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
               <option value="NEFT / TPA">NEFT / TPA</option>
             </select>
             <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Entry</button>
@@ -26275,7 +26259,7 @@ alert('Standard hospital certificate formats are active and ready.');
     w.document.close();
   };
   // === MY CLINICS: 1. CLINIC DIRECTORY ===
-  const getArvionClinics = () => JSON.parse(localStorage.getItem('arvion_clinics_dir') || '[{"code":"ARV-MAIN","name":"Arvion Central Polyclinic","loc":"Sector 62, NCR","phone":"9811045210","hours":"09:00 AM - 08:00 PM","fee":"500","active":true}]');
+  const getArvionClinics = () => JSON.parse(localStorage.getItem('arvion_clinics_dir') || '[]');
   const saveArvionClinicsList = list => localStorage.setItem('arvion_clinics_dir', JSON.stringify(list));
 
   window.switchArvionClinicSub = function(tab) {
@@ -26364,7 +26348,7 @@ alert('Standard hospital certificate formats are active and ready.');
 
   renderArvionClinics();
   // === MY CLINICS: 2. BRANCH COLLECTIONS ===
-  const getArvionCollections = () => JSON.parse(localStorage.getItem('arvion_clinic_collections') || '[{"date":"2026-12-05","branch":"ARV-MAIN — Arvion Central Polyclinic","opd":14500,"diag":8200,"mode":"UPI / QR","settled":true}]');
+  const getArvionCollections = () => JSON.parse(localStorage.getItem('arvion_clinic_collections') || '[]');
   const saveArvionCollectionsList = list => localStorage.setItem('arvion_clinic_collections', JSON.stringify(list));
 
   function syncArvionBranchDropdowns() {
@@ -26372,12 +26356,14 @@ alert('Standard hospital certificate formats are active and ready.');
     const sel = document.getElementById('rev-branch'), flt = document.getElementById('rev-branch-filter');
     if (sel) {
       const cur = sel.value;
-      sel.innerHTML = (branches.length ? branches : ['ARV-MAIN — Arvion Central Polyclinic']).map(b => '<option value="' + b + '">' + b + '</option>').join('');
-      if (cur) sel.value = cur;
+      sel.innerHTML = branches.length
+        ? branches.map(b => '<option value="' + b + '">' + b + '</option>').join('')
+        : '<option value="">Add a clinic in Directory first</option>';
+      if (cur && branches.includes(cur)) sel.value = cur;
     }
     if (flt) {
       const curF = flt.value;
-      flt.innerHTML = '<option value="">All Branches</option>' + branches.map(b => '<option value="' + b + '">' + b + '</option>').join('');
+      flt.innerHTML = '<option value="">All Clinics</option>' + branches.map(b => '<option value="' + b + '">' + b + '</option>').join('');
       flt.value = curF;
     }
   }
@@ -26386,16 +26372,9 @@ alert('Standard hospital certificate formats are active and ready.');
     syncArvionBranchDropdowns();
     const tbody = document.getElementById('clinic-rev-tbody');
     if (!tbody) return;
-    const all = getArvionCollections();
     const bFlt = document.getElementById('rev-branch-filter')?.value || '';
     const q = (document.getElementById('rev-search')?.value || '').toLowerCase();
-    let tot = 0, set = 0, pen = 0;
-    all.forEach(r => { const n = (+r.opd || 0) + (+r.diag || 0); tot += n; if (r.settled) set += n; else pen += n; });
-    if (document.getElementById('rev-kpi-total')) document.getElementById('rev-kpi-total').textContent = '₹' + tot.toLocaleString('en-IN');
-    if (document.getElementById('rev-kpi-settled')) document.getElementById('rev-kpi-settled').textContent = '₹' + set.toLocaleString('en-IN');
-    if (document.getElementById('rev-kpi-pending')) document.getElementById('rev-kpi-pending').textContent = '₹' + pen.toLocaleString('en-IN');
-
-    const rows = all.map((r, i) => ({ ...r, i })).filter(r =>
+    const rows = getArvionCollections().map((r, i) => ({ ...r, i })).filter(r =>
       (!bFlt || r.branch === bFlt) && (!q || [r.date, r.branch, r.mode].some(v => (v || '').toLowerCase().includes(q)))
     );
     tbody.innerHTML = rows.length ? rows.map(r => {
@@ -26407,12 +26386,12 @@ alert('Standard hospital certificate formats are active and ready.');
         '<td style="padding:8px;">₹' + (+r.diag || 0).toLocaleString('en-IN') + '</td>' +
         '<td style="padding:8px;font-weight:700;color:#134e4a;">₹' + net.toLocaleString('en-IN') + '</td>' +
         '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;color:#0f766e;font-weight:600;">' + r.mode + '</span></td>' +
-        '<td style="padding:8px;"><button type="button" onclick="toggleArvionRevSettled(' + r.i + ')" style="background:' + (r.settled ? '#dcfce7' : '#fef3c7') + ';color:' + (r.settled ? '#166534' : '#92400e') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (r.settled ? 'Settled' : 'Pending') + '</button></td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionRevSettled(' + r.i + ')" style="background:' + (r.settled ? '#dcfce7' : '#fef3c7') + ';color:' + (r.settled ? '#166534' : '#92400e') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (r.settled ? 'Verified' : 'Pending') + '</button></td>' +
         '<td style="padding:8px;white-space:nowrap;">' +
           '<button type="button" onclick="editArvionCollection(' + r.i + ')" title="Edit" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
           '<button type="button" onclick="deleteArvionCollection(' + r.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
         '</td></tr>';
-    }).join('') : '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">No collection entries found — log one below.</td></tr>';
+    }).join('') : '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">No collection entries yet — add one below.</td></tr>';
   };
 
   window.saveArvionCollection = function(e) {
@@ -26448,7 +26427,7 @@ alert('Standard hospital certificate formats are active and ready.');
   window.resetArvionRevForm = function() {
     document.getElementById('clinic-rev-form')?.reset();
     document.getElementById('rev-idx').value = '-1';
-    document.getElementById('rev-form-title').textContent = '+ Log Branch Collection';
+    document.getElementById('rev-form-title').textContent = '+ Add Collection Entry';
     syncArvionBranchDropdowns();
   };
 
