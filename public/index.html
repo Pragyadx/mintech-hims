@@ -1923,13 +1923,189 @@
         </div>
       </div>
     </section>
-
-    <section id="tab-doc-abha" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">ABHA Health ID</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — ABHA creation, verification, and health record linking will be built here next.</p>
+<section id="tab-doc-abha" class="tab-content" style="display: none; padding: 22px 26px;"></section>
+    <!-- Top Sub-Tab Pill Bar (1. ABDM | 2. ABHA Directory | 3. Consent Approvals) -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <div style="display: inline-flex; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid #e2e0d8;">
+          <button type="button" id="abdm-btn-nodes" onclick="switchArvionAbdmSub('nodes')" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">1. ABDM</button>
+          <button type="button" id="abdm-btn-dir" onclick="switchArvionAbdmSub('dir')" style="background: transparent; color: #475569; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">2. ABHA Directory</button>
+          <button type="button" id="abdm-btn-consent" onclick="switchArvionAbdmSub('consent')" style="background: transparent; color: #475569; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">3. Consent Approvals</button>
+        </div>
+        <button type="button" id="abdm-add-toggle" onclick="toggleAbdmNodeForm()" style="background: #0f766e; color: #fff; border: none; padding: 7px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Register QR Node</button>
       </div>
-    </section>
+
+      <!-- SUB-PANEL 1: ABDM (Facility QR & Endpoint Registry) -->
+      <div id="abdm-sub-nodes">
+        <!-- Collapsible Add / Edit Node Card -->
+        <form id="abdm-node-form" onsubmit="saveArvionAbdmNode(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+          <input id="abdm-node-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.3fr 0.9fr 1fr 1fr 0.8fr auto; gap: 8px; align-items: center;">
+            <input id="abdm-fac-name" required placeholder="Facility / Desk Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="abdm-fac-id" required placeholder="HFR Facility ID *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="abdm-bridge-code" required placeholder="Bridge / Counter Code *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <select id="abdm-channel" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
+              <option value="HIP">HIP (Health Info Provider)</option>
+              <option value="SCAN_SHARE">SCAN &amp; SHARE Desk</option>
+              <option value="HEALTH_LOCKER">HEALTH_LOCKER</option>
+              <option value="HIU">HIU (Info User)</option>
+            </select>
+            <select id="abdm-status" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <option value="Active">Active</option>
+              <option value="Paused">Paused</option>
+            </select>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+
+        <!-- Main Registry Table Card -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input id="abdm-from" type="date" onchange="renderArvionAbdmNodes()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <span style="color: #94a3b8; font-size: 12px;">to</span>
+              <input id="abdm-to" type="date" onchange="renderArvionAbdmNodes()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            </div>
+            <input id="abdm-search" type="text" oninput="renderArvionAbdmNodes()" placeholder="Search facility, HFR ID, code..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 215px;">
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Node #</th>
+                  <th style="padding: 8px;">Facility / Desk</th>
+                  <th style="padding: 8px;">HFR ID &amp; Code</th>
+                  <th style="padding: 8px;">Channel Type</th>
+                  <th style="padding: 8px;">Desk QR</th>
+                  <th style="padding: 8px;">Status</th>
+                  <th style="padding: 8px;">Registered On</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="abdm-nodes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 2: ABHA DIRECTORY -->
+      <div id="abdm-sub-dir" style="display: none;">
+        <!-- Collapsible Link / Edit ABHA Profile Bar -->
+        <form id="abdm-dir-form" onsubmit="saveArvionAbhaDir(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+          <input id="dir-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 0.8fr 1.2fr 1fr 0.7fr 1.2fr 1.1fr 0.8fr auto; gap: 7px; align-items: center;">
+            <input id="dir-uhid" placeholder="UHID (auto-fills)" oninput="lookupAbhaVaultPatient()" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="dir-name" required placeholder="Patient Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="dir-phone" required placeholder="Mobile No. *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <select id="dir-gender" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <option value="F">Female</option>
+              <option value="M">Male</option>
+              <option value="O">Other</option>
+            </select>
+            <input id="dir-abha-no" required placeholder="14-Digit ABHA No. *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="dir-abha-addr" required placeholder="handle@abdm *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <select id="dir-kyc" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
+              <option value="Verified">Verified</option>
+              <option value="Scan-Shared">Scan-Shared</option>
+              <option value="Pending KYC">Pending KYC</option>
+            </select>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 13px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+
+        <!-- Directory Table Card -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #0f766e; border-radius: 8px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input id="dir-from" type="date" onchange="renderArvionAbhaDir()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <span style="color: #94a3b8; font-size: 12px;">to</span>
+              <input id="dir-to" type="date" onchange="renderArvionAbhaDir()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <button type="button" onclick="toggleAbhaDirForm()" style="background: #0f766e; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 6px;">+ Link ABHA Profile</button>
+            </div>
+            <input id="dir-search" type="text" oninput="renderArvionAbhaDir()" placeholder="Search patient, ABHA no, @abdm..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 225px;">
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Token / HIP</th>
+                  <th style="padding: 8px;">Patient &amp; UHID</th>
+                  <th style="padding: 8px;">Mobile &amp; Gender</th>
+                  <th style="padding: 8px;">ABHA Number</th>
+                  <th style="padding: 8px;">ABHA Handle</th>
+                  <th style="padding: 8px;">KYC State</th>
+                  <th style="padding: 8px;">Linked On</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="abdm-dir-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 3: CONSENT APPROVALS -->
+      <div id="abdm-sub-consent" style="display: none;">
+        <!-- Collapsible New / Edit Consent Request Bar -->
+        <form id="abdm-consent-form" onsubmit="saveArvionConsent(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
+          <input id="con-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.1fr 1.1fr 1.1fr 1fr 0.9fr 0.8fr auto; gap: 7px; align-items: center;">
+            <input id="con-patient" required placeholder="Patient Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <input id="con-abha" required placeholder="handle@abdm *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <select id="con-scope" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
+              <option value="OPD Prescription">OPD Prescription</option>
+              <option value="Diagnostic Reports">Diagnostic Reports</option>
+              <option value="Discharge Summary">Discharge Summary</option>
+              <option value="Full Health Record">Full Health Record</option>
+            </select>
+            <select id="con-purpose" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <option value="Care Management">Care Management</option>
+              <option value="Second Opinion">Second Opinion</option>
+              <option value="Emergency Access">Emergency Access</option>
+              <option value="Insurance Claim">Insurance Claim</option>
+            </select>
+            <input id="con-expiry" type="date" required title="Consent Expiry Date" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+            <select id="con-status" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <option value="Granted">Granted</option>
+              <option value="Pending">Pending</option>
+              <option value="Revoked">Revoked</option>
+            </select>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 13px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+
+        <!-- Consent Ledger Table Card -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input id="con-from" type="date" onchange="renderArvionConsent()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <span style="color: #94a3b8; font-size: 12px;">to</span>
+              <input id="con-to" type="date" onchange="renderArvionConsent()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
+              <button type="button" onclick="toggleArvionConsentForm()" style="background: #0f766e; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 6px;">+ New Consent Request</button>
+            </div>
+            <input id="con-search" type="text" oninput="renderArvionConsent()" placeholder="Search patient, @abdm, scope..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 220px;">
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Consent ID</th>
+                  <th style="padding: 8px;">Patient &amp; ABHA Handle</th>
+                  <th style="padding: 8px;">Clinical Scope</th>
+                  <th style="padding: 8px;">Purpose</th>
+                  <th style="padding: 8px;">Granted / Expiry</th>
+                  <th style="padding: 8px;">Approval State</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="abdm-consent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      </section>
 
     <section id="tab-doc-records" class="tab-content" style="display: none; padding: 22px 26px;">
       <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 18px;">
@@ -10684,187 +10860,7 @@
 
         <!-- ABDM SECTION -->
         <section id="tab-abdm" class="tab-content" style="display: none; padding: 22px 26px;">
-      <!-- Top Sub-Tab Pill Bar (1. ABDM | 2. ABHA Directory | 3. Consent Approvals) -->
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-        <div style="display: inline-flex; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid #e2e0d8;">
-          <button type="button" id="abdm-btn-nodes" onclick="switchArvionAbdmSub('nodes')" style="background: #134e4a; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">1. ABDM</button>
-          <button type="button" id="abdm-btn-dir" onclick="switchArvionAbdmSub('dir')" style="background: transparent; color: #475569; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">2. ABHA Directory</button>
-          <button type="button" id="abdm-btn-consent" onclick="switchArvionAbdmSub('consent')" style="background: transparent; color: #475569; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">3. Consent Approvals</button>
-        </div>
-        <button type="button" id="abdm-add-toggle" onclick="toggleAbdmNodeForm()" style="background: #0f766e; color: #fff; border: none; padding: 7px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">+ Register QR Node</button>
-      </div>
 
-      <!-- SUB-PANEL 1: ABDM (Facility QR & Endpoint Registry) -->
-      <div id="abdm-sub-nodes">
-        <!-- Collapsible Add / Edit Node Card -->
-        <form id="abdm-node-form" onsubmit="saveArvionAbdmNode(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
-          <input id="abdm-node-idx" type="hidden" value="-1">
-          <div style="display: grid; grid-template-columns: 1.3fr 0.9fr 1fr 1fr 0.8fr auto; gap: 8px; align-items: center;">
-            <input id="abdm-fac-name" required placeholder="Facility / Desk Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="abdm-fac-id" required placeholder="HFR Facility ID *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="abdm-bridge-code" required placeholder="Bridge / Counter Code *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <select id="abdm-channel" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
-              <option value="HIP">HIP (Health Info Provider)</option>
-              <option value="SCAN_SHARE">SCAN &amp; SHARE Desk</option>
-              <option value="HEALTH_LOCKER">HEALTH_LOCKER</option>
-              <option value="HIU">HIU (Info User)</option>
-            </select>
-            <select id="abdm-status" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <option value="Active">Active</option>
-              <option value="Paused">Paused</option>
-            </select>
-            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
-          </div>
-        </form>
-
-        <!-- Main Registry Table Card -->
-        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <input id="abdm-from" type="date" onchange="renderArvionAbdmNodes()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <span style="color: #94a3b8; font-size: 12px;">to</span>
-              <input id="abdm-to" type="date" onchange="renderArvionAbdmNodes()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            </div>
-            <input id="abdm-search" type="text" oninput="renderArvionAbdmNodes()" placeholder="Search facility, HFR ID, code..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 215px;">
-          </div>
-
-          <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
-              <thead>
-                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
-                  <th style="padding: 8px;">Node #</th>
-                  <th style="padding: 8px;">Facility / Desk</th>
-                  <th style="padding: 8px;">HFR ID &amp; Code</th>
-                  <th style="padding: 8px;">Channel Type</th>
-                  <th style="padding: 8px;">Desk QR</th>
-                  <th style="padding: 8px;">Status</th>
-                  <th style="padding: 8px;">Registered On</th>
-                  <th style="padding: 8px;">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="abdm-nodes-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- SUB-PANEL 2: ABHA DIRECTORY -->
-      <div id="abdm-sub-dir" style="display: none;">
-        <!-- Collapsible Link / Edit ABHA Profile Bar -->
-        <form id="abdm-dir-form" onsubmit="saveArvionAbhaDir(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
-          <input id="dir-idx" type="hidden" value="-1">
-          <div style="display: grid; grid-template-columns: 0.8fr 1.2fr 1fr 0.7fr 1.2fr 1.1fr 0.8fr auto; gap: 7px; align-items: center;">
-            <input id="dir-uhid" placeholder="UHID (auto-fills)" oninput="lookupAbhaVaultPatient()" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="dir-name" required placeholder="Patient Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="dir-phone" required placeholder="Mobile No. *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <select id="dir-gender" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <option value="F">Female</option>
-              <option value="M">Male</option>
-              <option value="O">Other</option>
-            </select>
-            <input id="dir-abha-no" required placeholder="14-Digit ABHA No. *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="dir-abha-addr" required placeholder="handle@abdm *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <select id="dir-kyc" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
-              <option value="Verified">Verified</option>
-              <option value="Scan-Shared">Scan-Shared</option>
-              <option value="Pending KYC">Pending KYC</option>
-            </select>
-            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 13px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
-          </div>
-        </form>
-
-        <!-- Directory Table Card -->
-        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #0f766e; border-radius: 8px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <input id="dir-from" type="date" onchange="renderArvionAbhaDir()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <span style="color: #94a3b8; font-size: 12px;">to</span>
-              <input id="dir-to" type="date" onchange="renderArvionAbhaDir()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <button type="button" onclick="toggleAbhaDirForm()" style="background: #0f766e; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 6px;">+ Link ABHA Profile</button>
-            </div>
-            <input id="dir-search" type="text" oninput="renderArvionAbhaDir()" placeholder="Search patient, ABHA no, @abdm..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 225px;">
-          </div>
-
-          <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
-              <thead>
-                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
-                  <th style="padding: 8px;">Token / HIP</th>
-                  <th style="padding: 8px;">Patient &amp; UHID</th>
-                  <th style="padding: 8px;">Mobile &amp; Gender</th>
-                  <th style="padding: 8px;">ABHA Number</th>
-                  <th style="padding: 8px;">ABHA Handle</th>
-                  <th style="padding: 8px;">KYC State</th>
-                  <th style="padding: 8px;">Linked On</th>
-                  <th style="padding: 8px;">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="abdm-dir-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- SUB-PANEL 3: CONSENT APPROVALS -->
-      <div id="abdm-sub-consent" style="display: none;">
-        <!-- Collapsible New / Edit Consent Request Bar -->
-        <form id="abdm-consent-form" onsubmit="saveArvionConsent(event)" style="display: none; background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #134e4a; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px;">
-          <input id="con-idx" type="hidden" value="-1">
-          <div style="display: grid; grid-template-columns: 1.1fr 1.1fr 1.1fr 1fr 0.9fr 0.8fr auto; gap: 7px; align-items: center;">
-            <input id="con-patient" required placeholder="Patient Name *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <input id="con-abha" required placeholder="handle@abdm *" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <select id="con-scope" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a;">
-              <option value="OPD Prescription">OPD Prescription</option>
-              <option value="Diagnostic Reports">Diagnostic Reports</option>
-              <option value="Discharge Summary">Discharge Summary</option>
-              <option value="Full Health Record">Full Health Record</option>
-            </select>
-            <select id="con-purpose" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <option value="Care Management">Care Management</option>
-              <option value="Second Opinion">Second Opinion</option>
-              <option value="Emergency Access">Emergency Access</option>
-              <option value="Insurance Claim">Insurance Claim</option>
-            </select>
-            <input id="con-expiry" type="date" required title="Consent Expiry Date" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-            <select id="con-status" style="padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <option value="Granted">Granted</option>
-              <option value="Pending">Pending</option>
-              <option value="Revoked">Revoked</option>
-            </select>
-            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 13px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
-          </div>
-        </form>
-
-        <!-- Consent Ledger Table Card -->
-        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <input id="con-from" type="date" onchange="renderArvionConsent()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <span style="color: #94a3b8; font-size: 12px;">to</span>
-              <input id="con-to" type="date" onchange="renderArvionConsent()" style="padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;">
-              <button type="button" onclick="toggleArvionConsentForm()" style="background: #0f766e; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; margin-left: 6px;">+ New Consent Request</button>
-            </div>
-            <input id="con-search" type="text" oninput="renderArvionConsent()" placeholder="Search patient, @abdm, scope..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 220px;">
-          </div>
-
-          <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
-              <thead>
-                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
-                  <th style="padding: 8px;">Consent ID</th>
-                  <th style="padding: 8px;">Patient &amp; ABHA Handle</th>
-                  <th style="padding: 8px;">Clinical Scope</th>
-                  <th style="padding: 8px;">Purpose</th>
-                  <th style="padding: 8px;">Granted / Expiry</th>
-                  <th style="padding: 8px;">Approval State</th>
-                  <th style="padding: 8px;">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="abdm-consent-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
     </section>
 
     </main>
