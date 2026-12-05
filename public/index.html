@@ -25653,7 +25653,7 @@ alert('Standard hospital certificate formats are active and ready.');
   renderArvionQuickCatalog();
   recalcArvionBill();
   // === ABHA HEALTH ID: 1. ABDM QR & FACILITY NODES ===
-  const getAbdmNodes = () => JSON.parse(localStorage.getItem('arvion_abdm_nodes') || '[{"id":"ND-101","name":"ArvionHIMS Main OPD","facId":"IN091004821","code":"ARVION_HIP_01","channel":"HIP","status":"Active","date":"2026-12-05 10:30"},{"id":"ND-102","name":"Arvion Scan & Share Desk","facId":"IN091004822","code":"ARVION_QR_02","channel":"SCAN_SHARE","status":"Active","date":"2026-12-05 11:15"}]');
+  const getAbdmNodes = () => JSON.parse(localStorage.getItem('arvion_abdm_nodes') || '[]');
   const saveAbdmNodes = list => localStorage.setItem('arvion_abdm_nodes', JSON.stringify(list));
 
   window.switchArvionAbdmSub = function(tab) {
