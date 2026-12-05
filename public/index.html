@@ -25950,7 +25950,7 @@ alert('Standard hospital certificate formats are active and ready.');
     w.document.close(); w.print();
   };
 // === PORTAL BRANDING: 1. PORTAL SHOWCASE ===
-  const getArvionShowcase = () => JSON.parse(localStorage.getItem('arvion_brand_showcase') || '[{"tagline":"Precision Healthcare, Human Touch","caption":"Book OPD & ABHA-linked consultations seamlessly","slot":"Primary Hero","active":true,"img":""}]');
+  const getArvionShowcase = () => JSON.parse(localStorage.getItem('arvion_brand_showcase') || '[]');
   const saveArvionShowcaseList = list => localStorage.setItem('arvion_brand_showcase', JSON.stringify(list));
 
   window.switchArvionBrandSub = function(tab) {
