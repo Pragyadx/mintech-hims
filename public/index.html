@@ -2849,10 +2849,70 @@
     </section>
 
     <section id="tab-doc-alerts" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Patient Alerts</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — SMS and automated follow-up notification templates will be built here next.</p>
+      <!-- TOP: Patient Alert & Portal Access Ledger -->
+      <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+          <div>
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Patient Alert &amp; Record Access Ledger</h3>
+            <span style="font-size: 11.5px; color: #64748b;">Verify patient contact, dispatch clinical alerts &amp; control portal record access</span>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <select id="alert-type-filter" onchange="renderArvionAlerts()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; color: #134e4a;">
+              <option value="">All Alert Types</option>
+              <option value="Lab Report Ready">Lab Report Ready</option>
+              <option value="Follow-Up Reminder">Follow-Up Reminder</option>
+              <option value="Prescription Dispatch">Prescription Dispatch</option>
+              <option value="Portal Record Access">Portal Record Access</option>
+            </select>
+            <input id="alert-search" type="text" oninput="renderArvionAlerts()" placeholder="Search mobile, name or note..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 200px;">
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Timestamp</th>
+                <th style="padding: 8px;">Patient Mobile / ID</th>
+                <th style="padding: 8px;">Recipient Name</th>
+                <th style="padding: 8px;">Alert Category</th>
+                <th style="padding: 8px;">Access Permission</th>
+                <th style="padding: 8px;">Dispatch Message</th>
+                <th style="padding: 8px;">Access State</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="doc-alerts-tbody"></tbody>
+          </table>
+        </div>
       </div>
+
+      <!-- BOTTOM: Dispatch Alert & Grant Access Bar -->
+      <form id="doc-alerts-form" onsubmit="saveArvionAlert(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <strong id="alert-form-title" style="color: #134e4a; font-size: 13px;">+ Dispatch Patient Alert / Grant Access</strong>
+          <button type="button" onclick="resetArvionAlertForm()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+        </div>
+        <input id="alert-idx" type="hidden" value="-1">
+        <div style="display: grid; grid-template-columns: 0.95fr 1fr 1fr 0.95fr 1.4fr auto; gap: 8px; align-items: center;">
+          <input id="alert-phone" required placeholder="Patient Mobile / UHID *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+          <input id="alert-name" required placeholder="Recipient Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+          <select id="alert-type" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a; background: #fff;">
+            <option value="Lab Report Ready">Lab Report Ready</option>
+            <option value="Follow-Up Reminder">Follow-Up Reminder</option>
+            <option value="Prescription Dispatch">Prescription Dispatch</option>
+            <option value="Portal Record Access">Portal Record Access</option>
+          </select>
+          <select id="alert-access" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <option value="View & Download">View &amp; Download</option>
+            <option value="View Only">View Only</option>
+            <option value="Full Portal Access">Full Portal Access</option>
+            <option value="SMS / Alert Only">SMS / Alert Only</option>
+          </select>
+          <input id="alert-msg" required placeholder="Alert / Access Note *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+          <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Dispatch</button>
+        </div>
+      </form>
     </section>
 
     <section id="tab-doc-security" class="tab-content" style="display: none; padding: 22px 26px;">
@@ -26445,6 +26505,87 @@ alert('Standard hospital certificate formats are active and ready.');
     saveArvionCollectionsList(list);
     renderArvionCollections();
   };
+  // === PATIENT ALERTS & ACCESS ===
+  const getArvionAlerts = () => JSON.parse(localStorage.getItem('arvion_patient_alerts') || '[]');
+  const saveArvionAlertsList = list => localStorage.setItem('arvion_patient_alerts', JSON.stringify(list));
+
+  window.renderArvionAlerts = function() {
+    const tbody = document.getElementById('doc-alerts-tbody');
+    if (!tbody) return;
+    const tFlt = document.getElementById('alert-type-filter')?.value || '';
+    const q = (document.getElementById('alert-search')?.value || '').toLowerCase();
+    const rows = getArvionAlerts().map((a, i) => ({ ...a, i })).filter(a =>
+      (!tFlt || a.type === tFlt) && (!q || [a.phone, a.name, a.type, a.access, a.msg].some(v => (v || '').toLowerCase().includes(q)))
+    );
+    tbody.innerHTML = rows.length ? rows.map(a =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;font-size:11.5px;color:#64748b;">' + a.time + '</td>' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + a.phone + '</td>' +
+        '<td style="padding:8px;font-weight:600;color:#1e293b;">' + a.name + '</td>' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#134e4a;">' + a.type + '</span></td>' +
+        '<td style="padding:8px;font-size:12px;color:#0f766e;font-weight:600;">' + a.access + '</td>' +
+        '<td style="padding:8px;color:#475569;max-width:240px;">' + a.msg + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionAlertAccess(' + a.i + ')" style="background:' + (a.active ? '#dcfce7' : '#fee2e2') + ';color:' + (a.active ? '#166534' : '#991b1b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (a.active ? 'Granted' : 'Revoked') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionAlert(' + a.i + ')" title="Edit" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionAlert(' + a.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">No patient alerts or access grants yet — dispatch one below.</td></tr>';
+  };
+
+  window.saveArvionAlert = function(e) {
+    e.preventDefault();
+    const list = getArvionAlerts(), idx = parseInt(document.getElementById('alert-idx').value, 10);
+    const now = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const item = {
+      time: idx >= 0 ? list[idx].time : now,
+      phone: document.getElementById('alert-phone').value.trim(),
+      name: document.getElementById('alert-name').value.trim(),
+      type: document.getElementById('alert-type').value,
+      access: document.getElementById('alert-access').value,
+      msg: document.getElementById('alert-msg').value.trim(),
+      active: idx >= 0 ? list[idx].active : true
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    saveArvionAlertsList(list);
+    resetArvionAlertForm();
+    renderArvionAlerts();
+  };
+
+  window.editArvionAlert = function(i) {
+    const a = getArvionAlerts()[i];
+    if (!a) return;
+    document.getElementById('alert-idx').value = i;
+    document.getElementById('alert-phone').value = a.phone;
+    document.getElementById('alert-name').value = a.name;
+    document.getElementById('alert-type').value = a.type;
+    document.getElementById('alert-access').value = a.access;
+    document.getElementById('alert-msg').value = a.msg;
+    document.getElementById('alert-form-title').textContent = 'Editing Alert / Access #' + (i + 1);
+  };
+
+  window.resetArvionAlertForm = function() {
+    document.getElementById('doc-alerts-form')?.reset();
+    document.getElementById('alert-idx').value = '-1';
+    document.getElementById('alert-form-title').textContent = '+ Dispatch Patient Alert / Grant Access';
+  };
+
+  window.toggleArvionAlertAccess = function(i) {
+    const list = getArvionAlerts();
+    if (!list[i]) return;
+    list[i].active = !list[i].active;
+    saveArvionAlertsList(list);
+    renderArvionAlerts();
+  };
+
+  window.deleteArvionAlert = function(i) {
+    const list = getArvionAlerts();
+    list.splice(i, 1);
+    saveArvionAlertsList(list);
+    renderArvionAlerts();
+  };
+
+  renderArvionAlerts();
 
 </script>
 <!-- MODAL: CREATE ABHA -->
