@@ -2982,10 +2982,215 @@
   </section>
 
 
-    <section id="tab-doc-settings" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Settings</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — prescription preferences, digital signature, and clinical defaults will be built here next.</p>
+    <section id="tab-doc-settings" class="tab-content" style="display: none; padding: 24px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; background: #f8f7f3; padding: 6px; border-radius: 8px; border: 1px solid #e2e0d8;">
+        <button type="button" id="set-btn-print" onclick="switchArvionSettingTab('print')" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">1. Print &amp; Letterhead</button>
+        <button type="button" id="set-btn-offdays" onclick="switchArvionSettingTab('offdays')" style="background: transparent; color: #475569; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">2. Clinic Off-Days</button>
+        <button type="button" id="set-btn-meds" onclick="switchArvionSettingTab('meds')" style="background: transparent; color: #475569; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">3. Medicine &amp; Dosage</button>
+        <button type="button" id="set-btn-labs" onclick="switchArvionSettingTab('labs')" style="background: transparent; color: #475569; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">4. Labs &amp; Procedures</button>
+        <button type="button" id="set-btn-diag" onclick="switchArvionSettingTab('diag')" style="background: transparent; color: #475569; border: none; padding: 7px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">5. Symptoms &amp; Diagnosis</button>
+      </div>
+
+      <!-- 1. PRINT & LETTERHEAD (Up: Saved Layouts | Down: Edit/Add Form) -->
+      <div id="set-sub-print">
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Saved Print &amp; Letterhead Setups</h3>
+            <input id="print-search" type="text" oninput="renderArvionPrint()" placeholder="Search setup..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 180px;">
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Setup Name</th>
+                <th style="padding: 8px;">Top Space (%)</th>
+                <th style="padding: 8px;">Side Space (%)</th>
+                <th style="padding: 8px;">Paper Type</th>
+                <th style="padding: 8px;">Page Style</th>
+                <th style="padding: 8px;">Active</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="set-print-tbody"></tbody>
+          </table>
+        </div>
+
+        <form id="set-print-form" onsubmit="saveArvionPrint(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="print-form-title" style="color: #134e4a; font-size: 13px;">+ Add Print Setup</strong>
+            <button type="button" onclick="resetArvionPrint()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="print-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 1.2fr 0.7fr 0.7fr 1.1fr 1fr auto; gap: 8px;">
+            <input id="print-name" required placeholder="Setup / Clinic Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="print-top" type="number" min="0" max="60" required placeholder="Top % *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="print-side" type="number" min="0" max="60" required placeholder="Side % *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <select id="print-paper" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+              <option value="Full Digital Header">Full Digital Header</option>
+              <option value="Own Printed Pad">Own Printed Pad</option>
+            </select>
+            <select id="print-style" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+              <option value="Full Page">Full Page</option>
+              <option value="Side Column">Side Column</option>
+            </select>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. CLINIC OFF-DAYS (Up: Off-Day List | Down: Edit/Add Form) -->
+      <div id="set-sub-offdays" style="display: none;">
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Clinic Off-Days &amp; Leave Dates</h3>
+            <input id="off-search" type="text" oninput="renderArvionOffDays()" placeholder="Search clinic or reason..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 180px;">
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Off Date</th>
+                <th style="padding: 8px;">Clinic / Branch</th>
+                <th style="padding: 8px;">Reason / Note</th>
+                <th style="padding: 8px;">Status</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="set-off-tbody"></tbody>
+          </table>
+        </div>
+
+        <form id="set-off-form" onsubmit="saveArvionOffDay(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="off-form-title" style="color: #134e4a; font-size: 13px;">+ Add Clinic Off-Day</strong>
+            <button type="button" onclick="resetArvionOffDay()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="off-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 0.9fr 1.1fr 1.6fr auto; gap: 8px;">
+            <input id="off-date" type="date" required style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="off-clinic" required placeholder="Clinic / Branch Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="off-reason" required placeholder="Reason / Leave Note *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+      </div>
+      <!-- 3. MEDICINE & DOSAGE (Up: Medicine List | Down: Edit/Add Form) -->
+      <div id="set-sub-meds" style="display: none;">
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Medicine &amp; Dosage List</h3>
+            <input id="med-search" type="text" oninput="renderArvionMeds()" placeholder="Search medicine, salt or dose..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 200px;">
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Form</th>
+                <th style="padding: 8px;">Medicine Name</th>
+                <th style="padding: 8px;">Salt / Composition</th>
+                <th style="padding: 8px;">Default Dosage</th>
+                <th style="padding: 8px;">Company</th>
+                <th style="padding: 8px;">Active</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="set-med-tbody"></tbody>
+          </table>
+        </div>
+
+        <form id="set-med-form" onsubmit="saveArvionMed(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="med-form-title" style="color: #134e4a; font-size: 13px;">+ Add Medicine &amp; Dosage</strong>
+            <button type="button" onclick="resetArvionMed()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="med-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 0.85fr 1.15fr 1.1fr 1fr 0.9fr auto; gap: 8px;">
+            <input id="med-form" required placeholder="Form (Tab/Syp) *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="med-name" required placeholder="Medicine Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="med-salt" placeholder="Salt / Generic" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="med-dose" required placeholder="Dosage (1-0-1) *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="med-maker" placeholder="Company" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+      </div>
+      <!-- 4. LABS & PROCEDURES (Up: Catalog Table | Down: Edit/Add Form) -->
+      <div id="set-sub-labs" style="display: none;">
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Labs &amp; Procedures Catalog</h3>
+            <input id="lab-search" type="text" oninput="renderArvionLabs()" placeholder="Search test, procedure or code..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 210px;">
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Group</th>
+                <th style="padding: 8px;">Test / Procedure Name</th>
+                <th style="padding: 8px;">Short Code</th>
+                <th style="padding: 8px;">Fee (₹)</th>
+                <th style="padding: 8px;">Active</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="set-lab-tbody"></tbody>
+          </table>
+        </div>
+
+        <form id="set-lab-form" onsubmit="saveArvionLab(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="lab-form-title" style="color: #134e4a; font-size: 13px;">+ Add Lab Test or Procedure</strong>
+            <button type="button" onclick="resetArvionLab()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="lab-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 0.95fr 1.4fr 0.8fr 0.8fr auto; gap: 8px;">
+            <select id="lab-type" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+              <option value="Lab Test">Lab Test</option>
+              <option value="Procedure">Procedure</option>
+            </select>
+            <input id="lab-name" required placeholder="Test or Procedure Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="lab-code" placeholder="Short Code" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="lab-fee" type="number" min="0" required placeholder="Fee (₹) *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
+      </div>
+      <!-- 5. SYMPTOMS & DIAGNOSIS (Up: Clinical List | Down: Edit/Add Form) -->
+      <div id="set-sub-diag" style="display: none;">
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Symptoms, Conditions &amp; Diagnosis List</h3>
+            <input id="diag-search" type="text" oninput="renderArvionDiag()" placeholder="Search symptom, condition or Rx..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 220px;">
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+            <thead>
+              <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                <th style="padding: 8px;">Type</th>
+                <th style="padding: 8px;">Symptom / Diagnosis Name</th>
+                <th style="padding: 8px;">Linked Condition / Symptoms</th>
+                <th style="padding: 8px;">Suggested Medicines &amp; Tests</th>
+                <th style="padding: 8px;">Active</th>
+                <th style="padding: 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="set-diag-tbody"></tbody>
+          </table>
+        </div>
+
+        <form id="set-diag-form" onsubmit="saveArvionDiag(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="diag-form-title" style="color: #134e4a; font-size: 13px;">+ Add Symptom, Condition or Diagnosis</strong>
+            <button type="button" onclick="resetArvionDiag()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="diag-idx" type="hidden" value="-1">
+          <div style="display: grid; grid-template-columns: 0.95fr 1.2fr 1.2fr 1.35fr auto; gap: 8px;">
+            <select id="diag-type" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+              <option value="Symptom">Symptom</option>
+              <option value="Condition">Condition</option>
+              <option value="Diagnosis">Diagnosis</option>
+            </select>
+            <input id="diag-name" required placeholder="Name *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="diag-link" placeholder="Related Symptom / Condition" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="diag-rx" placeholder="Suggested Medicines / Tests" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save</button>
+          </div>
+        </form>
       </div>
     </section>
     <section id="tab-opd" class="tab-content" style="display: none; padding: 22px 26px;">
@@ -26578,6 +26783,332 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   renderArvionAlerts();
+  // === SETTINGS: SWITCHER & 1. PRINT & LETTERHEAD ===
+  window.switchArvionSettingTab = function(tab) {
+    ['print', 'offdays', 'meds', 'labs', 'diag'].forEach(k => {
+      const p = document.getElementById('set-sub-' + k), b = document.getElementById('set-btn-' + k);
+      if (p) p.style.display = k === tab ? 'block' : 'none';
+      if (b) { b.style.background = k === tab ? '#134e4a' : 'transparent'; b.style.color = k === tab ? '#fff' : '#475569'; }
+    });
+  };
+
+  const getArvionPrint = () => JSON.parse(localStorage.getItem('arvion_set_print') || '[]');
+  const setArvionPrint = list => localStorage.setItem('arvion_set_print', JSON.stringify(list));
+
+  window.renderArvionPrint = function() {
+    const tbody = document.getElementById('set-print-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('print-search')?.value || '').toLowerCase();
+    const rows = getArvionPrint().map((x, i) => ({ ...x, i })).filter(x => !q || [x.name, x.paper, x.style].some(v => (v || '').toLowerCase().includes(q)));
+    tbody.innerHTML = rows.length ? rows.map(x =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + x.name + '</td>' +
+        '<td style="padding:8px;">' + x.top + '%</td>' +
+        '<td style="padding:8px;">' + x.side + '%</td>' +
+        '<td style="padding:8px;">' + x.paper + '</td>' +
+        '<td style="padding:8px;">' + x.style + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionPrint(' + x.i + ')" style="background:' + (x.on ? '#dcfce7' : '#f1f5f9') + ';color:' + (x.on ? '#166534' : '#64748b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (x.on ? 'In Use' : 'Off') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionPrint(' + x.i + ')" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="delArvionPrint(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748b;">No print setups yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionPrint = function(e) {
+    e.preventDefault();
+    const list = getArvionPrint(), idx = parseInt(document.getElementById('print-idx').value, 10);
+    const item = {
+      name: document.getElementById('print-name').value.trim(),
+      top: +document.getElementById('print-top').value || 0,
+      side: +document.getElementById('print-side').value || 0,
+      paper: document.getElementById('print-paper').value,
+      style: document.getElementById('print-style').value,
+      on: idx >= 0 ? list[idx].on : list.length === 0
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    setArvionPrint(list); resetArvionPrint(); renderArvionPrint();
+  };
+
+  window.editArvionPrint = function(i) {
+    const x = getArvionPrint()[i]; if (!x) return;
+    document.getElementById('print-idx').value = i;
+    document.getElementById('print-name').value = x.name;
+    document.getElementById('print-top').value = x.top;
+    document.getElementById('print-side').value = x.side;
+    document.getElementById('print-paper').value = x.paper;
+    document.getElementById('print-style').value = x.style;
+    document.getElementById('print-form-title').textContent = 'Editing Setup #' + (i + 1);
+  };
+
+  window.resetArvionPrint = function() {
+    document.getElementById('set-print-form')?.reset();
+    document.getElementById('print-idx').value = '-1';
+    document.getElementById('print-form-title').textContent = '+ Add Print Setup';
+  };
+
+  window.toggleArvionPrint = function(i) {
+    const list = getArvionPrint(); if (!list[i]) return;
+    list[i].on = !list[i].on; setArvionPrint(list); renderArvionPrint();
+  };
+
+  window.delArvionPrint = function(i) {
+    const list = getArvionPrint(); list.splice(i, 1); setArvionPrint(list); renderArvionPrint();
+  };
+
+  renderArvionPrint();
+  // === SETTINGS: 2. CLINIC OFF-DAYS ===
+  const getArvionOffDays = () => JSON.parse(localStorage.getItem('arvion_set_offdays') || '[]');
+  const setArvionOffDays = list => localStorage.setItem('arvion_set_offdays', JSON.stringify(list));
+
+  window.renderArvionOffDays = function() {
+    const tbody = document.getElementById('set-off-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('off-search')?.value || '').toLowerCase();
+    const rows = getArvionOffDays().map((x, i) => ({ ...x, i })).filter(x => !q || [x.date, x.clinic, x.reason].some(v => (v || '').toLowerCase().includes(q)));
+    tbody.innerHTML = rows.length ? rows.map(x =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + x.date + '</td>' +
+        '<td style="padding:8px;font-weight:600;color:#1e293b;">' + x.clinic + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + x.reason + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionOffDay(' + x.i + ')" style="background:' + (x.on ? '#fee2e2' : '#dcfce7') + ';color:' + (x.on ? '#991b1b' : '#166534') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (x.on ? 'Closed' : 'Open') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionOffDay(' + x.i + ')" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="delArvionOffDay(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="5" style="padding:18px;text-align:center;color:#64748b;">No clinic off-days added yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionOffDay = function(e) {
+    e.preventDefault();
+    const list = getArvionOffDays(), idx = parseInt(document.getElementById('off-idx').value, 10);
+    const item = {
+      date: document.getElementById('off-date').value,
+      clinic: document.getElementById('off-clinic').value.trim(),
+      reason: document.getElementById('off-reason').value.trim(),
+      on: idx >= 0 ? list[idx].on : true
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    setArvionOffDays(list); resetArvionOffDay(); renderArvionOffDays();
+  };
+
+  window.editArvionOffDay = function(i) {
+    const x = getArvionOffDays()[i]; if (!x) return;
+    document.getElementById('off-idx').value = i;
+    document.getElementById('off-date').value = x.date;
+    document.getElementById('off-clinic').value = x.clinic;
+    document.getElementById('off-reason').value = x.reason;
+    document.getElementById('off-form-title').textContent = 'Editing Off-Day #' + (i + 1);
+  };
+
+  window.resetArvionOffDay = function() {
+    document.getElementById('set-off-form')?.reset();
+    document.getElementById('off-idx').value = '-1';
+    document.getElementById('off-form-title').textContent = '+ Add Clinic Off-Day';
+  };
+
+  window.toggleArvionOffDay = function(i) {
+    const list = getArvionOffDays(); if (!list[i]) return;
+    list[i].on = !list[i].on; setArvionOffDays(list); renderArvionOffDays();
+  };
+
+  window.delArvionOffDay = function(i) {
+    const list = getArvionOffDays(); list.splice(i, 1); setArvionOffDays(list); renderArvionOffDays();
+  };
+
+  renderArvionOffDays();
+  // === SETTINGS: 3. MEDICINE & DOSAGE ===
+  const getArvionMeds = () => JSON.parse(localStorage.getItem('arvion_set_meds') || '[]');
+  const setArvionMeds = list => localStorage.setItem('arvion_set_meds', JSON.stringify(list));
+
+  window.renderArvionMeds = function() {
+    const tbody = document.getElementById('set-med-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('med-search')?.value || '').toLowerCase();
+    const rows = getArvionMeds().map((x, i) => ({ ...x, i })).filter(x => !q || [x.form, x.name, x.salt, x.dose, x.maker].some(v => (v || '').toLowerCase().includes(q)));
+    tbody.innerHTML = rows.length ? rows.map(x =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#0f766e;">' + x.form + '</span></td>' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + x.name + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + (x.salt || '-') + '</td>' +
+        '<td style="padding:8px;font-weight:600;color:#1e293b;">' + x.dose + '</td>' +
+        '<td style="padding:8px;color:#64748b;">' + (x.maker || '-') + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionMed(' + x.i + ')" style="background:' + (x.on ? '#dcfce7' : '#f1f5f9') + ';color:' + (x.on ? '#166534' : '#64748b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (x.on ? 'Active' : 'Off') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionMed(' + x.i + ')" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="delArvionMed(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748b;">No medicines added yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionMed = function(e) {
+    e.preventDefault();
+    const list = getArvionMeds(), idx = parseInt(document.getElementById('med-idx').value, 10);
+    const item = {
+      form: document.getElementById('med-form').value.trim(),
+      name: document.getElementById('med-name').value.trim(),
+      salt: document.getElementById('med-salt').value.trim(),
+      dose: document.getElementById('med-dose').value.trim(),
+      maker: document.getElementById('med-maker').value.trim(),
+      on: idx >= 0 ? list[idx].on : true
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    setArvionMeds(list); resetArvionMed(); renderArvionMeds();
+  };
+
+  window.editArvionMed = function(i) {
+    const x = getArvionMeds()[i]; if (!x) return;
+    document.getElementById('med-idx').value = i;
+    document.getElementById('med-form').value = x.form;
+    document.getElementById('med-name').value = x.name;
+    document.getElementById('med-salt').value = x.salt;
+    document.getElementById('med-dose').value = x.dose;
+    document.getElementById('med-maker').value = x.maker;
+    document.getElementById('med-form-title').textContent = 'Editing Medicine #' + (i + 1);
+  };
+
+  window.resetArvionMed = function() {
+    document.getElementById('set-med-form')?.reset();
+    document.getElementById('med-idx').value = '-1';
+    document.getElementById('med-form-title').textContent = '+ Add Medicine & Dosage';
+  };
+
+  window.toggleArvionMed = function(i) {
+    const list = getArvionMeds(); if (!list[i]) return;
+    list[i].on = !list[i].on; setArvionMeds(list); renderArvionMeds();
+  };
+
+  window.delArvionMed = function(i) {
+    const list = getArvionMeds(); list.splice(i, 1); setArvionMeds(list); renderArvionMeds();
+  };
+
+  renderArvionMeds();
+  // === SETTINGS: 4. LABS & PROCEDURES ===
+  const getArvionLabs = () => JSON.parse(localStorage.getItem('arvion_set_labs') || '[]');
+  const setArvionLabs = list => localStorage.setItem('arvion_set_labs', JSON.stringify(list));
+
+  window.renderArvionLabs = function() {
+    const tbody = document.getElementById('set-lab-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('lab-search')?.value || '').toLowerCase();
+    const rows = getArvionLabs().map((x, i) => ({ ...x, i })).filter(x => !q || [x.type, x.name, x.code].some(v => (v || '').toLowerCase().includes(q)));
+    tbody.innerHTML = rows.length ? rows.map(x =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#0f766e;">' + x.type + '</span></td>' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + x.name + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + (x.code || '-') + '</td>' +
+        '<td style="padding:8px;font-weight:600;color:#1e293b;">₹' + x.fee + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionLab(' + x.i + ')" style="background:' + (x.on ? '#dcfce7' : '#f1f5f9') + ';color:' + (x.on ? '#166534' : '#64748b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (x.on ? 'Active' : 'Off') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionLab(' + x.i + ')" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="delArvionLab(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="6" style="padding:18px;text-align:center;color:#64748b;">No lab tests or procedures added yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionLab = function(e) {
+    e.preventDefault();
+    const list = getArvionLabs(), idx = parseInt(document.getElementById('lab-idx').value, 10);
+    const item = {
+      type: document.getElementById('lab-type').value,
+      name: document.getElementById('lab-name').value.trim(),
+      code: document.getElementById('lab-code').value.trim(),
+      fee: +document.getElementById('lab-fee').value || 0,
+      on: idx >= 0 ? list[idx].on : true
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    setArvionLabs(list); resetArvionLab(); renderArvionLabs();
+  };
+
+  window.editArvionLab = function(i) {
+    const x = getArvionLabs()[i]; if (!x) return;
+    document.getElementById('lab-idx').value = i;
+    document.getElementById('lab-type').value = x.type;
+    document.getElementById('lab-name').value = x.name;
+    document.getElementById('lab-code').value = x.code;
+    document.getElementById('lab-fee').value = x.fee;
+    document.getElementById('lab-form-title').textContent = 'Editing Item #' + (i + 1);
+  };
+
+  window.resetArvionLab = function() {
+    document.getElementById('set-lab-form')?.reset();
+    document.getElementById('lab-idx').value = '-1';
+    document.getElementById('lab-form-title').textContent = '+ Add Lab Test or Procedure';
+  };
+
+  window.toggleArvionLab = function(i) {
+    const list = getArvionLabs(); if (!list[i]) return;
+    list[i].on = !list[i].on; setArvionLabs(list); renderArvionLabs();
+  };
+
+  window.delArvionLab = function(i) {
+    const list = getArvionLabs(); list.splice(i, 1); setArvionLabs(list); renderArvionLabs();
+  };
+
+  renderArvionLabs();
+  // === SETTINGS: 5. SYMPTOMS & DIAGNOSIS ===
+  const getArvionDiag = () => JSON.parse(localStorage.getItem('arvion_set_diag') || '[]');
+  const setArvionDiag = list => localStorage.setItem('arvion_set_diag', JSON.stringify(list));
+
+  window.renderArvionDiag = function() {
+    const tbody = document.getElementById('set-diag-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('diag-search')?.value || '').toLowerCase();
+    const rows = getArvionDiag().map((x, i) => ({ ...x, i })).filter(x => !q || [x.type, x.name, x.link, x.rx].some(v => (v || '').toLowerCase().includes(q)));
+    tbody.innerHTML = rows.length ? rows.map(x =>
+      '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#0f766e;">' + x.type + '</span></td>' +
+        '<td style="padding:8px;font-weight:700;color:#134e4a;">' + x.name + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + (x.link || '-') + '</td>' +
+        '<td style="padding:8px;color:#1e293b;">' + (x.rx || '-') + '</td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionDiag(' + x.i + ')" style="background:' + (x.on ? '#dcfce7' : '#f1f5f9') + ';color:' + (x.on ? '#166534' : '#64748b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (x.on ? 'Active' : 'Off') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionDiag(' + x.i + ')" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="delArvionDiag(' + x.i + ')" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>'
+    ).join('') : '<tr><td colspan="6" style="padding:18px;text-align:center;color:#64748b;">No symptoms, conditions or diagnoses added yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionDiag = function(e) {
+    e.preventDefault();
+    const list = getArvionDiag(), idx = parseInt(document.getElementById('diag-idx').value, 10);
+    const item = {
+      type: document.getElementById('diag-type').value,
+      name: document.getElementById('diag-name').value.trim(),
+      link: document.getElementById('diag-link').value.trim(),
+      rx: document.getElementById('diag-rx').value.trim(),
+      on: idx >= 0 ? list[idx].on : true
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    setArvionDiag(list); resetArvionDiag(); renderArvionDiag();
+  };
+
+  window.editArvionDiag = function(i) {
+    const x = getArvionDiag()[i]; if (!x) return;
+    document.getElementById('diag-idx').value = i;
+    document.getElementById('diag-type').value = x.type;
+    document.getElementById('diag-name').value = x.name;
+    document.getElementById('diag-link').value = x.link;
+    document.getElementById('diag-rx').value = x.rx;
+    document.getElementById('diag-form-title').textContent = 'Editing Entry #' + (i + 1);
+  };
+
+  window.resetArvionDiag = function() {
+    document.getElementById('set-diag-form')?.reset();
+    document.getElementById('diag-idx').value = '-1';
+    document.getElementById('diag-form-title').textContent = '+ Add Symptom, Condition or Diagnosis';
+  };
+
+  window.toggleArvionDiag = function(i) {
+    const list = getArvionDiag(); if (!list[i]) return;
+    list[i].on = !list[i].on; setArvionDiag(list); renderArvionDiag();
+  };
+
+  window.delArvionDiag = function(i) {
+    const list = getArvionDiag(); list.splice(i, 1); setArvionDiag(list); renderArvionDiag();
+  };
+
+  renderArvionDiag();
 
 </script>
 <!-- MODAL: CREATE ABHA -->
