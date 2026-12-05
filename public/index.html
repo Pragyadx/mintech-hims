@@ -2503,11 +2503,233 @@
         </div>
       </div>
     </section>
+<section id="tab-doc-branding" class="tab-content" style="display: none; padding: 24px;">
+    <!-- Top Sub-Department Pill Bar (1. Portal Showcase | 2. Clinical Bio & Credentials | 3. Media Showcase | 4. Health Advisories) -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <div style="display: inline-flex; flex-wrap: wrap; background: #fff; padding: 4px; border-radius: 8px; border: 1px solid #e2e0d8; gap: 4px;">
+          <button type="button" id="brand-btn-showcase" onclick="switchArvionBrandSub('showcase')" style="background: #134e4a; color: #fff; border: none; padding: 6px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">1. Portal Showcase</button>
+          <button type="button" id="brand-btn-bio" onclick="switchArvionBrandSub('bio')" style="background: transparent; color: #475569; border: none; padding: 6px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">2. Clinical Bio &amp; Credentials</button>
+          <button type="button" id="brand-btn-media" onclick="switchArvionBrandSub('media')" style="background: transparent; color: #475569; border: none; padding: 6px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">3. Media Showcase</button>
+          <button type="button" id="brand-btn-advisory" onclick="switchArvionBrandSub('advisory')" style="background: transparent; color: #475569; border: none; padding: 6px 13px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">4. Health Advisories</button>
+        </div>
+      </div>
 
-    <section id="tab-doc-branding" class="tab-content" style="display: none; padding: 24px 28px; background: #f8f7f3; min-height: calc(100vh - 60px);">
-      <div style="background: #ffffff; border: 1px solid #e8e6df; border-top: 3px solid #134e4a; border-radius: 8px; padding: 20px;">
-        <h3 style="margin: 0 0 6px 0; color: #134e4a;">Portal Branding</h3>
-        <p style="margin: 0; font-size: 13px; color: #576561;">Module ready — public doctor profile page, booking links, and clinic branding will be built here next.</p>
+      <!-- SUB-PANEL 1: PORTAL SHOWCASE (Up: Active Banner Deck | Down: Slide Composer) -->
+      <div id="brand-sub-showcase">
+        <!-- TOP: Active Portal Showcase List -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Active Portal Showcase Slides</h3>
+              <span style="font-size: 11.5px; color: #64748b;">Manage patient-facing hero banners, clinic taglines &amp; visibility</span>
+            </div>
+            <input id="show-search" type="text" oninput="renderArvionShowcase()" placeholder="Filter tagline or slot..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 200px;">
+          </div>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Preview</th>
+                  <th style="padding: 8px;">Hero Tagline &amp; Sub-Caption</th>
+                  <th style="padding: 8px;">Placement Slot</th>
+                  <th style="padding: 8px;">Visibility</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="brand-showcase-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BOTTOM: Add / Edit Showcase Banner Composer -->
+        <form id="brand-showcase-form" onsubmit="saveArvionShowcase(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong id="show-form-title" style="color: #134e4a; font-size: 13px;">+ Add Showcase Banner</strong>
+            <button type="button" onclick="resetArvionShowcaseForm()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="show-idx" type="hidden" value="-1">
+          <input id="show-img-data" type="hidden" value="">
+          <div style="display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 1.1fr auto; gap: 8px; align-items: center;">
+            <input id="show-tagline" required placeholder="Hero Tagline (e.g. Compassionate Care) *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="show-caption" placeholder="Sub-Caption / CTA Text" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <select id="show-slot" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a; background: #fff;">
+              <option value="Primary Hero">Primary Hero</option>
+              <option value="Secondary Strip">Secondary Strip</option>
+              <option value="Wellness Promo">Wellness Promo</option>
+            </select>
+            <input id="show-file" type="file" accept="image/*" onchange="readArvionShowcaseFile(this)" style="font-size: 11.5px; color: #475569;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 16px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Slide</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- SUB-PANEL 2: CLINICAL BIO & CREDENTIALS (Up: Practitioner Bio | Down: Honors Ledger) -->
+      <div id="brand-sub-bio" style="display: none;">
+        <!-- TOP: Practitioner Credentials & Practice Summary -->
+        <form id="brand-bio-form" onsubmit="saveArvionBioProfile(event)" style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Practitioner Bio &amp; Clinical Credentials</h3>
+              <span style="font-size: 11.5px; color: #64748b;">Displayed on patient appointment &amp; doctor profile cards</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span id="bio-saved-badge" style="display: none; font-size: 11px; font-weight: 700; color: #166534; background: #dcfce7; padding: 3px 9px; border-radius: 99px;">Saved</span>
+              <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 7px 14px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Profile</button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr; gap: 10px;">
+            <div>
+              <label style="display: block; font-size: 11.5px; font-weight: 600; color: #134e4a; margin-bottom: 4px;">Medical Qualifications &amp; Degrees</label>
+              <textarea id="bio-qual" rows="2" placeholder="e.g. MBBS, MD (General Medicine), Fellowship in Clinical Cardiology" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;"></textarea>
+            </div>
+            <div>
+              <label style="display: block; font-size: 11.5px; font-weight: 600; color: #134e4a; margin-bottom: 4px;">Clinical Practice Tenure</label>
+              <textarea id="bio-exp" rows="2" placeholder="e.g. 8+ Years Senior Consultant &amp; Outpatient Lead" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;"></textarea>
+            </div>
+            <div>
+              <label style="display: block; font-size: 11.5px; font-weight: 600; color: #134e4a; margin-bottom: 4px;">Clinical Focus &amp; Distinction Note</label>
+              <textarea id="bio-focus" rows="2" placeholder="e.g. Preventive diagnostics, chronic care &amp; digital health workflows" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px;"></textarea>
+            </div>
+          </div>
+        </form>
+
+        <!-- BOTTOM: Honors & Certifications Ledger -->
+        <div style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <strong id="honor-form-title" style="display: block; color: #134e4a; font-size: 13px; margin-bottom: 8px;">Honors, Fellowships &amp; Clinical Certifications</strong>
+          <form id="brand-honor-form" onsubmit="saveArvionHonor(event)" style="display: grid; grid-template-columns: 1.1fr 0.8fr 1.3fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 12px;">
+            <input id="honor-idx" type="hidden" value="-1">
+            <input id="honor-img-data" type="hidden" value="">
+            <input id="honor-title" required placeholder="Honor / Certificate Title *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="honor-date" type="date" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="honor-note" placeholder="Issuing Council / Citation Note" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="honor-file" type="file" accept="image/*" onchange="readArvionHonorFile(this)" style="font-size: 11.5px; color: #475569;">
+            <button type="submit" style="background: #0f766e; color: #fff; border: none; padding: 8px 14px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Add Honor</button>
+          </form>
+
+          <div style="background: #fff; border: 1px solid #e2e0d8; border-radius: 6px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Certificate</th>
+                  <th style="padding: 8px;">Honor Title</th>
+                  <th style="padding: 8px;">Conferred Date</th>
+                  <th style="padding: 8px;">Citation / Body</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="brand-honor-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 3: MEDIA SHOWCASE (Up: Visual Media Deck | Down: Media Uploader) -->
+      <div id="brand-sub-media" style="display: none;">
+        <!-- TOP: Visual Facility & Equipment Grid -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Clinical Media &amp; Infrastructure Showcase</h3>
+              <span style="font-size: 11.5px; color: #64748b;">Verified photos of consultation suites, diagnostic labs &amp; patient facilities</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <select id="media-zone-filter" onchange="renderArvionMedia()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; color: #134e4a;">
+                <option value="">All Zones</option>
+                <option value="Consultation Suite">Consultation Suite</option>
+                <option value="Diagnostics & Lab">Diagnostics &amp; Lab</option>
+                <option value="IPD & Recovery">IPD &amp; Recovery</option>
+                <option value="Reception & Lounge">Reception &amp; Lounge</option>
+              </select>
+              <input id="media-search" type="text" oninput="renderArvionMedia()" placeholder="Search caption..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 180px;">
+            </div>
+          </div>
+          <div id="brand-media-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;"></div>
+        </div>
+
+        <!-- BOTTOM: Add / Edit Media Bar -->
+        <form id="brand-media-form" onsubmit="saveArvionMedia(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="media-form-title" style="color: #134e4a; font-size: 13px;">+ Upload Clinic Media</strong>
+            <button type="button" onclick="resetArvionMediaForm()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="media-idx" type="hidden" value="-1">
+          <input id="media-img-data" type="hidden" value="">
+          <div style="display: grid; grid-template-columns: 0.9fr 1.4fr 1.1fr auto; gap: 8px; align-items: center;">
+            <select id="media-zone" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a; background: #fff;">
+              <option value="Consultation Suite">Consultation Suite</option>
+              <option value="Diagnostics & Lab">Diagnostics &amp; Lab</option>
+              <option value="IPD & Recovery">IPD &amp; Recovery</option>
+              <option value="Reception & Lounge">Reception &amp; Lounge</option>
+            </select>
+            <input id="media-caption" required placeholder="Caption / Equipment Label *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="media-file" type="file" accept="image/*" onchange="readArvionMediaFile(this)" style="font-size: 11.5px; color: #475569;">
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 8px 16px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Save Media</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- SUB-PANEL 4: HEALTH ADVISORIES (Up: Advisory Ledger | Down: Advisory Composer) -->
+      <div id="brand-sub-advisory" style="display: none;">
+        <!-- TOP: Health Advisories Table -->
+        <div style="background: #fff; border: 1px solid #e2e0d8; border-top: 3px solid #134e4a; border-radius: 8px; padding: 16px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <div>
+              <h3 style="margin: 0; color: #134e4a; font-size: 15px;">Patient Health Advisories &amp; Care Notes</h3>
+              <span style="font-size: 11.5px; color: #64748b;">Preventive wellness guides, seasonal alerts &amp; post-OPD patient education</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <select id="adv-cat-filter" onchange="renderArvionAdvisory()" style="padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; color: #134e4a;">
+                <option value="">All Specialties</option>
+                <option value="Preventive Care">Preventive Care</option>
+                <option value="Cardiology & Metabolic">Cardiology &amp; Metabolic</option>
+                <option value="Maternal & Pediatric">Maternal &amp; Pediatric</option>
+                <option value="Nutrition & Lifestyle">Nutrition &amp; Lifestyle</option>
+              </select>
+              <input id="adv-search" type="text" oninput="renderArvionAdvisory()" placeholder="Search headline or author..." style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; width: 190px;">
+            </div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="background: #f8f7f3; border-bottom: 1px solid #e2e0d8; text-align: left; color: #134e4a;">
+                  <th style="padding: 8px;">Cover</th>
+                  <th style="padding: 8px;">Specialty</th>
+                  <th style="padding: 8px;">Advisory Headline &amp; Guidance</th>
+                  <th style="padding: 8px;">Clinician</th>
+                  <th style="padding: 8px;">State</th>
+                  <th style="padding: 8px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="brand-advisory-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BOTTOM: Publish / Edit Health Advisory Composer -->
+        <form id="brand-advisory-form" onsubmit="saveArvionAdvisory(event)" style="background: #f8f7f3; border: 1px solid #e2e0d8; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong id="adv-form-title" style="color: #134e4a; font-size: 13px;">+ Compose Health Advisory</strong>
+            <button type="button" onclick="resetArvionAdvisoryForm()" style="background: #fff; border: 1px solid #cbd5e1; color: #475569; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; cursor: pointer;">Clear</button>
+          </div>
+          <input id="adv-idx" type="hidden" value="-1">
+          <input id="adv-img-data" type="hidden" value="">
+          <div style="display: grid; grid-template-columns: 0.9fr 1.3fr 0.9fr 1fr; gap: 8px; margin-bottom: 8px; align-items: center;">
+            <select id="adv-cat" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; font-weight: 600; color: #134e4a; background: #fff;">
+              <option value="Preventive Care">Preventive Care</option>
+              <option value="Cardiology & Metabolic">Cardiology &amp; Metabolic</option>
+              <option value="Maternal & Pediatric">Maternal &amp; Pediatric</option>
+              <option value="Nutrition & Lifestyle">Nutrition &amp; Lifestyle</option>
+            </select>
+            <input id="adv-title" required placeholder="Advisory Headline *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="adv-author" required placeholder="Authoring Clinician *" style="padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;">
+            <input id="adv-file" type="file" accept="image/*" onchange="readArvionAdvFile(this)" style="font-size: 11.5px; color: #475569;">
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
+            <textarea id="adv-body" rows="2" required placeholder="Write clear patient health guidance, symptoms to watch, or preventive tips *" style="width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff;"></textarea>
+            <button type="submit" style="background: #134e4a; color: #fff; border: none; padding: 9px 16px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">Publish Advisory</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -25567,7 +25789,367 @@ alert('Standard hospital certificate formats are active and ready.');
     w.document.write('<div style="font-family:sans-serif;border:2px solid #134e4a;border-radius:10px;padding:18px;margin:12px;background:#f8f7f3;"><div style="background:#134e4a;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;margin-bottom:12px;">ArvionHIMS — ABDM Health Data Consent Receipt</div><p style="margin:4px 0;"><b>Consent ID:</b> ' + c.id + ' (' + c.status + ')</p><p style="margin:4px 0;"><b>Patient:</b> ' + c.patient + ' (' + c.abha + ')</p><p style="margin:4px 0;"><b>Clinical Scope:</b> ' + c.scope + '</p><p style="margin:4px 0;"><b>Purpose:</b> ' + c.purpose + '</p><p style="margin:4px 0;"><b>Validity:</b> ' + c.granted + ' to ' + c.expiry + '</p></div>');
     w.document.close(); w.print();
   };
+// === PORTAL BRANDING: 1. PORTAL SHOWCASE ===
+  const getArvionShowcase = () => JSON.parse(localStorage.getItem('arvion_brand_showcase') || '[{"tagline":"Precision Healthcare, Human Touch","caption":"Book OPD & ABHA-linked consultations seamlessly","slot":"Primary Hero","active":true,"img":""}]');
+  const saveArvionShowcaseList = list => localStorage.setItem('arvion_brand_showcase', JSON.stringify(list));
 
+  window.switchArvionBrandSub = function(tab) {
+    ['showcase', 'bio', 'media', 'advisory'].forEach(k => {
+      const p = document.getElementById('brand-sub-' + k), b = document.getElementById('brand-btn-' + k);
+      if (p) p.style.display = k === tab ? 'block' : 'none';
+      if (b) { b.style.background = k === tab ? '#134e4a' : 'transparent'; b.style.color = k === tab ? '#fff' : '#475569'; }
+    });
+    if (tab === 'showcase') renderArvionShowcase();
+    if (tab === 'bio' && window.loadArvionBioCreds) loadArvionBioCreds();
+    if (tab === 'media' && window.renderArvionMedia) renderArvionMedia();
+    if (tab === 'advisory' && window.renderArvionAdvisory) renderArvionAdvisory();
+  };
+
+  window.readArvionShowcaseFile = function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('show-img-data').value = e.target.result; };
+    r.readAsDataURL(file);
+  };
+
+  window.renderArvionShowcase = function() {
+    const tbody = document.getElementById('brand-showcase-tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('show-search')?.value || '').toLowerCase();
+    const rows = getArvionShowcase().map((s, i) => ({ ...s, i })).filter(s =>
+      !q || [s.tagline, s.caption, s.slot].some(v => (v || '').toLowerCase().includes(q))
+    );
+    tbody.innerHTML = rows.length ? rows.map(s => {
+      const thumb = s.img
+        ? '<img src="' + s.img + '" style="width:74px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #cbd5e1;">'
+        : '<div style="width:74px;height:40px;background:linear-gradient(135deg,#134e4a,#0f766e);color:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">ARVION</div>';
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;">' + thumb + '</td>' +
+        '<td style="padding:8px;"><div style="font-weight:700;color:#1e293b;">' + s.tagline + '</div><div style="font-size:11.5px;color:#64748b;">' + (s.caption || '—') + '</div></td>' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;color:#134e4a;">' + s.slot + '</span></td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionShowcaseActive(' + s.i + ')" style="background:' + (s.active ? '#dcfce7' : '#f1f5f9') + ';color:' + (s.active ? '#166534' : '#64748b') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (s.active ? 'Live' : 'Hidden') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionShowcase(' + s.i + ')" title="Edit" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionShowcase(' + s.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="5" style="padding:18px;text-align:center;color:#64748b;">No showcase slides yet — add one below.</td></tr>';
+  };
+
+  window.saveArvionShowcase = function(e) {
+    e.preventDefault();
+    const list = getArvionShowcase(), idx = parseInt(document.getElementById('show-idx').value, 10);
+    const imgVal = document.getElementById('show-img-data').value || (idx >= 0 ? list[idx].img : '');
+    const item = {
+      tagline: document.getElementById('show-tagline').value.trim(),
+      caption: document.getElementById('show-caption').value.trim(),
+      slot: document.getElementById('show-slot').value,
+      active: idx >= 0 ? list[idx].active : true,
+      img: imgVal
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    saveArvionShowcaseList(list);
+    resetArvionShowcaseForm();
+    renderArvionShowcase();
+  };
+
+  window.editArvionShowcase = function(i) {
+    const s = getArvionShowcase()[i];
+    if (!s) return;
+    document.getElementById('show-idx').value = i;
+    document.getElementById('show-tagline').value = s.tagline;
+    document.getElementById('show-caption').value = s.caption || '';
+    document.getElementById('show-slot').value = s.slot;
+    document.getElementById('show-img-data').value = s.img || '';
+    document.getElementById('show-form-title').textContent = 'Edit Showcase Banner #' + (i + 1);
+  };
+
+  window.resetArvionShowcaseForm = function() {
+    document.getElementById('brand-showcase-form')?.reset();
+    document.getElementById('show-idx').value = '-1';
+    document.getElementById('show-img-data').value = '';
+    document.getElementById('show-form-title').textContent = '+ Add Showcase Banner';
+  };
+
+  window.toggleArvionShowcaseActive = function(i) {
+    const list = getArvionShowcase();
+    if (!list[i]) return;
+    list[i].active = !list[i].active;
+    saveArvionShowcaseList(list);
+    renderArvionShowcase();
+  };
+
+  window.deleteArvionShowcase = function(i) {
+    const list = getArvionShowcase();
+    list.splice(i, 1);
+    saveArvionShowcaseList(list);
+    renderArvionShowcase();
+  };
+
+  renderArvionShowcase();
+// === PORTAL BRANDING: 2. CLINICAL BIO & CREDENTIALS ===
+  const getArvionHonors = () => JSON.parse(localStorage.getItem('arvion_brand_honors') || '[]');
+  const saveArvionHonorsList = list => localStorage.setItem('arvion_brand_honors', JSON.stringify(list));
+
+  window.loadArvionBioCreds = function() {
+    const bio = JSON.parse(localStorage.getItem('arvion_brand_bio') || '{}');
+    if (document.getElementById('bio-qual')) document.getElementById('bio-qual').value = bio.qual || '';
+    if (document.getElementById('bio-exp')) document.getElementById('bio-exp').value = bio.exp || '';
+    if (document.getElementById('bio-focus')) document.getElementById('bio-focus').value = bio.focus || '';
+    renderArvionHonors();
+  };
+
+  window.saveArvionBioProfile = function(e) {
+    e.preventDefault();
+    localStorage.setItem('arvion_brand_bio', JSON.stringify({
+      qual: document.getElementById('bio-qual').value.trim(),
+      exp: document.getElementById('bio-exp').value.trim(),
+      focus: document.getElementById('bio-focus').value.trim()
+    }));
+    const b = document.getElementById('bio-saved-badge');
+    if (b) { b.style.display = 'inline-block'; setTimeout(() => { b.style.display = 'none'; }, 2000); }
+  };
+
+  window.readArvionHonorFile = function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('honor-img-data').value = e.target.result; };
+    r.readAsDataURL(file);
+  };
+
+  window.renderArvionHonors = function() {
+    const tbody = document.getElementById('brand-honor-tbody');
+    if (!tbody) return;
+    const list = getArvionHonors();
+    tbody.innerHTML = list.length ? list.map((h, i) => {
+      const thumb = h.img
+        ? '<img src="' + h.img + '" style="width:46px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;">'
+        : '<span style="display:inline-flex;width:46px;height:36px;background:#f8f7f3;border:1px solid #e2e0d8;border-radius:4px;align-items:center;justify-content:center;color:#0f766e;"><i class="fa-solid fa-award"></i></span>';
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;">' + thumb + '</td>' +
+        '<td style="padding:8px;font-weight:700;color:#1e293b;">' + h.title + '</td>' +
+        '<td style="padding:8px;font-size:12px;color:#64748b;">' + (h.date || '—') + '</td>' +
+        '<td style="padding:8px;color:#475569;">' + (h.note || '—') + '</td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="editArvionHonor(' + i + ')" title="Edit" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:8px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionHonor(' + i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="5" style="padding:16px;text-align:center;color:#64748b;">No honors or certificates added yet.</td></tr>';
+  };
+
+  window.saveArvionHonor = function(e) {
+    e.preventDefault();
+    const list = getArvionHonors(), idx = parseInt(document.getElementById('honor-idx').value, 10);
+    const imgVal = document.getElementById('honor-img-data').value || (idx >= 0 ? list[idx].img : '');
+    const item = {
+      title: document.getElementById('honor-title').value.trim(),
+      date: document.getElementById('honor-date').value,
+      note: document.getElementById('honor-note').value.trim(),
+      img: imgVal
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    saveArvionHonorsList(list);
+    document.getElementById('brand-honor-form').reset();
+    document.getElementById('honor-idx').value = '-1';
+    document.getElementById('honor-img-data').value = '';
+    document.getElementById('honor-form-title').textContent = 'Honors, Fellowships & Clinical Certifications';
+    renderArvionHonors();
+  };
+
+  window.editArvionHonor = function(i) {
+    const h = getArvionHonors()[i];
+    if (!h) return;
+    document.getElementById('honor-idx').value = i;
+    document.getElementById('honor-title').value = h.title;
+    document.getElementById('honor-date').value = h.date || '';
+    document.getElementById('honor-note').value = h.note || '';
+    document.getElementById('honor-img-data').value = h.img || '';
+    document.getElementById('honor-form-title').textContent = 'Editing Honor #' + (i + 1);
+  };
+
+  window.deleteArvionHonor = function(i) {
+    const list = getArvionHonors();
+    list.splice(i, 1);
+    saveArvionHonorsList(list);
+    renderArvionHonors();
+  };
+  // === PORTAL BRANDING: 3. MEDIA SHOWCASE ===
+  const getArvionMedia = () => JSON.parse(localStorage.getItem('arvion_brand_media') || '[]');
+  const saveArvionMediaList = list => localStorage.setItem('arvion_brand_media', JSON.stringify(list));
+
+  window.readArvionMediaFile = function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('media-img-data').value = e.target.result; };
+    r.readAsDataURL(file);
+  };
+
+  window.renderArvionMedia = function() {
+    const grid = document.getElementById('brand-media-grid');
+    if (!grid) return;
+    const z = document.getElementById('media-zone-filter')?.value || '';
+    const q = (document.getElementById('media-search')?.value || '').toLowerCase();
+    const rows = getArvionMedia().map((m, i) => ({ ...m, i })).filter(m =>
+      (!z || m.zone === z) && (!q || [m.zone, m.caption].some(v => (v || '').toLowerCase().includes(q)))
+    );
+    grid.innerHTML = rows.length ? rows.map(m => {
+      const pic = m.img
+        ? '<img src="' + m.img + '" style="width:100%;height:125px;object-fit:cover;display:block;">'
+        : '<div style="height:125px;background:linear-gradient(135deg,#134e4a,#0f766e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;"><i class="fa-solid fa-hospital" style="margin-right:6px;"></i>' + m.zone + '</div>';
+      return '<div style="border:1px solid #e2e0d8;border-radius:8px;overflow:hidden;background:#f8f7f3;">' + pic +
+        '<div style="padding:10px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+            '<span style="background:#fff;border:1px solid #e2e0d8;color:#134e4a;padding:1px 7px;border-radius:4px;font-size:10.5px;font-weight:700;">' + m.zone + '</span>' +
+            '<span style="font-size:10.5px;color:#64748b;">' + m.added + '</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px;font-weight:600;color:#1e293b;margin-bottom:8px;">' + m.caption + '</div>' +
+          '<div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #e2e0d8;padding-top:6px;">' +
+            '<button type="button" onclick="editArvionMedia(' + m.i + ')" style="color:#0f766e;background:none;border:none;font-size:11.5px;font-weight:600;cursor:pointer;"><i class="fa-solid fa-pen"></i> Edit</button>' +
+            '<button type="button" onclick="deleteArvionMedia(' + m.i + ')" style="color:#dc2626;background:none;border:none;font-size:11.5px;font-weight:600;cursor:pointer;"><i class="fa-solid fa-trash"></i> Delete</button>' +
+          '</div>' +
+        '</div></div>';
+    }).join('') : '<div style="grid-column:1/-1;padding:20px;text-align:center;color:#64748b;font-size:12.5px;">No facility media uploaded yet — add photos below.</div>';
+  };
+
+  window.saveArvionMedia = function(e) {
+    e.preventDefault();
+    const list = getArvionMedia(), idx = parseInt(document.getElementById('media-idx').value, 10);
+    const imgVal = document.getElementById('media-img-data').value || (idx >= 0 ? list[idx].img : '');
+    const item = {
+      zone: document.getElementById('media-zone').value,
+      caption: document.getElementById('media-caption').value.trim(),
+      added: idx >= 0 ? list[idx].added : new Date().toISOString().slice(0, 10),
+      img: imgVal
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    saveArvionMediaList(list);
+    resetArvionMediaForm();
+    renderArvionMedia();
+  };
+
+  window.editArvionMedia = function(i) {
+    const m = getArvionMedia()[i];
+    if (!m) return;
+    document.getElementById('media-idx').value = i;
+    document.getElementById('media-zone').value = m.zone;
+    document.getElementById('media-caption').value = m.caption;
+    document.getElementById('media-img-data').value = m.img || '';
+    document.getElementById('media-form-title').textContent = 'Edit Clinic Media #' + (i + 1);
+  };
+
+  window.resetArvionMediaForm = function() {
+    document.getElementById('brand-media-form')?.reset();
+    document.getElementById('media-idx').value = '-1';
+    document.getElementById('media-img-data').value = '';
+    document.getElementById('media-form-title').textContent = '+ Upload Clinic Media';
+  };
+
+  window.deleteArvionMedia = function(i) {
+    const list = getArvionMedia();
+    list.splice(i, 1);
+    saveArvionMediaList(list);
+    renderArvionMedia();
+  };
+  // === PORTAL BRANDING: 4. HEALTH ADVISORIES ===
+  const getArvionAdvisories = () => JSON.parse(localStorage.getItem('arvion_brand_advisories') || '[]');
+  const saveArvionAdvisoriesList = list => localStorage.setItem('arvion_brand_advisories', JSON.stringify(list));
+
+  window.readArvionAdvFile = function(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('adv-img-data').value = e.target.result; };
+    r.readAsDataURL(file);
+  };
+
+  window.renderArvionAdvisory = function() {
+    const tbody = document.getElementById('brand-advisory-tbody');
+    if (!tbody) return;
+    const cat = document.getElementById('adv-cat-filter')?.value || '';
+    const q = (document.getElementById('adv-search')?.value || '').toLowerCase();
+    const rows = getArvionAdvisories().map((a, i) => ({ ...a, i })).filter(a =>
+      (!cat || a.cat === cat) && (!q || [a.cat, a.title, a.author, a.body].some(v => (v || '').toLowerCase().includes(q)))
+    );
+    tbody.innerHTML = rows.length ? rows.map(a => {
+      const thumb = a.img
+        ? '<img src="' + a.img + '" style="width:52px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;">'
+        : '<span style="display:inline-flex;width:52px;height:36px;background:#f8f7f3;border:1px solid #e2e0d8;border-radius:4px;align-items:center;justify-content:center;color:#0f766e;"><i class="fa-solid fa-notes-medical"></i></span>';
+      return '<tr style="border-bottom:1px solid #f1f5f9;">' +
+        '<td style="padding:8px;">' + thumb + '</td>' +
+        '<td style="padding:8px;"><span style="background:#f8f7f3;border:1px solid #e2e0d8;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#134e4a;">' + a.cat + '</span></td>' +
+        '<td style="padding:8px;max-width:300px;"><div style="font-weight:700;color:#1e293b;">' + a.title + '</div><div style="font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + a.body + '</div></td>' +
+        '<td style="padding:8px;font-size:12px;color:#475569;"><div>' + a.author + '</div><div style="font-size:10.5px;color:#94a3b8;">' + a.date + '</div></td>' +
+        '<td style="padding:8px;"><button type="button" onclick="toggleArvionAdvLive(' + a.i + ')" style="background:' + (a.live ? '#dcfce7' : '#fef3c7') + ';color:' + (a.live ? '#166534' : '#92400e') + ';border:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;cursor:pointer;">' + (a.live ? 'Published' : 'Draft') + '</button></td>' +
+        '<td style="padding:8px;white-space:nowrap;">' +
+          '<button type="button" onclick="previewArvionAdvisory(' + a.i + ')" title="Read Advisory" style="color:#134e4a;background:none;border:none;cursor:pointer;margin-right:7px;"><i class="fa-solid fa-eye"></i></button>' +
+          '<button type="button" onclick="editArvionAdvisory(' + a.i + ')" title="Edit" style="color:#0f766e;background:none;border:none;cursor:pointer;margin-right:7px;"><i class="fa-solid fa-pen"></i></button>' +
+          '<button type="button" onclick="deleteArvionAdvisory(' + a.i + ')" title="Delete" style="color:#dc2626;background:none;border:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="padding:18px;text-align:center;color:#64748b;">No health advisories published yet — compose one below.</td></tr>';
+  };
+
+  window.saveArvionAdvisory = function(e) {
+    e.preventDefault();
+    const list = getArvionAdvisories(), idx = parseInt(document.getElementById('adv-idx').value, 10);
+    const imgVal = document.getElementById('adv-img-data').value || (idx >= 0 ? list[idx].img : '');
+    const item = {
+      cat: document.getElementById('adv-cat').value,
+      title: document.getElementById('adv-title').value.trim(),
+      author: document.getElementById('adv-author').value.trim(),
+      body: document.getElementById('adv-body').value.trim(),
+      date: idx >= 0 ? list[idx].date : new Date().toISOString().slice(0, 10),
+      live: idx >= 0 ? list[idx].live : true,
+      img: imgVal
+    };
+    if (idx >= 0) list[idx] = item; else list.unshift(item);
+    saveArvionAdvisoriesList(list);
+    resetArvionAdvisoryForm();
+    renderArvionAdvisory();
+  };
+
+  window.editArvionAdvisory = function(i) {
+    const a = getArvionAdvisories()[i];
+    if (!a) return;
+    document.getElementById('adv-idx').value = i;
+    document.getElementById('adv-cat').value = a.cat;
+    document.getElementById('adv-title').value = a.title;
+    document.getElementById('adv-author').value = a.author;
+    document.getElementById('adv-body').value = a.body;
+    document.getElementById('adv-img-data').value = a.img || '';
+    document.getElementById('adv-form-title').textContent = 'Editing Health Advisory #' + (i + 1);
+  };
+
+  window.resetArvionAdvisoryForm = function() {
+    document.getElementById('brand-advisory-form')?.reset();
+    document.getElementById('adv-idx').value = '-1';
+    document.getElementById('adv-img-data').value = '';
+    document.getElementById('adv-form-title').textContent = '+ Compose Health Advisory';
+  };
+
+  window.toggleArvionAdvLive = function(i) {
+    const list = getArvionAdvisories();
+    if (!list[i]) return;
+    list[i].live = !list[i].live;
+    saveArvionAdvisoriesList(list);
+    renderArvionAdvisory();
+  };
+
+  window.deleteArvionAdvisory = function(i) {
+    const list = getArvionAdvisories();
+    list.splice(i, 1);
+    saveArvionAdvisoriesList(list);
+    renderArvionAdvisory();
+  };
+
+  window.previewArvionAdvisory = function(i) {
+    const a = getArvionAdvisories()[i];
+    if (!a) return;
+    const w = window.open('', '_blank', 'width=520,height=420');
+    w.document.write('<div style="font-family:sans-serif;border:2px solid #134e4a;border-radius:10px;padding:18px;margin:12px;background:#f8f7f3;"><div style="background:#134e4a;color:#fff;padding:8px 12px;border-radius:6px;font-weight:700;margin-bottom:10px;">ArvionHIMS — ' + a.cat + '</div><h2 style="margin:0 0 6px;color:#134e4a;">' + a.title + '</h2><div style="font-size:12px;color:#0f766e;margin-bottom:12px;">By ' + a.author + ' &bull; ' + a.date + '</div>' + (a.img ? '<img src="' + a.img + '" style="width:100%;max-height:160px;object-fit:cover;border-radius:6px;margin-bottom:10px;">' : '') + '<p style="line-height:1.5;color:#1e293b;white-space:pre-wrap;">' + a.body + '</p></div>');
+    w.document.close();
+  };
 </script>
 <!-- MODAL: CREATE ABHA -->
 <div id="modal-create-abha" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 99999; align-items: center; justify-content: center;">
