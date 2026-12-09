@@ -612,6 +612,20 @@
         
             <button type="button" class="nav-btn" onclick="switchTab('pharmacy', this)"><i class="fa-solid fa-pills"></i> Pharmacy Store</button>
             <button type="button" class="nav-btn" onclick="switchTab('abdm', this)"><i class="fa-solid fa-shield-halved"></i> ABDM &amp; FHIR</button>
+            <!-- SUPER ADMIN SIDEBAR (11 Finalized Tabs) -->
+        <div id="sa-sidebar-menu" style="display:none;flex-direction:column;gap:2px;">
+          <button type="button" class="nav-btn" onclick="switchTab('dashboard',this)"><i class="fa-solid fa-gauge"></i> Dashboard</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-operations',this)"><i class="fa-solid fa-hospital-user"></i> Hospital Operations</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-fees',this)"><i class="fa-solid fa-indian-rupee-sign"></i> Fee &amp; Charges</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-invoices',this)"><i class="fa-solid fa-file-invoice"></i> Invoices &amp; Receipts</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-accounts',this)"><i class="fa-solid fa-book"></i> Accounts</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-labs',this)"><i class="fa-solid fa-flask"></i> Pathology &amp; Labs</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-pharmacy',this)"><i class="fa-solid fa-pills"></i> Pharmacy &amp; Stock</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-abha',this)"><i class="fa-solid fa-id-card"></i> ABHA Patient Desk</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-nhcx',this)"><i class="fa-solid fa-shield-heart"></i> NHCX</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-reports',this)"><i class="fa-solid fa-chart-line"></i> Analytics &amp; Reports</button>
+          <button type="button" class="nav-btn" onclick="switchTab('sa-settings',this)"><i class="fa-solid fa-gear"></i> Settings</button>
+        </div>
           </nav>
       <div class="user-footer">
         <div class="user-info">
@@ -11449,7 +11463,17 @@
         <section id="tab-abdm" class="tab-content" style="display: none; padding: 22px 26px;">
 
     </section>
-
+<!-- SUPER ADMIN EMPTY WORKSPACE SECTIONS (2 to 11) -->
+      <section id="tab-sa-operations" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-fees" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-invoices" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-accounts" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-labs" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-pharmacy" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-abha" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-nhcx" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-reports" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-settings" class="tab-content" style="display:none;padding:24px 28px;"></section>
     </main>
   </div>
   <!-- PRINT PREVIEW MODAL -->
@@ -11487,6 +11511,21 @@
     const API = "/api";
     let currentUser = null;
     let authToken = localStorage.getItem("token") || null;
+    window.loginSuperAdmin = function(idInput, passInput) {
+    const id = (idInput || '').trim().toLowerCase();
+    const pass = (passInput || '').trim();
+    const sa = JSON.parse(localStorage.getItem('arvion_sa_auth') || '{"id":"superadmin","email":"superadmin@arvion.com","phone":"9999999999","pass":"superadmin123"}');
+    if (![sa.id, sa.email, sa.phone].includes(id) || pass !== sa.pass) return false;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-workspace').style.display = 'flex';
+    document.querySelectorAll('#sidebar-nav > *:not(#sa-sidebar-menu)').forEach(el => el.style.display = 'none');
+    const saMenu = document.getElementById('sa-sidebar-menu');
+    saMenu.style.display = 'flex';
+    document.getElementById('current-user-name').textContent = 'Super Admin';
+    document.getElementById('current-user-role').textContent = 'MASTER CONTROL';
+    switchTab('dashboard', saMenu.querySelector('.nav-btn'));
+    return true;
+  };
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
@@ -11710,6 +11749,7 @@
       const email = document.getElementById("login-email").value.trim();
       const password = document.getElementById("login-pass").value.trim();
       if (!email || !password) return showToast("Enter credentials", true);
+      if (loginSuperAdmin(email, password)) return;
       // Doctor Login Credentials (Update ID/Password anytime here)
   const DOCTOR_LOGIN_ID = "doctor@arvion.com";
   const DOCTOR_LOGIN_PASS = "doctor123";
