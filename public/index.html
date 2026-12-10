@@ -11464,7 +11464,34 @@
 
     </section>
 <!-- SUPER ADMIN EMPTY WORKSPACE SECTIONS (2 to 11) -->
-      <section id="tab-sa-operations" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-operations" class="tab-content" style="display:none;padding:22px 26px;">
+        <!-- Top Horizontal Sub-Navigation Ribbon (8 Finalized Sub-Parts) -->
+        <div id="sa-ops-ribbon" style="display:flex;flex-wrap:wrap;gap:6px;background:#fff;padding:10px 12px;border:1px solid #e2e0d8;border-top:3px solid #134e4a;border-radius:8px;margin-bottom:16px;">
+          <button type="button" class="sa-ops-tab active" onclick="openSaOpsTab('add-doctor',this)">1. Add Doctor</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('ward-bed',this)">2. Ward &amp; Bed Setup</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('departments',this)">3. Clinical Departments</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('add-branch',this)">4. Add Branch</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('all-branches',this)">5. All Branches</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('charges',this)">6. Hospital Charges</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('income-heads',this)">7. Income Heads</button>
+          <button type="button" class="sa-ops-tab" onclick="openSaOpsTab('expense-heads',this)">8. Expense Heads</button>
+        </div>
+
+        <!-- 8 Empty Sub-Panels Ready for Step-by-Step Content -->
+        <div id="sa-ops-add-doctor" class="sa-ops-pane"></div>
+        <div id="sa-ops-ward-bed" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-departments" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-all-branches" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-charges" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-income-heads" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-expense-heads" class="sa-ops-pane" style="display:none;"></div>
+      </section>
+      <style>
+        .sa-ops-tab{background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:7px 13px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;}
+        .sa-ops-tab.active{background:#134e4a;color:#fff;border-color:#134e4a;}
+        .sa-ops-pane{background:#fff;border:1px solid #e2e0d8;border-radius:8px;padding:18px;min-height:260px;}
+      </style>
       <section id="tab-sa-fees" class="tab-content" style="display:none;padding:24px 28px;"></section>
       <section id="tab-sa-invoices" class="tab-content" style="display:none;padding:24px 28px;"></section>
       <section id="tab-sa-accounts" class="tab-content" style="display:none;padding:24px 28px;"></section>
@@ -11525,6 +11552,13 @@
     document.getElementById('current-user-role').textContent = 'MASTER CONTROL';
     switchTab('dashboard', saMenu.querySelector('.nav-btn'));
     return true;
+  };
+  window.openSaOpsTab = function(key, btn) {
+    document.querySelectorAll('.sa-ops-pane').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.sa-ops-tab').forEach(b => b.classList.remove('active'));
+    const pane = document.getElementById('sa-ops-' + key);
+    if (pane) pane.style.display = 'block';
+    if (btn) btn.classList.add('active');
   };
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
