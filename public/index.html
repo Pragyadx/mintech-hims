@@ -11478,7 +11478,99 @@
         </div>
 
         <!-- 8 Empty Sub-Panels Ready for Step-by-Step Content -->
-        <div id="sa-ops-add-doctor" class="sa-ops-pane"></div>
+        <div id="sa-ops-add-doctor" class="sa-ops-pane">
+  <!-- TOP: ACTIVE CLINICIANS ROSTER TABLE (Up-and-Down Layout) -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <h3 style="margin:0;color:#134e4a;font-size:15px;"><i class="fa-solid fa-user-doctor"></i> Registered Clinicians Roster</h3>
+    <span id="sa-doc-count" style="background:#f8f7f3;border:1px solid #cbd5e1;color:#134e4a;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:700;">0 Doctors</span>
+  </div>
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:20px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Display Name</th><th style="padding:8px 10px;">Specialty</th><th style="padding:8px 10px;">Reg. / HPR ID</th><th style="padding:8px 10px;">Mobile &amp; Email</th><th style="padding:8px 10px;">Emergency</th><th style="padding:8px 10px;">Action</th>
+      </tr></thead>
+      <tbody id="sa-doc-tbody"><tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No clinicians registered yet. Add one below.</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM: 4-BLOCK ONBOARDING FORM (All Reference Fields, Zipcode Removed) -->
+  <form id="sa-doc-form" onsubmit="saveSaDoctor(event)" style="display:flex;flex-direction:column;gap:14px;">
+    <input type="hidden" id="sad-edit-idx" value="-1">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #134e4a;padding-bottom:6px;">
+      <strong id="sad-form-title" style="color:#134e4a;font-size:14.5px;">Onboard New Clinician</strong>
+      <button type="button" onclick="resetSaDocForm()" style="background:#f8f7f3;border:1px solid #cbd5e1;color:#134e4a;padding:4px 10px;border-radius:5px;font-size:11.5px;cursor:pointer;">Clear Form</button>
+    </div>
+
+    <!-- 1. Clinician Identity & Contact -->
+    <fieldset class="sa-box"><legend>1. Clinician Identity &amp; Clinic Location</legend>
+      <div class="sa-g3">
+        <label>First Name*<input id="sad-fname" required></label>
+        <label>Last Name<input id="sad-lname"></label>
+        <label>Display Name*<input id="sad-dname" placeholder="Dr. Full Name" required></label>
+        <label>Primary Mobile*<input id="sad-mobile" required></label>
+        <label>Alternate Contact<input id="sad-alt-phone"></label>
+        <label>Gender*<select id="sad-gender" required><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+        <label>Date of Birth*<input type="date" id="sad-dob" required></label>
+        <label>Languages Spoken<input id="sad-lang" placeholder="English, Hindi"></label>
+        <label>Street Address*<input id="sad-addr" required></label>
+        <label>Locality / Area*<input id="sad-locality" required></label>
+        <label>City*<input id="sad-city" required></label>
+        <label>State<select id="sad-state"><option value="">Select State</option><option>Uttar Pradesh</option><option>Delhi</option><option>Haryana</option><option>Maharashtra</option><option>Karnataka</option><option>Tamil Nadu</option><option>Other</option></select></label>
+      </div>
+    </fieldset>
+
+    <!-- 2. Clinical Practice & Registration -->
+    <fieldset class="sa-box"><legend>2. Clinical Practice &amp; Registration</legend>
+      <div class="sa-g3">
+        <label>Specialty*<select id="sad-spec" required><option value="">Select Specialty</option><option>General Medicine</option><option>Eye / Ophthalmology</option><option>Dental</option><option>Pediatrics</option><option>Orthopedics</option><option>Gynecology</option><option>Cardiology</option><option>Dermatology</option></select></label>
+        <label>Core Expertise<input id="sad-expertise" placeholder="e.g. Cataract, Root Canal"></label>
+        <label>Practice Role<select id="sad-ptype"><option>Doctor (Clinician)</option><option>Consultant</option><option>Surgeon</option><option>Visiting Specialist</option></select></label>
+        <label>Designation<input id="sad-desig" placeholder="Senior Consultant"></label>
+        <label>Experience (Years)*<input type="number" id="sad-exp" min="0" required></label>
+        <label>Medical Reg. No.<input id="sad-reg"></label>
+        <label>14-Digit HPR ID<input id="sad-hpr" maxlength="14" placeholder="ABDM HPR ID"></label>
+        <label>Search Tags*<input id="sad-keywords" placeholder="fever, diabetes, general" required></label>
+        <div><span style="font-size:11.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Emergency On-Call</span>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-weight:500;"><input type="radio" name="sad-emerg" value="Yes"> Yes</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500;"><input type="radio" name="sad-emerg" value="No" checked> No</label>
+        </div>
+        <label style="grid-column:span 2;">Clinical Bio / Statement<textarea id="sad-stmt" rows="2"></textarea></label>
+        <label>Internal Notes<textarea id="sad-notes" rows="2"></textarea></label>
+      </div>
+    </fieldset>
+
+    <!-- 3. Academic Qualifications -->
+    <fieldset class="sa-box"><legend>3. Academic Qualifications</legend>
+      <div class="sa-g3">
+        <label>UG Degree*<input id="sad-ug" placeholder="MBBS / BDS" required></label>
+        <label>UG Institute*<input id="sad-ug-inst" required></label>
+        <label>PG Degree<input id="sad-pg" placeholder="MD / MS / MDS"></label>
+        <label>PG Institute<input id="sad-pg-inst"></label>
+        <label style="grid-column:span 2;">Additional Qualification / Fellowship<input id="sad-other-edu"></label>
+      </div>
+    </fieldset>
+
+    <!-- 4. Portal Access Credentials -->
+    <fieldset class="sa-box"><legend>4. Portal Access Credentials</legend>
+      <div class="sa-g3">
+        <label>Login Email*<input type="email" id="sad-email" required></label>
+        <label>Password*<input type="password" id="sad-pass" required></label>
+        <label>Confirm Password*<input type="password" id="sad-cpass" required></label>
+      </div>
+    </fieldset>
+
+    <div style="text-align:right;">
+      <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:9px 22px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;"><i class="fa-solid fa-check"></i> Save Clinician</button>
+    </div>
+  </form>
+</div>
+<style>
+  .sa-box{border:1px solid #e2e0d8;background:#f8f7f3;border-radius:8px;padding:12px 14px;margin:0;}
+  .sa-box legend{font-weight:700;color:#134e4a;font-size:12.5px;padding:0 6px;}
+  .sa-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .sa-g3 label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:#334155;}
+  .sa-g3 input,.sa-g3 select,.sa-g3 textarea{padding:6px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12.5px;background:#fff;font-family:inherit;}
+</style>
         <div id="sa-ops-ward-bed" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-departments" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;"></div>
@@ -11560,6 +11652,84 @@
     if (pane) pane.style.display = 'block';
     if (btn) btn.classList.add('active');
   };
+  let saDoctors = JSON.parse(localStorage.getItem('arvion_doctors') || '[]');
+  const sadIds = ['fname','lname','dname','mobile','alt-phone','gender','dob','lang','addr','locality','city','state','spec','expertise','ptype','desig','exp','reg','hpr','keywords','stmt','notes','ug','ug-inst','pg','pg-inst','other-edu','email','pass','cpass'];
+
+  window.renderSaDoctors = function() {
+    const tb = document.getElementById('sa-doc-tbody');
+    document.getElementById('sa-doc-count').textContent = saDoctors.length + ' Doctor' + (saDoctors.length === 1 ? '' : 's');
+    if (!tb) return;
+    tb.innerHTML = saDoctors.length ? saDoctors.map((d, i) => `
+      <tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${d.dname}<div style="font-size:11px;color:#64748b;font-weight:400;">${d.ug}${d.pg ? ' • '+d.pg : ''} (${d.exp}y)</div></td>
+        <td style="padding:8px 10px;">${d.spec}<div style="font-size:11px;color:#64748b;">${d.desig || d.ptype}</div></td>
+        <td style="padding:8px 10px;">${d.reg || '-'}<div style="font-size:11px;color:#0f766e;">${d.hpr || ''}</div></td>
+        <td style="padding:8px 10px;">${d.mobile}<div style="font-size:11px;color:#64748b;">${d.email}</div></td>
+        <td style="padding:8px 10px;"><span style="background:${d.emerg==='Yes'?'#dcfce7':'#f1f5f9'};color:${d.emerg==='Yes'?'#166534':'#475569'};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">${d.emerg}</span></td>
+        <td style="padding:8px 10px;"><button type="button" onclick="editSaDoctor(${i})" style="background:#f8f7f3;border:1px solid #134e4a;color:#134e4a;padding:3px 9px;border-radius:5px;font-size:11.5px;cursor:pointer;"><i class="fa-solid fa-pen"></i> Edit</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No clinicians registered yet. Add one below.</td></tr>';
+  };
+
+  window.saveSaDoctor = function(e) {
+    e.preventDefault();
+    const pass = document.getElementById('sad-pass').value;
+    if (pass !== document.getElementById('sad-cpass').value) return showToast('Passwords do not match', true);
+    const obj = { emerg: document.querySelector('input[name="sad-emerg"]:checked')?.value || 'No' };
+    sadIds.forEach(k => obj[k] = document.getElementById('sad-' + k)?.value.trim() || '');
+    const idx = parseInt(document.getElementById('sad-edit-idx').value, 10);
+    if (idx >= 0) saDoctors[idx] = obj; else saDoctors.push(obj);
+    localStorage.setItem('arvion_doctors', JSON.stringify(saDoctors));
+    resetSaDocForm();
+    renderSaDoctors();
+    if (typeof showToast === 'function') showToast('Clinician saved & synced to OPD');
+  };
+
+  window.editSaDoctor = function(i) {
+    const d = saDoctors[i];
+    if (!d) return;
+    document.getElementById('sad-edit-idx').value = i;
+    document.getElementById('sad-form-title').textContent = 'Edit Clinician: ' + d.dname;
+    sadIds.forEach(k => { const el = document.getElementById('sad-' + k); if (el) el.value = d[k] || ''; });
+    document.querySelectorAll('input[name="sad-emerg"]').forEach(r => r.checked = (r.value === d.emerg));
+    document.getElementById('sa-doc-form').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.resetSaDocForm = function() {
+    document.getElementById('sa-doc-form').reset();
+    document.getElementById('sad-edit-idx').value = '-1';
+    document.getElementById('sad-form-title').textContent = 'Onboard New Clinician';
+  };
+
+  renderSaDoctors();
+  // Auto-populate Full Specialty List, Practice Types & All Indian States/UTs
+  (function initSaDocSelects() {
+    const fill = (id, ph, arr) => { const el = document.getElementById(id); if (el) el.innerHTML = `<option value="">${ph}</option>` + arr.map(v => `<option>${v}</option>`).join(''); };
+    fill('sad-spec', 'Select Specialty', [
+      'Addiction psychiatrist','Adolescent medicine specialist','Allergist (immunologist)','Anesthesiologist','Ayurveda',
+      'Cardiac electrophysiologist','Cardiologist','Cardiovascular surgeon','Clinical Psychologist','Colon and rectal surgeon',
+      'Critical care medicine specialist','Dentist (Dental Surgeon)','Dermatologist','Developmental pediatrician','Dietitian',
+      'Emergency medicine specialist','Endocrinologist','Family medicine physician','Forensic pathologist','Gastroenterologist',
+      'Geriatric medicine specialist','Gynecologic oncologist','Gynecologist','Hand surgeon','Hematologist','Hepatologist',
+      'Homeopath','Hospice and palliative medicine specialist','Hospitalist','Hyperbaric physician','Infectious disease specialist',
+      'Internist','Interventional cardiologist','Medical examiner','Medical geneticist','Medicine','Naturopathy','Neonatologist',
+      'Nephrologist','Neurological surgeon','Neurologist','Neurotherapy','Nuclear medicine specialist','Obstetrician',
+      'Occupational medicine specialist','Oncologist','Ophthalmologist','Oral surgeon (maxillofacial surgeon)','Orthopedic',
+      'Orthopedic surgeon','Otolaryngologist (ear, nose, and throat specialist)','Otolaryngologist (ENT specialist)',
+      'Pain management specialist','Pathologist','Pediatrician','Perinatologist','Physiatrist','Plastic surgeon','Psychiatrist',
+      'Psycho-Acupuncture','Pulmonologist','Radiation oncologist','Radiologist','Reproductive endocrinologist','Rheumatologist',
+      'Sleep disorders specialist','Spinal cord injury specialist','Sports medicine specialist','Surgeon','Thoracic surgeon',
+      'Urologist','Vascular surgeon'
+    ]);
+    const pt = document.getElementById('sad-ptype');
+    if (pt) pt.innerHTML = ['Doctor (Clinician)','Medical Student','Doctor (Non Clinician)'].map(v => `<option>${v}</option>`).join('');
+    fill('sad-state', 'Select State', [
+      'Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh',
+      'Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir',
+      'Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram',
+      'Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh',
+      'Uttarakhand','West Bengal'
+    ]);
+  })();
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
