@@ -11694,7 +11694,45 @@
   .wb-pill{background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;}
   .wb-pill.active{background:#134e4a;color:#fff;border-color:#134e4a;}
 </style>
-        <div id="sa-ops-departments" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-departments" class="sa-ops-pane" style="display:none;">
+  <!-- TOP BAR: Branch Filter & Search -->
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <strong style="color:#134e4a;font-size:14px;"><i class="fa-solid fa-sitemap"></i> Clinical Departments</strong>
+      <select id="sadp-branch-filter" onchange="renderSaDepts()" style="padding:5px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#f8f7f3;color:#134e4a;font-weight:600;">
+        <option value="">All Branches</option>
+      </select>
+    </div>
+    <input id="sadp-search" oninput="renderSaDepts()" placeholder="Search department, head, mobile..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:220px;">
+  </div>
+
+  <!-- TOP TABLE: Active Departments -->
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:16px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Department</th><th style="padding:8px 10px;">Branch</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Department Head</th><th style="padding:8px 10px;">Mobile</th><th style="padding:8px 10px;">Doctors</th><th style="padding:8px 10px;">Status</th><th style="padding:8px 10px;">Action</th>
+      </tr></thead>
+      <tbody id="sadp-tbody"><tr><td colspan="8" style="padding:14px;text-align:center;color:#64748b;">No clinical departments added yet. Add one below.</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM FORM: Add / Edit Clinical Department -->
+  <form id="sadp-form" onsubmit="saveSaDept(event)" class="sa-box">
+    <legend id="sadp-form-title">Add / Edit Clinical Department</legend>
+    <input type="hidden" id="sadp-idx" value="-1">
+    <div class="sa-g3">
+      <label>Branch<select id="sadp-branch"><option value="">Main / All Branches</option></select></label>
+      <label>Department Name*<input id="sadp-name" placeholder="e.g. General Medicine, Eye, Dental" required></label>
+      <label>Department Head<input id="sadp-hod" list="sadp-doc-list" placeholder="Select or type doctor name"><datalist id="sadp-doc-list"></datalist></label>
+      <label>Contact Mobile*<input id="sadp-mobile" placeholder="10-digit mobile" required></label>
+      <label style="grid-column:span 2;">Clinical Scope / Description<input id="sadp-desc" placeholder="Services & procedures covered"></label>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" onclick="resetSaDept()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+      <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Department</button>
+    </div>
+  </form>
+</div>
         <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-all-branches" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-charges" class="sa-ops-pane" style="display:none;"></div>
@@ -11923,6 +11961,79 @@
   window.importWbBeds = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { r.result.split(/\r?\n/).slice(1).forEach(l => { const [name, type, group] = l.split(',').map(s => s?.trim()); if (name) wbBeds.push({ name, type: type || 'General', group: group || 'General', floor: (wbGroups.find(g => g.name === group) || {}).floor || '', status: 'Available' }); }); renderWbAll(); }; r.readAsText(f); };
 
   renderWbAll();
+  let saDepts = JSON.parse(localStorage.getItem('arvion_departments') || '[]');
+
+  window.renderSaDepts = function() {
+    localStorage.setItem('arvion_departments', JSON.stringify(saDepts));
+    const branches = JSON.parse(localStorage.getItem('arvion_branches') || '[]');
+    const docs = JSON.parse(localStorage.getItem('arvion_doctors') || '[]');
+
+    const bFilter = document.getElementById('sadp-branch-filter');
+    const bForm = document.getElementById('sadp-branch');
+    const curFilter = bFilter ? bFilter.value : '';
+    const bOpts = branches.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+    if (bFilter) { bFilter.innerHTML = '<option value="">All Branches</option>' + bOpts; bFilter.value = curFilter; }
+    if (bForm) { const curVal = bForm.value; bForm.innerHTML = '<option value="">Main / All Branches</option>' + bOpts; bForm.value = curVal; }
+
+    const dl = document.getElementById('sadp-doc-list');
+    if (dl) dl.innerHTML = docs.map(d => `<option value="${d.dname}">`).join('');
+
+    const q = (document.getElementById('sadp-search')?.value || '').toLowerCase();
+    const list = saDepts.filter(d => (!curFilter || d.branch === curFilter) && [d.name, d.branch, d.desc, d.hod, d.mobile].join(' ').toLowerCase().includes(q));
+    const tb = document.getElementById('sadp-tbody');
+    if (!tb) return;
+
+    tb.innerHTML = list.length ? list.map(d => {
+      const i = saDepts.indexOf(d);
+      const docCount = docs.filter(doc => [doc.spec, doc.expertise, doc.keywords].join(' ').toLowerCase().includes(d.name.toLowerCase())).length;
+      return `<tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${d.name}</td>
+        <td style="padding:8px 10px;">${d.branch || 'Main / All'}</td>
+        <td style="padding:8px 10px;">${d.desc || '-'}</td>
+        <td style="padding:8px 10px;">${d.hod || '-'}</td>
+        <td style="padding:8px 10px;">${d.mobile}</td>
+        <td style="padding:8px 10px;"><span style="background:#134e4a;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">${docCount}</span></td>
+        <td style="padding:8px 10px;"><button type="button" onclick="toggleSaDeptStatus(${i})" style="background:${d.active?'#166534':'#94a3b8'};color:#fff;border:none;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;">${d.active?'Active':'Inactive'}</button></td>
+        <td style="padding:8px 10px;">
+          <button type="button" onclick="editSaDept(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button>
+          <button type="button" onclick="delSaDept(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="8" style="padding:14px;text-align:center;color:#64748b;">No clinical departments added yet. Add one below.</td></tr>';
+  };
+
+  window.saveSaDept = function(e) {
+    e.preventDefault();
+    const i = +document.getElementById('sadp-idx').value;
+    const obj = {
+      branch: document.getElementById('sadp-branch').value,
+      name: document.getElementById('sadp-name').value.trim(),
+      hod: document.getElementById('sadp-hod').value.trim(),
+      mobile: document.getElementById('sadp-mobile').value.trim(),
+      desc: document.getElementById('sadp-desc').value.trim(),
+      active: i >= 0 ? saDepts[i].active : true
+    };
+    i >= 0 ? saDepts[i] = obj : saDepts.push(obj);
+    resetSaDept();
+    renderSaDepts();
+  };
+
+  window.editSaDept = function(i) {
+    const d = saDepts[i]; if (!d) return;
+    document.getElementById('sadp-idx').value = i;
+    document.getElementById('sadp-form-title').textContent = 'Edit Department: ' + d.name;
+    document.getElementById('sadp-branch').value = d.branch || '';
+    document.getElementById('sadp-name').value = d.name;
+    document.getElementById('sadp-hod').value = d.hod || '';
+    document.getElementById('sadp-mobile').value = d.mobile;
+    document.getElementById('sadp-desc').value = d.desc || '';
+  };
+
+  window.delSaDept = i => { saDepts.splice(i, 1); renderSaDepts(); };
+  window.toggleSaDeptStatus = i => { saDepts[i].active = !saDepts[i].active; renderSaDepts(); };
+  window.resetSaDept = () => { document.getElementById('sadp-form').reset(); document.getElementById('sadp-idx').value = -1; document.getElementById('sadp-form-title').textContent = 'Add / Edit Clinical Department'; };
+
+  renderSaDepts();
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
