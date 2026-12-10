@@ -11733,11 +11733,280 @@
     </div>
   </form>
 </div>
-        <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;"></div>
-        <div id="sa-ops-all-branches" class="sa-ops-pane" style="display:none;"></div>
-        <div id="sa-ops-charges" class="sa-ops-pane" style="display:none;"></div>
-        <div id="sa-ops-income-heads" class="sa-ops-pane" style="display:none;"></div>
-        <div id="sa-ops-expense-heads" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;">
+  <!-- TOP: REGISTERED BRANCHES TABLE (Up-and-Down Layout) -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong style="color:#134e4a;font-size:14.5px;"><i class="fa-solid fa-hospital"></i> Registered Hospital Branches</strong>
+    <span id="sab-count" style="background:#f8f7f3;border:1px solid #cbd5e1;color:#134e4a;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:700;">0 Branches</span>
+  </div>
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:18px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Branch Name</th><th style="padding:8px 10px;">City &amp; State</th><th style="padding:8px 10px;">Contact Person &amp; Mobile</th><th style="padding:8px 10px;">GST / CIN</th><th style="padding:8px 10px;">Timings</th><th style="padding:8px 10px;">Action</th>
+      </tr></thead>
+      <tbody id="sab-tbody"><tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No branches registered yet. Add one below.</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM: 4-CARD BRANCH CONFIGURATION FORM -->
+  <form id="sab-form" onsubmit="saveSaBranch(event)" style="display:flex;flex-direction:column;gap:12px;">
+    <input type="hidden" id="sab-idx" value="-1">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #134e4a;padding-bottom:6px;">
+      <strong id="sab-form-title" style="color:#134e4a;font-size:14px;">Register / Edit Hospital Branch</strong>
+      <button type="button" onclick="resetSaBranch()" style="background:#f8f7f3;border:1px solid #cbd5e1;color:#134e4a;padding:4px 10px;border-radius:5px;font-size:11.5px;cursor:pointer;">Clear Form</button>
+    </div>
+
+    <!-- 1. Branch Identity, Address & Compliance -->
+    <fieldset class="sa-box"><legend>1. Branch Identity, Location &amp; Tax Registration</legend>
+      <div class="sa-g3">
+        <label>Branch / Hospital Name*<input id="sab-name" required></label>
+        <label>Contact Person*<input id="sab-cperson" required></label>
+        <label>Official Email*<input type="email" id="sab-email" required></label>
+        <label>Mobile Number*<input id="sab-mobile" required></label>
+        <label>Landline Phone<input id="sab-phone"></label>
+        <label>Street Address*<input id="sab-addr" required></label>
+        <label>Locality*<input id="sab-locality" required></label>
+        <label>City*<input id="sab-city" required></label>
+        <label>State*<select id="sab-state" required></select></label>
+        <label>Pin / Zip Code*<input id="sab-zip" required></label>
+        <label>GSTIN<input id="sab-gst" placeholder="15-digit GST No."></label>
+        <label>CIN No.<input id="sab-cin" placeholder="Corporate ID"></label>
+        <label style="grid-column:span 2;">Services Offered<input id="sab-services" placeholder="OPD, IPD, Eye, Dental, Lab, Pharmacy"></label>
+        <label>Notes<input id="sab-notes"></label>
+      </div>
+    </fieldset>
+
+    <!-- 2. Operating Hours & Print Preferences -->
+    <fieldset class="sa-box"><legend>2. Operating Timings &amp; Print Settings</legend>
+      <div class="sa-g3">
+        <label>Open Time*<input type="time" id="sab-open" value="06:00" required></label>
+        <label>Close Time*<input type="time" id="sab-close" value="23:00" required></label>
+        <label>Paper Size<select id="sab-paper"><option>A4</option><option>A5</option><option>Letter</option></select></label>
+        <label>Page Orientation<select id="sab-orient"><option>Portrait</option><option>Landscape</option></select></label>
+        <label>Default Copies<select id="sab-copies"><option>1</option><option>2</option><option>3</option></select></label>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:12px;font-weight:600;color:#134e4a;">
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="sab-show-gst"> Show GST on Invoice</label>
+          <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" id="sab-show-ref"> Show Refunded Amount (OPD/IPD)</label>
+        </div>
+        <div style="grid-column:span 3;font-size:11.5px;font-weight:600;color:#334155;">Weekly Off Days:
+          <span id="sab-weekoff-box" style="display:inline-flex;flex-wrap:wrap;gap:10px;margin-left:8px;font-weight:500;"></span>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- 3. OPD & IPD Invoice Section Print Order -->
+    <fieldset class="sa-box"><legend>3. Invoice Print Sequence (OPD &amp; IPD Order Numbers)</legend>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div><strong style="font-size:12px;color:#134e4a;display:block;margin-bottom:6px;">OPD Invoice Print Order</strong>
+          <div class="sa-g3" style="grid-template-columns:repeat(3,1fr);">
+            <label>Test<input type="number" id="sab-opd-test" min="1"></label>
+            <label>Procedure<input type="number" id="sab-opd-proc" min="1"></label>
+            <label>Consultation<input type="number" id="sab-opd-cons" min="1"></label>
+            <label>Medicine<input type="number" id="sab-opd-med" min="1"></label>
+            <label>Others<input type="number" id="sab-opd-oth" min="1"></label>
+          </div>
+        </div>
+        <div><strong style="font-size:12px;color:#134e4a;display:block;margin-bottom:6px;">IPD Invoice Print Order</strong>
+          <div class="sa-g3" style="grid-template-columns:repeat(3,1fr);">
+            <label>Procedures<input type="number" id="sab-ipd-proc" min="1"></label>
+            <label>Investigations<input type="number" id="sab-ipd-inv" min="1"></label>
+            <label>Supplier<input type="number" id="sab-ipd-sup" min="1"></label>
+            <label>Operation Theatre<input type="number" id="sab-ipd-ot" min="1"></label>
+            <label>Medicine<input type="number" id="sab-ipd-med" min="1"></label>
+            <label>Pathlab<input type="number" id="sab-ipd-lab" min="1"></label>
+            <label>Bed<input type="number" id="sab-ipd-bed" min="1"></label>
+            <label>Consultation/Visit<input type="number" id="sab-ipd-vis" min="1"></label>
+            <label>Others<input type="number" id="sab-ipd-oth" min="1"></label>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- 4. Prescription Branding & Facility Images -->
+    <fieldset class="sa-box"><legend>4. Prescription Branding &amp; Facility Gallery</legend>
+      <div class="sa-g3">
+        <label>Prescription Logo<input type="file" accept="image/*" onchange="readSabImg(event,'sab-logo-data')"><input type="hidden" id="sab-logo-data"></label>
+        <label>Prescription Background<input type="file" accept="image/*" onchange="readSabImg(event,'sab-bg-data')"><input type="hidden" id="sab-bg-data"></label>
+        <div><span style="font-size:11.5px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Print Logo on Prescription</span>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;font-weight:500;"><input type="radio" name="sab-rxmode" value="None" checked> None</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;margin-right:8px;font-weight:500;"><input type="radio" name="sab-rxmode" value="Full Header"> Full Header</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500;"><input type="radio" name="sab-rxmode" value="Full Background"> Full Background</label>
+        </div>
+        <label>Hospital Gallery Image<input type="file" accept="image/*" onchange="readSabImg(event,'sab-img-data')"><input type="hidden" id="sab-img-data"></label>
+        <label>Thumbnail Image<input type="file" accept="image/*" onchange="readSabImg(event,'sab-thumb-data')"><input type="hidden" id="sab-thumb-data"></label>
+      </div>
+    </fieldset>
+
+    <div style="text-align:right;">
+      <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:9px 22px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;"><i class="fa-solid fa-check"></i> Save Branch</button>
+    </div>
+  </form>
+</div>
+        <div id="sa-ops-all-branches" class="sa-ops-pane" style="display:none;">
+  <!-- TOP BAR: Search, City Filter & Quick Add Jump -->
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <strong style="color:#134e4a;font-size:14.5px;"><i class="fa-solid fa-building-shield"></i> All Hospital Branches</strong>
+      <select id="ab-city-filter" onchange="renderAllBranches()" style="padding:5px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#f8f7f3;color:#134e4a;font-weight:600;"><option value="">All Cities</option></select>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="ab-search" oninput="renderAllBranches()" placeholder="Search branch, contact, email, locality..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:230px;">
+      <button type="button" onclick="openSaOpsTab('add-branch',document.querySelectorAll('.sa-ops-tab')[3]);resetSaBranch();" style="background:#134e4a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">+ New Branch</button>
+    </div>
+  </div>
+
+  <!-- TOP TABLE: Complete Branch Directory (All Reference Columns + Actions) -->
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Branch Name</th><th style="padding:8px 10px;">Contact Person</th><th style="padding:8px 10px;">Email</th><th style="padding:8px 10px;">Address &amp; Locality</th><th style="padding:8px 10px;">City</th><th style="padding:8px 10px;">Timings</th><th style="padding:8px 10px;">Weekly Off</th><th style="padding:8px 10px;">Actions</th>
+      </tr></thead>
+      <tbody id="ab-tbody"><tr><td colspan="8" style="padding:14px;text-align:center;color:#64748b;">No branches registered yet. Click "+ New Branch" to add one.</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM PANEL: Branch Quick Inspector & Staff Access Assignment -->
+  <div id="ab-drawer" style="display:none;background:#f8f7f3;border:1px solid #cbd5e1;border-left:4px solid #134e4a;border-radius:8px;padding:12px 14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong id="ab-drawer-title" style="color:#134e4a;font-size:13.5px;">Branch Details &amp; Access</strong>
+      <button type="button" onclick="document.getElementById('ab-drawer').style.display='none'" style="background:#fff;border:1px solid #cbd5e1;padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;">Close</button>
+    </div>
+    <div id="ab-drawer-body" style="font-size:12.5px;color:#334155;"></div>
+  </div>
+</div>
+        <div id="sa-ops-charges" class="sa-ops-pane" style="display:none;">
+  <!-- Top Sub-Pills & Search -->
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e2e0d8;">
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="chg-pill active" onclick="openChgView('rates',this)">Service &amp; Tariff Rates</button>
+      <button type="button" class="chg-pill" onclick="openChgView('cats',this)">Billing Categories</button>
+    </div>
+    <input id="chg-search" oninput="renderChgAll()" placeholder="Search service, code, category..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:220px;">
+  </div>
+
+  <!-- VIEW 1: SERVICE & TARIFF RATES (Table Top + Add/Edit & CSV Import Bottom) -->
+  <div id="chg-view-rates" class="chg-view">
+    <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+          <th style="padding:8px 10px;">Charge Type</th><th style="padding:8px 10px;">Category</th><th style="padding:8px 10px;">Service / Item Name</th><th style="padding:8px 10px;">Code</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Standard Rate (₹)</th><th style="padding:8px 10px;">Action</th>
+        </tr></thead>
+        <tbody id="chg-rates-tbody"></tbody>
+      </table>
+    </div>
+    <form onsubmit="saveChgRate(event)" class="sa-box">
+      <legend id="chg-rate-title">Add / Edit Hospital Charge</legend>
+      <input type="hidden" id="chgr-idx" value="-1">
+      <div class="sa-g3">
+        <label>Charge Type*<select id="chgr-type" onchange="syncChgCatOpts()" required></select></label>
+        <label>Category*<select id="chgr-cat" required></select></label>
+        <label>Service / Charge Name*<input id="chgr-name" placeholder="e.g. CBC, Admission Fee" required></label>
+        <label>Billing Code*<input id="chgr-code" placeholder="e.g. 007 / LAB-01" required></label>
+        <label>Standard Charge (₹)*<input type="number" id="chgr-amt" min="0" step="0.01" required></label>
+        <label>Description<input id="chgr-desc" placeholder="Optional clinical/billing note"></label>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <label style="font-size:11.5px;color:#134e4a;font-weight:600;cursor:pointer;"><i class="fa-solid fa-file-import"></i> Import CSV (Type,Category,Name,Code,Rate,Desc): <input type="file" accept=".csv" onchange="importChgRates(event)" style="font-size:11px;"></label>
+        <div>
+          <button type="button" onclick="resetChgRate()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+          <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Charge</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- VIEW 2: BILLING CATEGORIES (Table Top + Add/Edit & CSV Import Bottom) -->
+  <div id="chg-view-cats" class="chg-view" style="display:none;">
+    <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+          <th style="padding:8px 10px;">Category Name</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Charge Type</th><th style="padding:8px 10px;">Status</th><th style="padding:8px 10px;">Action</th>
+        </tr></thead>
+        <tbody id="chg-cats-tbody"></tbody>
+      </table>
+    </div>
+    <form onsubmit="saveChgCat(event)" class="sa-box">
+      <legend id="chg-cat-title">Add / Edit Billing Category</legend>
+      <input type="hidden" id="chgc-idx" value="-1">
+      <div class="sa-g3">
+        <label>Category Name*<input id="chgc-name" placeholder="e.g. Ultrasound, Admission Charges" required></label>
+        <label>Charge Type*<select id="chgc-type" required></select></label>
+        <label>Description<input id="chgc-desc" placeholder="Category notes"></label>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <label style="font-size:11.5px;color:#134e4a;font-weight:600;cursor:pointer;"><i class="fa-solid fa-file-import"></i> Import CSV (Name,Description,Type): <input type="file" accept=".csv" onchange="importChgCats(event)" style="font-size:11px;"></label>
+        <div>
+          <button type="button" onclick="resetChgCat()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+          <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Category</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<style>
+  .chg-pill{background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;}
+  .chg-pill.active{background:#134e4a;color:#fff;border-color:#134e4a;}
+</style>
+        <div id="sa-ops-income-heads" class="sa-ops-pane" style="display:none;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+    <strong style="color:#134e4a;font-size:14.5px;"><i class="fa-solid fa-sack-dollar"></i> Income Heads</strong>
+    <input id="inc-search" oninput="renderIncHeads()" placeholder="Search income head or description..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:230px;">
+  </div>
+
+  <!-- TOP TABLE: Income Heads -->
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Income Head Name</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Status</th><th style="padding:8px 10px;">Action</th>
+      </tr></thead>
+      <tbody id="inc-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM FORM: Add / Edit Income Head -->
+  <form id="inc-form" onsubmit="saveIncHead(event)" class="sa-box">
+    <legend id="inc-form-title">Add / Edit Income Head</legend>
+    <input type="hidden" id="inc-idx" value="-1">
+    <div class="sa-g3" style="grid-template-columns:1fr 2fr;">
+      <label>Income Head Name*<input id="inc-name" placeholder="e.g. OPD Consultation, Lab Income" required></label>
+      <label>Description<input id="inc-desc" placeholder="Notes on this revenue stream"></label>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" onclick="resetIncHead()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+      <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Income Head</button>
+    </div>
+  </form>
+</div>
+        <div id="sa-ops-expense-heads" class="sa-ops-pane" style="display:none;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+    <strong style="color:#134e4a;font-size:14.5px;"><i class="fa-solid fa-file-invoice-dollar"></i> Expense Heads</strong>
+    <input id="exp-search" oninput="renderExpHeads()" placeholder="Search expense head or description..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:230px;">
+  </div>
+
+  <!-- TOP TABLE: Expense Heads -->
+  <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+        <th style="padding:8px 10px;">Expense Head Name</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Status</th><th style="padding:8px 10px;">Action</th>
+      </tr></thead>
+      <tbody id="exp-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- BOTTOM FORM: Add / Edit Expense Head -->
+  <form id="exp-form" onsubmit="saveExpHead(event)" class="sa-box">
+    <legend id="exp-form-title">Add / Edit Expense Head</legend>
+    <input type="hidden" id="exp-idx" value="-1">
+    <div class="sa-g3" style="grid-template-columns:1fr 2fr;">
+      <label>Expense Head Name*<input id="exp-name" placeholder="e.g. Maintenance, Rent, Utilities" required></label>
+      <label>Description<input id="exp-desc" placeholder="Notes on this expense head"></label>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" onclick="resetExpHead()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+      <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Expense Head</button>
+    </div>
+  </form>
+</div>
       </section>
       <style>
         .sa-ops-tab{background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:7px 13px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;}
@@ -12034,6 +12303,256 @@
   window.resetSaDept = () => { document.getElementById('sadp-form').reset(); document.getElementById('sadp-idx').value = -1; document.getElementById('sadp-form-title').textContent = 'Add / Edit Clinical Department'; };
 
   renderSaDepts();
+  let saBranches = JSON.parse(localStorage.getItem('arvion_branches') || '[]');
+  const sabIds = ['name','cperson','email','mobile','phone','addr','locality','city','state','zip','gst','cin','services','notes','open','close','paper','orient','copies','opd-test','opd-proc','opd-cons','opd-med','opd-oth','ipd-proc','ipd-inv','ipd-sup','ipd-ot','ipd-med','ipd-lab','ipd-bed','ipd-vis','ipd-oth','logo-data','bg-data','img-data','thumb-data'];
+
+  (function initSaBranchOpts() {
+    const st = document.getElementById('sab-state'), src = document.getElementById('sad-state');
+    if (st && src) st.innerHTML = src.innerHTML;
+    const wb = document.getElementById('sab-weekoff-box');
+    if (wb) wb.innerHTML = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(d => `<label style="flex-direction:row;align-items:center;gap:4px;"><input type="checkbox" name="sab-off" value="${d}"> ${d}</label>`).join('');
+  })();
+
+  window.readSabImg = (e, targetId) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => document.getElementById(targetId).value = r.result; r.readAsDataURL(f); };
+
+  window.renderSaBranches = function() {
+    localStorage.setItem('arvion_branches', JSON.stringify(saBranches));
+    document.getElementById('sab-count').textContent = saBranches.length + ' Branch' + (saBranches.length === 1 ? '' : 'es');
+    const tb = document.getElementById('sab-tbody');
+    if (tb) tb.innerHTML = saBranches.length ? saBranches.map((b, i) => `
+      <tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${b.name}<div style="font-size:11px;color:#64748b;font-weight:400;">${b.email}</div></td>
+        <td style="padding:8px 10px;">${b.city}, ${b.state} - ${b.zip}</td>
+        <td style="padding:8px 10px;">${b.cperson}<div style="font-size:11px;color:#64748b;">${b.mobile}</div></td>
+        <td style="padding:8px 10px;">${b.gst || '-'}<div style="font-size:11px;color:#64748b;">${b.cin || ''}</div></td>
+        <td style="padding:8px 10px;">${b.open} – ${b.close}<div style="font-size:11px;color:#b91c1c;">${(b.weekOff||[]).join(', ')||'Open All Days'}</div></td>
+        <td style="padding:8px 10px;">
+          <button type="button" onclick="editSaBranch(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:3px 8px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button>
+          <button type="button" onclick="delSaBranch(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:3px 8px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">No branches registered yet. Add one below.</td></tr>';
+    if (typeof renderSaDepts === 'function') renderSaDepts();
+    if (typeof renderAllBranches === 'function') renderAllBranches();
+  };
+
+  window.saveSaBranch = function(e) {
+    e.preventDefault();
+    const obj = {
+      showGst: document.getElementById('sab-show-gst').checked,
+      showRef: document.getElementById('sab-show-ref').checked,
+      weekOff: [...document.querySelectorAll('input[name="sab-off"]:checked')].map(c => c.value),
+      rxMode: document.querySelector('input[name="sab-rxmode"]:checked')?.value || 'None'
+    };
+    sabIds.forEach(k => obj[k] = document.getElementById('sab-' + k)?.value.trim() || '');
+    const i = +document.getElementById('sab-idx').value;
+    i >= 0 ? saBranches[i] = obj : saBranches.push(obj);
+    resetSaBranch();
+    renderSaBranches();
+    if (typeof showToast === 'function') showToast('Branch saved & synced');
+  };
+
+  window.editSaBranch = function(i) {
+    const b = saBranches[i]; if (!b) return;
+    document.getElementById('sab-idx').value = i;
+    document.getElementById('sab-form-title').textContent = 'Edit Branch: ' + b.name;
+    sabIds.forEach(k => { const el = document.getElementById('sab-' + k); if (el) el.value = b[k] || ''; });
+    document.getElementById('sab-show-gst').checked = !!b.showGst;
+    document.getElementById('sab-show-ref').checked = !!b.showRef;
+    document.querySelectorAll('input[name="sab-off"]').forEach(c => c.checked = (b.weekOff || []).includes(c.value));
+    document.querySelectorAll('input[name="sab-rxmode"]').forEach(r => r.checked = (r.value === b.rxMode));
+    document.getElementById('sab-form').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.delSaBranch = i => { saBranches.splice(i, 1); renderSaBranches(); };
+  window.resetSaBranch = () => { document.getElementById('sab-form').reset(); document.getElementById('sab-idx').value = -1; document.getElementById('sab-form-title').textContent = 'Register / Edit Hospital Branch'; };
+
+  renderSaBranches();
+  window.renderAllBranches = function() {
+    const list = JSON.parse(localStorage.getItem('arvion_branches') || '[]');
+    const cSel = document.getElementById('ab-city-filter');
+    const curCity = cSel ? cSel.value : '';
+    if (cSel) {
+      const cities = [...new Set(list.map(b => b.city).filter(Boolean))];
+      cSel.innerHTML = '<option value="">All Cities</option>' + cities.map(c => `<option>${c}</option>`).join('');
+      cSel.value = curCity;
+    }
+    const q = (document.getElementById('ab-search')?.value || '').toLowerCase();
+    const filt = list.filter(b => (!curCity || b.city === curCity) && [b.name, b.cperson, b.email, b.addr, b.locality, b.city].join(' ').toLowerCase().includes(q));
+    const tb = document.getElementById('ab-tbody');
+    if (!tb) return;
+
+    const btn = (lbl, title, fn) => `<button type="button" title="${title}" onclick="${fn}" style="border:1px solid #cbd5e1;background:#f8f7f3;color:#134e4a;padding:2px 6px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:3px;">${lbl}</button>`;
+
+    tb.innerHTML = filt.length ? filt.map(b => {
+      const i = list.indexOf(b);
+      return `<tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${b.name}</td>
+        <td style="padding:8px 10px;">${b.cperson}<div style="font-size:11px;color:#64748b;">${b.mobile}</div></td>
+        <td style="padding:8px 10px;">${b.email}</td>
+        <td style="padding:8px 10px;">${b.addr}<div style="font-size:11px;color:#64748b;">${b.locality}, ${b.state}</div></td>
+        <td style="padding:8px 10px;">${b.city}</td>
+        <td style="padding:8px 10px;">${b.open} – ${b.close}</td>
+        <td style="padding:8px 10px;">${(b.weekOff && b.weekOff.length) ? b.weekOff.join(', ') : 'No weekly off'}</td>
+        <td style="padding:8px 10px;white-space:nowrap;">
+          ${btn('<i class="fa-solid fa-pen"></i>', 'Edit Branch', `openSaOpsTab('add-branch',document.querySelectorAll('.sa-ops-tab')[3]);editSaBranch(${i});`)}
+          ${btn('<i class="fa-solid fa-user-plus"></i>', 'Assign Staff / Access', `openAbDrawer(${i},'staff')`)}
+          ${btn('<i class="fa-solid fa-indian-rupee-sign"></i>', 'Branch Charges', `openSaOpsTab('charges',document.querySelectorAll('.sa-ops-tab')[5])`)}
+          ${btn('<i class="fa-solid fa-eye"></i>', 'View Details', `openAbDrawer(${i},'view')`)}
+          ${btn('<i class="fa-solid fa-users"></i>', 'Branch Team', `openAbDrawer(${i},'team')`)}
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="8" style="padding:14px;text-align:center;color:#64748b;">No matching hospital branches found.</td></tr>';
+  };
+
+  window.openAbDrawer = function(i, mode) {
+    const b = saBranches[i]; if (!b) return;
+    const dr = document.getElementById('ab-drawer'), title = document.getElementById('ab-drawer-title'), body = document.getElementById('ab-drawer-body');
+    dr.style.display = 'block';
+    b.staff = b.staff || [];
+    if (mode === 'view') {
+      title.textContent = 'Branch Overview: ' + b.name;
+      body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <div><b>GSTIN:</b> ${b.gst||'-'} | <b>CIN:</b> ${b.cin||'-'}</div>
+        <div><b>Services:</b> ${b.services||'-'}</div>
+        <div><b>Print Setup:</b> ${b.paper} (${b.orient}, ${b.copies} copy) | Rx: ${b.rxMode}</div>
+      </div>`;
+    } else if (mode === 'staff' || mode === 'team') {
+      title.textContent = 'Branch Staff & Access Control: ' + b.name;
+      body.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:8px;">
+        <input id="ab-st-name" placeholder="Staff / Admin Name" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">
+        <input id="ab-st-email" placeholder="Login Email" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;">
+        <select id="ab-st-role" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;"><option>Branch Admin</option><option>Reception</option><option>Lab</option><option>Pharmacy</option></select>
+        <button type="button" onclick="addAbStaff(${i})" style="background:#134e4a;color:#fff;border:none;padding:5px 12px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;">+ Grant Access</button>
+      </div>
+      <div>${b.staff.length ? b.staff.map((s, si) => `<span style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #cbd5e1;padding:3px 9px;border-radius:12px;margin:2px;font-size:11.5px;"><b>${s.name}</b> (${s.role} • ${s.email}) <a href="#" onclick="remAbStaff(${i},${si});return false;" style="color:#b91c1c;text-decoration:none;font-weight:700;">×</a></span>`).join('') : '<span style="color:#64748b;">No staff assigned to this branch yet.</span>'}</div>`;
+    }
+  };
+
+  window.addAbStaff = i => {
+    const name = document.getElementById('ab-st-name').value.trim(), email = document.getElementById('ab-st-email').value.trim(), role = document.getElementById('ab-st-role').value;
+    if (!name || !email) return;
+    saBranches[i].staff = saBranches[i].staff || [];
+    saBranches[i].staff.push({ name, email, role });
+    renderSaBranches(); openAbDrawer(i, 'staff');
+  };
+  window.remAbStaff = (i, si) => { saBranches[i].staff.splice(si, 1); renderSaBranches(); openAbDrawer(i, 'staff'); };
+
+  renderAllBranches();
+  const chgTypes = ['Investigations','Procedures','Pathlab','Medicine','Consultation','Bed','Operation Theatre','Supplier','Others'];
+  let saChargeCats = JSON.parse(localStorage.getItem('arvion_charge_cats') || '[]');
+  let saCharges = JSON.parse(localStorage.getItem('arvion_charges') || '[]');
+
+  ['chgr-type','chgc-type'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<option value="">Select Charge Type</option>' + chgTypes.map(t => `<option>${t}</option>`).join(''); });
+
+  window.openChgView = function(v, btn) {
+    document.querySelectorAll('.chg-view').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.chg-pill').forEach(b => b.classList.remove('active'));
+    document.getElementById('chg-view-' + v).style.display = 'block';
+    if (btn) btn.classList.add('active');
+    renderChgAll();
+  };
+
+  window.syncChgCatOpts = function() {
+    const t = document.getElementById('chgr-type')?.value || '';
+    const sel = document.getElementById('chgr-cat');
+    if (!sel) return;
+    const filtered = saChargeCats.filter(c => c.active !== false && (!t || c.type === t));
+    sel.innerHTML = '<option value="">Select Category</option>' + (filtered.length ? filtered : saChargeCats).map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+  };
+
+  window.renderChgAll = function() {
+    localStorage.setItem('arvion_charge_cats', JSON.stringify(saChargeCats));
+    localStorage.setItem('arvion_charges', JSON.stringify(saCharges));
+    syncChgCatOpts();
+    const q = (document.getElementById('chg-search')?.value || '').toLowerCase();
+    const act = (fnE, fnD, i) => `<button type="button" onclick="${fnE}(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button><button type="button" onclick="${fnD}(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>`;
+
+    const fRates = saCharges.filter(r => [r.type, r.cat, r.name, r.code, r.desc].join(' ').toLowerCase().includes(q));
+    document.getElementById('chg-rates-tbody').innerHTML = fRates.length ? fRates.map(r => {
+      const i = saCharges.indexOf(r);
+      return `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:7px 10px;">${r.type}</td><td style="padding:7px 10px;">${r.cat}</td><td style="padding:7px 10px;font-weight:700;color:#134e4a;">${r.name}</td><td style="padding:7px 10px;">${r.code}</td><td style="padding:7px 10px;">${r.desc||'-'}</td><td style="padding:7px 10px;font-weight:700;">₹${Number(r.amt||0).toFixed(2)}</td><td style="padding:7px 10px;">${act('editChgRate','delChgRate',i)}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" style="padding:12px;text-align:center;color:#64748b;">No hospital charges added yet. Add categories first, then add charges below.</td></tr>';
+
+    const fCats = saChargeCats.filter(c => [c.name, c.desc, c.type].join(' ').toLowerCase().includes(q));
+    document.getElementById('chg-cats-tbody').innerHTML = fCats.length ? fCats.map(c => {
+      const i = saChargeCats.indexOf(c);
+      return `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:7px 10px;font-weight:700;color:#134e4a;">${c.name}</td><td style="padding:7px 10px;">${c.desc||'-'}</td><td style="padding:7px 10px;">${c.type}</td><td style="padding:7px 10px;"><button type="button" onclick="toggleChgCat(${i})" style="background:${c.active!==false?'#166534':'#94a3b8'};color:#fff;border:none;padding:2px 9px;border-radius:10px;font-size:11px;cursor:pointer;">${c.active!==false?'Active':'Inactive'}</button></td><td style="padding:7px 10px;">${act('editChgCat','delChgCat',i)}</td></tr>`;
+    }).join('') : '<tr><td colspan="5" style="padding:12px;text-align:center;color:#64748b;">No billing categories added yet.</td></tr>';
+  };
+
+  window.saveChgCat = e => { e.preventDefault(); const i = +document.getElementById('chgc-idx').value, o = { name: document.getElementById('chgc-name').value.trim(), type: document.getElementById('chgc-type').value, desc: document.getElementById('chgc-desc').value.trim(), active: i >= 0 ? saChargeCats[i].active : true }; i >= 0 ? saChargeCats[i] = o : saChargeCats.push(o); resetChgCat(); renderChgAll(); };
+  window.editChgCat = i => { const c = saChargeCats[i]; document.getElementById('chgc-idx').value = i; document.getElementById('chgc-name').value = c.name; document.getElementById('chgc-type').value = c.type; document.getElementById('chgc-desc').value = c.desc || ''; };
+  window.delChgCat = i => { saChargeCats.splice(i, 1); renderChgAll(); };
+  window.toggleChgCat = i => { saChargeCats[i].active = saChargeCats[i].active === false; renderChgAll(); };
+  window.resetChgCat = () => { document.getElementById('chgc-idx').value = -1; document.getElementById('chgc-name').value = ''; document.getElementById('chgc-desc').value = ''; };
+
+  window.saveChgRate = e => { e.preventDefault(); const i = +document.getElementById('chgr-idx').value, o = { type: document.getElementById('chgr-type').value, cat: document.getElementById('chgr-cat').value, name: document.getElementById('chgr-name').value.trim(), code: document.getElementById('chgr-code').value.trim(), amt: document.getElementById('chgr-amt').value, desc: document.getElementById('chgr-desc').value.trim() }; i >= 0 ? saCharges[i] = o : saCharges.push(o); resetChgRate(); renderChgAll(); };
+  window.editChgRate = i => { const r = saCharges[i]; document.getElementById('chgr-idx').value = i; document.getElementById('chgr-type').value = r.type; syncChgCatOpts(); document.getElementById('chgr-cat').value = r.cat; document.getElementById('chgr-name').value = r.name; document.getElementById('chgr-code').value = r.code; document.getElementById('chgr-amt').value = r.amt; document.getElementById('chgr-desc').value = r.desc || ''; };
+  window.delChgRate = i => { saCharges.splice(i, 1); renderChgAll(); };
+  window.resetChgRate = () => { document.getElementById('chgr-idx').value = -1; ['chgr-name','chgr-code','chgr-amt','chgr-desc'].forEach(id => document.getElementById(id).value = ''); };
+
+  window.importChgRates = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { r.result.split(/\r?\n/).slice(1).forEach(l => { const [type, cat, name, code, amt, desc] = l.split(',').map(s => s?.trim()); if (name) saCharges.push({ type: type || 'Others', cat: cat || 'General', name, code: code || '-', amt: amt || 0, desc: desc || '' }); }); renderChgAll(); }; r.readAsText(f); };
+  window.importChgCats = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { r.result.split(/\r?\n/).slice(1).forEach(l => { const [name, desc, type] = l.split(',').map(s => s?.trim()); if (name) saChargeCats.push({ name, desc: desc || '', type: type || 'Others', active: true }); }); renderChgAll(); }; r.readAsText(f); };
+
+  renderChgAll();
+  let saIncomeHeads = JSON.parse(localStorage.getItem('arvion_income_heads') || '[]');
+
+  window.renderIncHeads = function() {
+    localStorage.setItem('arvion_income_heads', JSON.stringify(saIncomeHeads));
+    const q = (document.getElementById('inc-search')?.value || '').toLowerCase();
+    const list = saIncomeHeads.filter(x => [x.name, x.desc].join(' ').toLowerCase().includes(q));
+    const tb = document.getElementById('inc-tbody');
+    if (!tb) return;
+    tb.innerHTML = list.length ? list.map(x => {
+      const i = saIncomeHeads.indexOf(x), ok = x.active !== false;
+      return `<tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${x.name}</td>
+        <td style="padding:8px 10px;">${x.desc || '-'}</td>
+        <td style="padding:8px 10px;"><button type="button" onclick="toggleIncHead(${i})" style="background:${ok?'#166534':'#94a3b8'};color:#fff;border:none;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;">${ok?'Active':'Inactive'}</button></td>
+        <td style="padding:8px 10px;">
+          <button type="button" onclick="editIncHead(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button>
+          <button type="button" onclick="delIncHead(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="4" style="padding:14px;text-align:center;color:#64748b;">No income heads added yet. Add one below.</td></tr>';
+  };
+
+  window.saveIncHead = e => { e.preventDefault(); const i = +document.getElementById('inc-idx').value, o = { name: document.getElementById('inc-name').value.trim(), desc: document.getElementById('inc-desc').value.trim(), active: i >= 0 ? saIncomeHeads[i].active : true }; i >= 0 ? saIncomeHeads[i] = o : saIncomeHeads.push(o); resetIncHead(); renderIncHeads(); };
+  window.editIncHead = i => { const x = saIncomeHeads[i]; document.getElementById('inc-idx').value = i; document.getElementById('inc-form-title').textContent = 'Edit Income Head: ' + x.name; document.getElementById('inc-name').value = x.name; document.getElementById('inc-desc').value = x.desc || ''; };
+  window.delIncHead = i => { saIncomeHeads.splice(i, 1); renderIncHeads(); };
+  window.toggleIncHead = i => { saIncomeHeads[i].active = saIncomeHeads[i].active === false; renderIncHeads(); };
+  window.resetIncHead = () => { document.getElementById('inc-form').reset(); document.getElementById('inc-idx').value = -1; document.getElementById('inc-form-title').textContent = 'Add / Edit Income Head'; };
+
+  renderIncHeads();
+  let saExpenseHeads = JSON.parse(localStorage.getItem('arvion_expense_heads') || '[]');
+
+  window.renderExpHeads = function() {
+    localStorage.setItem('arvion_expense_heads', JSON.stringify(saExpenseHeads));
+    const q = (document.getElementById('exp-search')?.value || '').toLowerCase();
+    const list = saExpenseHeads.filter(x => [x.name, x.desc].join(' ').toLowerCase().includes(q));
+    const tb = document.getElementById('exp-tbody');
+    if (!tb) return;
+    tb.innerHTML = list.length ? list.map(x => {
+      const i = saExpenseHeads.indexOf(x), ok = x.active !== false;
+      return `<tr style="border-bottom:1px solid #e2e0d8;">
+        <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${x.name}</td>
+        <td style="padding:8px 10px;">${x.desc || '-'}</td>
+        <td style="padding:8px 10px;"><button type="button" onclick="toggleExpHead(${i})" style="background:${ok?'#166534':'#94a3b8'};color:#fff;border:none;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;">${ok?'Active':'Inactive'}</button></td>
+        <td style="padding:8px 10px;">
+          <button type="button" onclick="editExpHead(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button>
+          <button type="button" onclick="delExpHead(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="4" style="padding:14px;text-align:center;color:#64748b;">No expense heads added yet. Add one below.</td></tr>';
+  };
+
+  window.saveExpHead = e => { e.preventDefault(); const i = +document.getElementById('exp-idx').value, o = { name: document.getElementById('exp-name').value.trim(), desc: document.getElementById('exp-desc').value.trim(), active: i >= 0 ? saExpenseHeads[i].active : true }; i >= 0 ? saExpenseHeads[i] = o : saExpenseHeads.push(o); resetExpHead(); renderExpHeads(); };
+  window.editExpHead = i => { const x = saExpenseHeads[i]; document.getElementById('exp-idx').value = i; document.getElementById('exp-form-title').textContent = 'Edit Expense Head: ' + x.name; document.getElementById('exp-name').value = x.name; document.getElementById('exp-desc').value = x.desc || ''; };
+  window.delExpHead = i => { saExpenseHeads.splice(i, 1); renderExpHeads(); };
+  window.toggleExpHead = i => { saExpenseHeads[i].active = saExpenseHeads[i].active === false; renderExpHeads(); };
+  window.resetExpHead = () => { document.getElementById('exp-form').reset(); document.getElementById('exp-idx').value = -1; document.getElementById('exp-form-title').textContent = 'Add / Edit Expense Head'; };
+
+  renderExpHeads();
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
