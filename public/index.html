@@ -11571,7 +11571,129 @@
   .sa-g3 label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:#334155;}
   .sa-g3 input,.sa-g3 select,.sa-g3 textarea{padding:6px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12.5px;background:#fff;font-family:inherit;}
 </style>
-        <div id="sa-ops-ward-bed" class="sa-ops-pane" style="display:none;"></div>
+        <div id="sa-ops-ward-bed" class="sa-ops-pane" style="display:none;">
+  <!-- Top Sub-Pills (Different from Reference Left Sidebar) -->
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e0d8;">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button type="button" class="wb-pill active" onclick="openWbView('status',this)">Live Bed Board</button>
+      <button type="button" class="wb-pill" onclick="openWbView('beds',this)">Beds</button>
+      <button type="button" class="wb-pill" onclick="openWbView('wards',this)">Wards &amp; Bed Types</button>
+      <button type="button" class="wb-pill" onclick="openWbView('floors',this)">Floors</button>
+    </div>
+    <input id="wb-search" oninput="renderWbAll()" placeholder="Search bed, ward, floor..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;width:210px;">
+  </div>
+
+  <!-- VIEW 1: LIVE BED BOARD (Bed Status + Quick Toggle) -->
+  <div id="wb-view-status" class="wb-view">
+    <div style="display:flex;gap:8px;margin-bottom:10px;font-size:12px;">
+      <span id="wb-stat-total" style="background:#f8f7f3;border:1px solid #cbd5e1;padding:4px 10px;border-radius:6px;font-weight:700;color:#134e4a;">Total: 0</span>
+      <span id="wb-stat-avail" style="background:#dcfce7;color:#166534;padding:4px 10px;border-radius:6px;font-weight:700;">Available: 0</span>
+      <span id="wb-stat-allot" style="background:#fee2e2;color:#991b1b;padding:4px 10px;border-radius:6px;font-weight:700;">Allotted: 0</span>
+    </div>
+    <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+          <th style="padding:8px 10px;">Bed Name</th><th style="padding:8px 10px;">Bed Type</th><th style="padding:8px 10px;">Ward / Group</th><th style="padding:8px 10px;">Floor</th><th style="padding:8px 10px;">Status (Click to Toggle)</th>
+        </tr></thead>
+        <tbody id="wb-status-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VIEW 2: BEDS (Table Top + Add/Edit & Bulk CSV Import Bottom) -->
+  <div id="wb-view-beds" class="wb-view" style="display:none;">
+    <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:14px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr style="background:#134e4a;color:#fff;text-align:left;">
+          <th style="padding:8px 10px;">Bed Name</th><th style="padding:8px 10px;">Bed Type</th><th style="padding:8px 10px;">Ward / Group</th><th style="padding:8px 10px;">Floor</th><th style="padding:8px 10px;">Action</th>
+        </tr></thead>
+        <tbody id="wb-beds-tbody"></tbody>
+      </table>
+    </div>
+    <form onsubmit="saveWbBed(event)" class="sa-box" style="margin-bottom:10px;">
+      <legend id="wb-bed-title">Add / Edit Bed</legend>
+      <input type="hidden" id="wbb-idx" value="-1">
+      <div class="sa-g3" style="grid-template-columns:repeat(4,1fr);">
+        <label>Bed Name / No.*<input id="wbb-name" placeholder="e.g. B1 / ICU-01" required></label>
+        <label>Bed Type*<select id="wbb-type" required></select></label>
+        <label>Ward / Bed Group*<select id="wbb-group" required></select></label>
+        <label>Status<select id="wbb-status"><option>Available</option><option>Allotted</option></select></label>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <label style="font-size:11.5px;color:#134e4a;font-weight:600;cursor:pointer;"><i class="fa-solid fa-file-import"></i> Bulk Import CSV (Name,Type,Ward): <input type="file" accept=".csv" onchange="importWbBeds(event)" style="font-size:11px;"></label>
+        <div>
+          <button type="button" onclick="resetWbBed()" style="background:#fff;border:1px solid #cbd5e1;padding:6px 12px;border-radius:5px;font-size:12px;cursor:pointer;">Clear</button>
+          <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-weight:700;font-size:12px;cursor:pointer;">Save Bed</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- VIEW 3: WARDS (BED GROUPS) & BED TYPES (Up-and-Down Dual Masters) -->
+  <div id="wb-view-wards" class="wb-view" style="display:none;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <!-- Left: Ward / Bed Group -->
+      <div>
+        <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:10px;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead><tr style="background:#134e4a;color:#fff;text-align:left;"><th style="padding:7px 9px;">Ward / Bed Group</th><th style="padding:7px 9px;">Floor</th><th style="padding:7px 9px;">Description</th><th style="padding:7px 9px;">Action</th></tr></thead>
+            <tbody id="wb-groups-tbody"></tbody>
+          </table>
+        </div>
+        <form onsubmit="saveWbGroup(event)" class="sa-box">
+          <legend>Add / Edit Ward (Bed Group)</legend>
+          <input type="hidden" id="wbg-idx" value="-1">
+          <div class="sa-g3" style="grid-template-columns:1fr 1fr;">
+            <label>Ward Name*<input id="wbg-name" placeholder="e.g. General Ward" required></label>
+            <label>Floor*<select id="wbg-floor" required></select></label>
+            <label style="grid-column:span 2;">Description<input id="wbg-desc"></label>
+          </div>
+          <button type="submit" style="margin-top:8px;background:#134e4a;color:#fff;border:none;padding:6px 14px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;">Save Ward</button>
+        </form>
+      </div>
+      <!-- Right: Bed Type -->
+      <div>
+        <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:10px;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead><tr style="background:#134e4a;color:#fff;text-align:left;"><th style="padding:7px 9px;">Bed Type / Purpose</th><th style="padding:7px 9px;">Action</th></tr></thead>
+            <tbody id="wb-types-tbody"></tbody>
+          </table>
+        </div>
+        <form onsubmit="saveWbType(event)" class="sa-box">
+          <legend>Add / Edit Bed Type</legend>
+          <input type="hidden" id="wbt-idx" value="-1">
+          <div class="sa-g3" style="grid-template-columns:1fr;">
+            <label>Bed Type / Purpose*<input id="wbt-name" placeholder="e.g. ICU Ward, Semi Private" required></label>
+          </div>
+          <button type="submit" style="margin-top:8px;background:#134e4a;color:#fff;border:none;padding:6px 14px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;">Save Bed Type</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: FLOORS (Table Top + Add/Edit Bottom) -->
+  <div id="wb-view-floors" class="wb-view" style="display:none;">
+    <div style="overflow-x:auto;border:1px solid #e2e0d8;border-radius:8px;margin-bottom:12px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead><tr style="background:#134e4a;color:#fff;text-align:left;"><th style="padding:8px 10px;">Floor Name</th><th style="padding:8px 10px;">Description</th><th style="padding:8px 10px;">Action</th></tr></thead>
+        <tbody id="wb-floors-tbody"></tbody>
+      </table>
+    </div>
+    <form onsubmit="saveWbFloor(event)" class="sa-box">
+      <legend>Add / Edit Floor</legend>
+      <input type="hidden" id="wbf-idx" value="-1">
+      <div class="sa-g3" style="grid-template-columns:1fr 2fr;">
+        <label>Floor Name*<input id="wbf-name" placeholder="e.g. Ground Floor" required></label>
+        <label>Description<input id="wbf-desc" placeholder="Notes / Wing"></label>
+      </div>
+      <button type="submit" style="margin-top:8px;background:#134e4a;color:#fff;border:none;padding:6px 16px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;">Save Floor</button>
+    </form>
+  </div>
+</div>
+<style>
+  .wb-pill{background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:5px 12px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer;}
+  .wb-pill.active{background:#134e4a;color:#fff;border-color:#134e4a;}
+</style>
         <div id="sa-ops-departments" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-add-branch" class="sa-ops-pane" style="display:none;"></div>
         <div id="sa-ops-all-branches" class="sa-ops-pane" style="display:none;"></div>
@@ -11730,6 +11852,77 @@
       'Uttarakhand','West Bengal'
     ]);
   })();
+  let wbFloors = JSON.parse(localStorage.getItem('arvion_floors') || '[]');
+  let wbGroups = JSON.parse(localStorage.getItem('arvion_wards') || '[]');
+  let wbTypes  = JSON.parse(localStorage.getItem('arvion_bed_types') || '[]');
+  let wbBeds   = JSON.parse(localStorage.getItem('arvion_beds') || '[]');
+
+  window.openWbView = function(v, btn) {
+    document.querySelectorAll('.wb-view').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.wb-pill').forEach(b => b.classList.remove('active'));
+    document.getElementById('wb-view-' + v).style.display = 'block';
+    if (btn) btn.classList.add('active');
+    renderWbAll();
+  };
+
+  window.renderWbAll = function() {
+    const q = (document.getElementById('wb-search')?.value || '').toLowerCase();
+    const syncWb = () => {
+      localStorage.setItem('arvion_floors', JSON.stringify(wbFloors));
+      localStorage.setItem('arvion_wards', JSON.stringify(wbGroups));
+      localStorage.setItem('arvion_bed_types', JSON.stringify(wbTypes));
+      localStorage.setItem('arvion_beds', JSON.stringify(wbBeds));
+    };
+    syncWb();
+    const fillSel = (id, arr, key) => { const el = document.getElementById(id); if (el) el.innerHTML = '<option value="">Select</option>' + arr.map(x => `<option>${key ? x[key] : x}</option>`).join(''); };
+    fillSel('wbg-floor', wbFloors, 'name');
+    fillSel('wbb-type', wbTypes, '');
+    fillSel('wbb-group', wbGroups, 'name');
+
+    const filt = wbBeds.filter(b => [b.name, b.type, b.group, b.floor, b.status].join(' ').toLowerCase().includes(q));
+    document.getElementById('wb-stat-total').textContent = 'Total: ' + wbBeds.length;
+    document.getElementById('wb-stat-avail').textContent = 'Available: ' + wbBeds.filter(b => b.status === 'Available').length;
+    document.getElementById('wb-stat-allot').textContent = 'Allotted: ' + wbBeds.filter(b => b.status !== 'Available').length;
+
+    const actBtn = (fnEdit, fnDel, i) => `<button type="button" onclick="${fnEdit}(${i})" style="border:1px solid #134e4a;background:#f8f7f3;color:#134e4a;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;margin-right:4px;">Edit</button><button type="button" onclick="${fnDel}(${i})" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Del</button>`;
+
+    document.getElementById('wb-status-tbody').innerHTML = filt.length ? filt.map(b => {
+      const idx = wbBeds.indexOf(b), ok = b.status === 'Available';
+      return `<tr style="background:${ok?'#f0fdf4':'#fef2f2'};border-bottom:1px solid #e2e0d8;">
+        <td style="padding:7px 10px;font-weight:700;color:#134e4a;">${b.name}</td><td style="padding:7px 10px;">${b.type}</td><td style="padding:7px 10px;">${b.group}</td><td style="padding:7px 10px;">${b.floor||'-'}</td>
+        <td style="padding:7px 10px;"><button type="button" onclick="toggleWbStatus(${idx})" style="background:${ok?'#166534':'#b91c1c'};color:#fff;border:none;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;cursor:pointer;">${b.status}</button></td></tr>`;
+    }).join('') : '<tr><td colspan="5" style="padding:12px;text-align:center;color:#64748b;">No beds added yet. Add Floors, Wards, Bed Types & Beds in the tabs above.</td></tr>';
+
+    document.getElementById('wb-beds-tbody').innerHTML = filt.length ? filt.map(b => {
+      const i = wbBeds.indexOf(b);
+      return `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:7px 10px;font-weight:700;">${b.name}</td><td style="padding:7px 10px;">${b.type}</td><td style="padding:7px 10px;">${b.group}</td><td style="padding:7px 10px;">${b.floor||'-'}</td><td style="padding:7px 10px;">${actBtn('editWbBed','delWbBed',i)}</td></tr>`;
+    }).join('') : '<tr><td colspan="5" style="padding:12px;text-align:center;color:#64748b;">No beds found.</td></tr>';
+
+    document.getElementById('wb-groups-tbody').innerHTML = wbGroups.length ? wbGroups.map((g, i) => `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:6px 9px;font-weight:600;">${g.name}</td><td style="padding:6px 9px;">${g.floor}</td><td style="padding:6px 9px;">${g.desc||'-'}</td><td style="padding:6px 9px;">${actBtn('editWbGroup','delWbGroup',i)}</td></tr>`).join('') : '<tr><td colspan="4" style="padding:10px;text-align:center;color:#64748b;">No wards yet.</td></tr>';
+    document.getElementById('wb-types-tbody').innerHTML = wbTypes.length ? wbTypes.map((t, i) => `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:6px 9px;font-weight:600;">${t}</td><td style="padding:6px 9px;">${actBtn('editWbType','delWbType',i)}</td></tr>`).join('') : '<tr><td colspan="2" style="padding:10px;text-align:center;color:#64748b;">No bed types yet.</td></tr>';
+    document.getElementById('wb-floors-tbody').innerHTML = wbFloors.length ? wbFloors.map((f, i) => `<tr style="border-bottom:1px solid #e2e0d8;"><td style="padding:7px 10px;font-weight:600;">${f.name}</td><td style="padding:7px 10px;">${f.desc||'-'}</td><td style="padding:7px 10px;">${actBtn('editWbFloor','delWbFloor',i)}</td></tr>`).join('') : '<tr><td colspan="3" style="padding:10px;text-align:center;color:#64748b;">No floors added yet.</td></tr>';
+  };
+
+  window.toggleWbStatus = i => { wbBeds[i].status = wbBeds[i].status === 'Available' ? 'Allotted' : 'Available'; renderWbAll(); };
+  window.saveWbFloor = e => { e.preventDefault(); const i = +document.getElementById('wbf-idx').value, o = { name: document.getElementById('wbf-name').value.trim(), desc: document.getElementById('wbf-desc').value.trim() }; i >= 0 ? wbFloors[i] = o : wbFloors.push(o); e.target.reset(); document.getElementById('wbf-idx').value = -1; renderWbAll(); };
+  window.editWbFloor = i => { document.getElementById('wbf-idx').value = i; document.getElementById('wbf-name').value = wbFloors[i].name; document.getElementById('wbf-desc').value = wbFloors[i].desc; };
+  window.delWbFloor = i => { wbFloors.splice(i, 1); renderWbAll(); };
+
+  window.saveWbType = e => { e.preventDefault(); const i = +document.getElementById('wbt-idx').value, v = document.getElementById('wbt-name').value.trim(); i >= 0 ? wbTypes[i] = v : wbTypes.push(v); e.target.reset(); document.getElementById('wbt-idx').value = -1; renderWbAll(); };
+  window.editWbType = i => { document.getElementById('wbt-idx').value = i; document.getElementById('wbt-name').value = wbTypes[i]; };
+  window.delWbType = i => { wbTypes.splice(i, 1); renderWbAll(); };
+
+  window.saveWbGroup = e => { e.preventDefault(); const i = +document.getElementById('wbg-idx').value, o = { name: document.getElementById('wbg-name').value.trim(), floor: document.getElementById('wbg-floor').value, desc: document.getElementById('wbg-desc').value.trim() }; i >= 0 ? wbGroups[i] = o : wbGroups.push(o); e.target.reset(); document.getElementById('wbg-idx').value = -1; renderWbAll(); };
+  window.editWbGroup = i => { document.getElementById('wbg-idx').value = i; document.getElementById('wbg-name').value = wbGroups[i].name; document.getElementById('wbg-floor').value = wbGroups[i].floor; document.getElementById('wbg-desc').value = wbGroups[i].desc; };
+  window.delWbGroup = i => { wbGroups.splice(i, 1); renderWbAll(); };
+
+  window.saveWbBed = e => { e.preventDefault(); const i = +document.getElementById('wbb-idx').value, grp = document.getElementById('wbb-group').value, flr = (wbGroups.find(g => g.name === grp) || {}).floor || ''; const o = { name: document.getElementById('wbb-name').value.trim(), type: document.getElementById('wbb-type').value, group: grp, floor: flr, status: document.getElementById('wbb-status').value }; i >= 0 ? wbBeds[i] = o : wbBeds.push(o); resetWbBed(); renderWbAll(); };
+  window.editWbBed = i => { document.getElementById('wbb-idx').value = i; document.getElementById('wbb-name').value = wbBeds[i].name; document.getElementById('wbb-type').value = wbBeds[i].type; document.getElementById('wbb-group').value = wbBeds[i].group; document.getElementById('wbb-status').value = wbBeds[i].status; };
+  window.delWbBed = i => { wbBeds.splice(i, 1); renderWbAll(); };
+  window.resetWbBed = () => { document.getElementById('wbb-idx').value = -1; document.getElementById('wbb-name').value = ''; };
+  window.importWbBeds = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { r.result.split(/\r?\n/).slice(1).forEach(l => { const [name, type, group] = l.split(',').map(s => s?.trim()); if (name) wbBeds.push({ name, type: type || 'General', group: group || 'General', floor: (wbGroups.find(g => g.name === group) || {}).floor || '', status: 'Available' }); }); renderWbAll(); }; r.readAsText(f); };
+
+  renderWbAll();
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
