@@ -12553,6 +12553,37 @@
   window.resetExpHead = () => { document.getElementById('exp-form').reset(); document.getElementById('exp-idx').value = -1; document.getElementById('exp-form-title').textContent = 'Add / Edit Expense Head'; };
 
   renderExpHeads();
+  // Auto-Sync Super Admin Doctors (arvion_doctors) into Admin & Reception OPD
+  window.syncSaDoctorsToOpd = function() {
+    const docs = JSON.parse(localStorage.getItem('arvion_doctors') || '[]');
+    const optHtml = '<option value="">Select Doctor</option>' + docs.map(d =>
+      `<option value="${d.dname}" data-spec="${d.spec}" data-email="${d.email}">${d.dname} (${d.spec})</option>`
+    ).join('');
+
+    // 1. Sync all OPD doctor <select> dropdowns (Admin OPD, Reception OPD, Booking modals)
+    document.querySelectorAll('#opd-doctor, #opd-doc-select, #adm-opd-doctor, select[name="doctor"], .opd-doctor-select').forEach(sel => {
+      const cur = sel.value;
+      sel.innerHTML = optHtml;
+      if (cur) sel.value = cur;
+    });
+
+    // 2. Sync OPD visual doctor cards container if present in Admin / Reception OPD
+    document.querySelectorAll('#opd-doctor-cards, #adm-opd-doctor-cards, .opd-doctor-grid').forEach(box => {
+      box.innerHTML = docs.length ? docs.map(d => `
+        <div onclick="document.querySelectorAll('#opd-doctor,#opd-doc-select,#adm-opd-doctor,.opd-doctor-select').forEach(s=>s.value='${d.dname.replace(/'/g,"\\'")}')"
+             style="border:1px solid #cbd5e1;border-left:4px solid #134e4a;background:#f8f7f3;padding:8px 12px;border-radius:7px;cursor:pointer;">
+          <div style="font-weight:700;color:#134e4a;font-size:13px;">${d.dname}</div>
+          <div style="font-size:11.5px;color:#475569;">${d.spec} • ${d.ug}${d.pg ? ' / '+d.pg : ''}</div>
+          <div style="font-size:11px;color:#0f766e;">${d.desig || d.ptype} (${d.exp} yrs)</div>
+        </div>`).join('') : '<div style="color:#64748b;font-size:12px;">No doctors registered in Super Admin yet.</div>';
+    });
+  };
+
+  // Trigger sync immediately on load, whenever a doctor is saved, and when switching to OPD tab
+  const _origSaveSaDoctor = window.saveSaDoctor;
+  window.saveSaDoctor = function(e) { _origSaveSaDoctor(e); syncSaDoctorsToOpd(); };
+  document.addEventListener('click', e => { if (e.target.closest('[onclick*="opd"]')) setTimeout(syncSaDoctorsToOpd, 50); });
+  syncSaDoctorsToOpd();
     // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
