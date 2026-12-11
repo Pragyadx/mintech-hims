@@ -12983,23 +12983,27 @@ function renderDoctorDesk() {
       const password = document.getElementById("login-pass").value.trim();
       if (!email || !password) return showToast("Enter credentials", true);
       if (loginSuperAdmin(email, password)) return;
-      // Doctor Login Credentials (Update ID/Password anytime here)
-  const DOCTOR_LOGIN_ID = "doctor@arvion.com";
-  const DOCTOR_LOGIN_PASS = "doctor123";
-
-  if (email.toLowerCase() === DOCTOR_LOGIN_ID || email === "9000000003") {
-    if (password !== DOCTOR_LOGIN_PASS) {
-      return showToast("Invalid Doctor ID / Mobile or Password.", true);
+      // Dynamic Doctor Login (Super Admin doctors + default doctor accounts)
+    const saDoctors = JSON.parse(localStorage.getItem("arvion_doctors") || "[]");
+    const defaultDocs = [
+      { email: "doctor@arvion.com", pass: "doctor123", dname: "General Doctor", spec: "General Medicine" },
+      { email: "eyedoctor@arvion.com", pass: "doctor123", dname: "Eye Doctor", spec: "Ophthalmology" },
+      { email: "dentaldoctor@arvion.com", pass: "doctor123", dname: "Dental Doctor", spec: "Dentistry" }
+    ];
+    const matchedDoc = saDoctors.concat(defaultDocs).find(d => (d.email || "").toLowerCase() === email.toLowerCase());
+    if (matchedDoc || email === "9000000003") {
+      const validPass = matchedDoc ? (matchedDoc.pass || matchedDoc.password || "doctor123") : "doctor123";
+      if (password !== validPass) return showToast("Invalid Doctor ID / Mobile or Password.", true);
+      currentUser = {
+        name: matchedDoc ? matchedDoc.dname : "Doctor Portal",
+        role: "DOCTOR",
+        email: matchedDoc ? matchedDoc.email : "doctor@arvion.com",
+        spec: matchedDoc ? matchedDoc.spec : "General Medicine"
+      };
+      localStorage.setItem("arvion_current_user", JSON.stringify(currentUser));
+      launchDashboard();
+      return;
     }
-    currentUser = {
-      name: "Doctor Portal",
-      role: "DOCTOR",
-      email: DOCTOR_LOGIN_ID
-    };
-    localStorage.setItem("arvion_current_user", JSON.stringify(currentUser));
-    launchDashboard();
-    return;
-  }
 
       try {
         const res = await fetch(`${API}/auth/login`, {
