@@ -25509,7 +25509,7 @@ window.renderArvionDoctorDashboard = function() {
     banner.innerHTML = waitingList.length > 0
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
            <div><i class="fa-solid fa-bell"></i> <strong>Live OPD Notification (${waitingList.length} Waiting):</strong> ${waitingList.map(w => `${w.patientName} (${w.token})`).join(', ')}</div>
-           <div style="display:flex;gap:6px;"><button type="button" onclick="if(typeof switchTab==='function')switchTab('doctor-desk');openArvionEyeEmr(arvionDocWorkspace.queue.find(q=>q.status!=='Completed'))" style="background:#92400e;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;">Open Eye EMR</button><button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;">Refresh Queue</button></div>
+           <div style="display:flex;gap:6px;"><button type="button" onclick="openArvionEyeEmr(arvionDocWorkspace.queue.find(q=>q.status!=='Completed'))" style="background:#92400e;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;">Open Eye EMR</button><button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;">Refresh Queue</button></div>
          </div>`
       : `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#134e4a;padding:8px 14px;border-radius:8px;margin-bottom:14px;font-size:12.5px;">
            <div><i class="fa-solid fa-circle-check"></i> Connected to <strong>${arvionDocWorkspace.specialty || 'OPD'}</strong> Reception Queue • No pending OPD patients right now.</div>
@@ -28999,13 +28999,15 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   window.openArvionEyeEmr = p => {
-    if (p) {
-      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
-      E.comp = p.complaint ? [p.complaint] : [];
-    }
-    renderEyeEmr();
-    document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'});
-  };
+  const deskNav = [...document.querySelectorAll('a,button,li,div')].find(el => el.children.length === 0 && el.textContent.trim() === 'Doctor Desk');
+  if (deskNav) deskNav.click();
+  if (p) {
+    E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+    E.comp = p.complaint ? [p.complaint] : [];
+  }
+  renderEyeEmr();
+  setTimeout(() => document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'}), 80);
+};
 
   window.renderEyeEmr = () => {
     const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
