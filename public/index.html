@@ -28999,19 +28999,19 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   window.openArvionEyeEmr = p => {
-    if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
-      p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
-    }
-    const deskNav = [...document.querySelectorAll('a,button,li,div,span')].find(el => el.children.length === 0 && el.textContent.trim() === 'Doctor Desk');
-    if (deskNav) deskNav.click();
-    if (p) {
-      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
-      E.comp = p.complaint ? [p.complaint] : [];
-    }
-    renderEyeEmr();
-    setTimeout(() => document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'}), 100);
-  };
-
+  if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
+    p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
+  }
+  const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
+  const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
+  if (deskNav) deskNav.click();
+  if (p) {
+    E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+    E.comp = p.complaint ? [p.complaint] : [];
+  }
+  renderEyeEmr();
+  setTimeout(() => document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'}), 100);
+};
   window.renderEyeEmr = () => {
     const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
     const recs = db('arvion_eye_emr_records', []).filter(x => !E.pt.name || x.pt.name === E.pt.name);
