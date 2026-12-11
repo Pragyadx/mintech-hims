@@ -28999,19 +28999,37 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   window.openArvionEyeEmr = p => {
-  if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
-    p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
-  }
-  const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
-  const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
-  if (deskNav) deskNav.click();
-  if (p) {
-    E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
-    E.comp = p.complaint ? [p.complaint] : [];
-  }
-  renderEyeEmr();
-  setTimeout(() => document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'}), 100);
-};
+    if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
+      p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
+    }
+
+    // 1. Switch to Doctor Desk tab
+    const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
+    const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
+    if (deskNav) deskNav.click();
+
+    // 2. Move #arvion-eye-emr-root right above the visible "1. My Profile" tab bar inside Doctor Desk
+    setTimeout(() => {
+      let root = document.getElementById('arvion-eye-emr-root');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'arvion-eye-emr-root';
+      }
+      const profileTabBtn = [...document.querySelectorAll('button,a,div')].find(el => el.textContent.trim() === '1. My Profile' && el.offsetParent !== null);
+      if (profileTabBtn && profileTabBtn.parentElement && profileTabBtn.parentElement.parentElement) {
+        profileTabBtn.parentElement.parentElement.insertBefore(root, profileTabBtn.parentElement);
+      } else {
+        document.body.appendChild(root);
+      }
+
+      if (p) {
+        E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+        E.comp = p.complaint ? [p.complaint] : [];
+      }
+      renderEyeEmr();
+      root.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
   window.renderEyeEmr = () => {
     const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
     const recs = db('arvion_eye_emr_records', []).filter(x => !E.pt.name || x.pt.name === E.pt.name);
