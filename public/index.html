@@ -25468,22 +25468,26 @@ window.renderArvionDoctorDashboard = function() {
     }
   });
 
-  opdQ.filter(o => matchesDoctorOrDept(o.doctor || o.doctorName, o.department || o.specialty)).forEach(o => {
-    const pName = o.patientName || o.name || 'OPD Patient';
+  opdQ.filter(o => matchesDoctorOrDept(o.doctorId || o.doctor || o.doctorName, o.department || o.specialty)).forEach(o => {
+    const pName = [o.patientTitle, o.patientName || o.name].filter(Boolean).join(' ') || 'OPD Patient';
     const extKey = o._id || o.opdId || ('OPD-' + pName);
     if (!arvionDocWorkspace.queue.some(q => q._extId === extKey || q.patientName === pName)) {
       arvionDocWorkspace.queue.unshift({
         _extId: extKey,
         token: o.tokenNo ? '#' + o.tokenNo : (o.slot || 'OPD'),
         patientName: pName,
-        facility: (o.department || o.specialty || arvionDocWorkspace.specialty || 'OPD'),
-        reason: (o.visitType || 'Walk-In') + (o.mobile || o.phone ? ' • ' + (o.mobile || o.phone) : ''),
-        slotType: String(o.visitType || '').toLowerCase().includes('appoint') ? 'booked' : 'walkin',
+        facility: (o.department || o.specialty || arvionDocWorkspace.specialty || 'OPD') + (o.uhid ? ` • ${o.uhid}` : ''),
+        reason: (o.type || o.visitType || 'Walk-In') + (o.mobile || o.phone ? ' • ' + (o.mobile || o.phone) : ''),
+        slotType: String(o.type || o.visitType || '').toLowerCase().includes('appoint') ? 'booked' : 'walkin',
         status: 'Waiting'
       });
       newlySyncedCount++;
     }
   });
+
+  if (newlySyncedCount > 0 && arvionDocWorkspace.queue[0]?.slotType === 'walkin') {
+    arvionDocWorkspace.activeDeskTab = 'walkin';
+  }
 
   if (newlySyncedCount > 0) {
     localStorage.setItem('arvion_doc_workspace', JSON.stringify(arvionDocWorkspace));
