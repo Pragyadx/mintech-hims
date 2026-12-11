@@ -4538,6 +4538,7 @@
           </tbody>
         </table>
       </div>
+      <div id="arvion-eye-emr-root"></div>
 
       <!-- CARD 3: CLINICAL CONSULTATION & PRESCRIPTION (DOCTOR DESK) -->
       <div class="card" style="background: white; border: 1px solid #cbd5e1; border-radius: 6px; padding: 16px;">
@@ -25508,7 +25509,7 @@ window.renderArvionDoctorDashboard = function() {
     banner.innerHTML = waitingList.length > 0
       ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
            <div><i class="fa-solid fa-bell"></i> <strong>Live OPD Notification (${waitingList.length} Waiting):</strong> ${waitingList.map(w => `${w.patientName} (${w.token})`).join(', ')}</div>
-           <button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;">Refresh Queue</button>
+           <div style="display:flex;gap:6px;"><button type="button" onclick="if(typeof switchTab==='function')switchTab('doctor-desk');openArvionEyeEmr(arvionDocWorkspace.queue.find(q=>q.status!=='Completed'))" style="background:#92400e;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;">Open Eye EMR</button><button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;">Refresh Queue</button></div>
          </div>`
       : `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#134e4a;padding:8px 14px;border-radius:8px;margin-bottom:14px;font-size:12.5px;">
            <div><i class="fa-solid fa-circle-check"></i> Connected to <strong>${arvionDocWorkspace.specialty || 'OPD'}</strong> Reception Queue • No pending OPD patients right now.</div>
@@ -28959,5 +28960,215 @@ alert('Standard hospital certificate formats are active and ready.');
         </div>
     </div>
 </div>
+<script>
+(() => {
+  const S = (a, b, d) => Array.from({length: Math.round((b-a)/d)+1}, (_, i) => +(a+i*d).toFixed(2));
+  const O = {
+    sph: ['Plano', ...S(-15, 15, 0.5).map(v => (v>0?'+':'')+v.toFixed(2))],
+    cyl: S(-4, 4, 0.25).map(v => (v>0?'+':'')+v.toFixed(2)),
+    axis: S(0, 180, 5).map(v => v+'°'),
+    add: ['0.00', ...S(0.5, 4, 0.25).map(v => '+'+v.toFixed(2))],
+    dv: ['6/6','6/9','6/12','6/18','6/24','6/24(p)','6/36','6/36(p)','6/60','FC 5m','FC 3m','FC 1m','HM+','PL+PR','PL+','No PL'],
+    nv: ['N5','N6','N8','N10','N12','N18','N24','N36','< N36'],
+    lid: ['Normal','Edema','Ptosis','Blepharitis','Chalazion','Stye','Entropion','Ectropion'],
+    sac: ['Normal','Partial Block','Regurg -ve','Regurg +ve','Blocked','Tender'],
+    conj: ['Normal','Congestion','Redness','Chemosis','Discharge','Follicles','Papillae'],
+    cornea: ['Clear','Edema','Ulcer','Opacity','Keratitis','Abrasion','KPs Present'],
+    ac: ['Normal','Deep','Shallow','Quiet','Cells +','Flare +','Hyphema','Hypopyon'],
+    pupil: ['Normal (NSRL)','Dilated','Constricted','Sluggish','RAPD +','Irregular'],
+    lens: ['Clear','Pseudophakia','Immature Cataract','Mature Cataract','Nuclear Sclerosis','Cortical','PSC','Aphakia'],
+    fundus: ['Normal','Disc Normal','Optic Atrophy','Papilledema','Diabetic Retinopathy','Hypertensive Retinopathy','Macular Edema','Retinal Detachment','Glaucomatous Cupping'],
+    iop: ['< 4 mmHg', ...S(4, 30, 1).map(v => v+' mmHg')],
+    lType: ['Single Vision','Bifocal','Progressive','Photochromic','Anti-Glare'],
+    wear: ['Constant Use','Distance Only','Near / Reading','Computer / EWT','KT Bifocal','Progressive'],
+    freq: ['1-0-1 (BID)','1-1-1 (TID)','1-0-0 (OD)','0-0-1 (HS)','Q2H','QID','SOS'],
+    seed: { exam:['Anterior segment quiet, media clear.'], advice:['Use drops regularly; avoid rubbing eyes.'], plan:['Medical therapy + review in 1 week.'] }
+  };
+  const opt = (a, v='') => `<option value="">Select</option>` + a.map(x => `<option ${x===v?'selected':''}>${x}</option>`).join('');
+  const db = (k, d) => JSON.parse(localStorage.getItem(k) || JSON.stringify(d));
+  const sv = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  let E = {
+    pt:{name:'',uhid:'',age:'',gender:'Male',mobile:'',wt:'',ht:'',bg:'',allergy:''},
+    comp:[], vit:{bp:'',pulse:'',temp:'',spo2:'',rr:'',cvp:''},
+    note:{hist:'',inv:'',exam:'',advice:'',plan:'',prov:'',final:''},
+    oldG:{re:{},le:{},type:''}, newG:{reD:{},leD:{},reN:{},leN:{},ipd:'',type:'',modes:[]},
+    slit:{re:{},le:{},fRe:'',fLe:'',iopRe:'',iopLe:''},
+    meds:[{n:'',d:'',f:'1-0-1 (BID)',dur:'5',u:'Days',note:''}],
+    labs:[], procs:[], ref:{hosp:'',doc:'',why:'',dt:''}, rev:'', pMode:'Complete Letterhead', sms:false, sketch:''
+  };
+
+  window.openArvionEyeEmr = p => {
+    if (p) {
+      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+      E.comp = p.complaint ? [p.complaint] : [];
+    }
+    renderEyeEmr();
+    document.getElementById('arvion-eye-emr-root')?.scrollIntoView({behavior:'smooth'});
+  };
+
+  window.renderEyeEmr = () => {
+    const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
+    const recs = db('arvion_eye_emr_records', []).filter(x => !E.pt.name || x.pt.name === E.pt.name);
+    const tpls = db('arvion_eye_templates', O.seed);
+    const wQ = (typeof arvionDocWorkspace !== 'undefined' && arvionDocWorkspace.queue || []).filter(q => q.status !== 'Completed');
+
+    r.innerHTML = `<style>
+      .em{font:12.5px/1.4 system-ui,sans-serif;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;margin-bottom:16px}
+      .em-h{background:#134e4a;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+      .em-bar{background:#f0fdfa;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #ccfbf1}
+      .eb{border:1px solid #0f766e;background:#fff;color:#134e4a;padding:5px 10px;border-radius:5px;font:600 11.5px system-ui;cursor:pointer}
+      .eb-a{background:#fef3c7;border-color:#f59e0b;color:#92400e}.eb-p{background:#134e4a;color:#fff}
+      .em-g{display:grid;grid-template-columns:1fr 270px;gap:14px;padding:14px}@media(max-width:960px){.em-g{grid-template-columns:1fr}}
+      .ec{border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:12px}
+      .et{font:700 12.5px system-ui;color:#134e4a;border-bottom:2px solid #ccfbf1;padding-bottom:4px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+      .er{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;margin-bottom:7px}
+      .ei,.es,.ex{width:100%;border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;font-size:12px;box-sizing:border-box}
+      .tb{width:100%;border-collapse:collapse;font-size:11.5px}.tb th{background:#134e4a;color:#fff;padding:6px;text-align:left}.tb td{border:1px solid #e2e8f0;padding:5px}
+      .tg{display:inline-flex;align-items:center;gap:5px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:2px 8px;border-radius:99px;font:600 11px system-ui;margin:2px}
+    </style>
+    <div class="em">
+      <div class="em-h">
+        <div><b>${E.pt.name||'Select Patient'}</b> (${E.pt.uhid||'New'} • ${E.pt.age||'--'}y/${E.pt.gender})<div style="font-size:11.5px;opacity:.9">Mob: ${E.pt.mobile||'N/A'} • Wt: ${E.pt.wt||'--'}kg • Ht: ${E.pt.ht||'--'}cm • BG: ${E.pt.bg||'--'}</div></div>
+        <div style="display:flex;gap:6px"><span class="eb eb-a">Ophthalmology EMR</span><button class="eb" onclick="eyeM('pt')">Edit Patient</button></div>
+      </div>
+      <div class="em-bar">
+        ${[['lab',`+ Lab (${E.labs.length})`],['proc',`+ Procedure (${E.procs.length})`],['sketch','Handwritten Rx'],['bill','+ Quick Bill'],['refer','Refer'],['time',`History (${recs.length})`]].map(([k,l])=>`<button class="eb ${k==='sketch'?'eb-a':''}" onclick="eyeM('${k}')">${l}</button>`).join('')}
+      </div>
+      <div class="em-g">
+        <div>
+          <div class="ec">
+            <div class="et">1. Chief Complaints & Vitals</div>
+            <div style="display:flex;gap:6px;margin-bottom:6px"><input id="ec-i" class="ei" placeholder="Symptom (Blur vision, Red eye) + Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();if(this.value.trim()){E.comp.push(this.value.trim());this.value='';renderEyeEmr();}}"><button class="eb eb-p" onclick="const i=document.getElementById('ec-i');if(i.value.trim()){E.comp.push(i.value.trim());i.value='';renderEyeEmr();}">Add</button></div>
+            <div style="margin-bottom:8px">${E.comp.map((c,i)=>`<span class="tg">${c} <b style="cursor:pointer" onclick="E.comp.splice(${i},1);renderEyeEmr()">×</b></span>`).join('')||'No complaints added.'}</div>
+            <div class="er">${[['bp','BP','120/80'],['pulse','Pulse','72'],['temp','Temp °F','98.6'],['spo2','SpO2 %','99'],['rr','RR','16'],['cvp','CVP','--']].map(([k,l,p])=>`<div><small>${l}</small><input class="ei" placeholder="${p}" value="${E.vit[k]||''}" onchange="E.vit['${k}']=this.value"></div>`).join('')}</div>
+          </div>
+
+          <div class="ec">
+            <div class="et">2. Old Glass Power</div>
+            <table class="tb"><thead><tr><th>Eye</th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>
+              ${['re','le'].map(e=>`<tr><td><b>${e==='re'?'Right (OD)':'Left (OS)'}</b></td>${['sph','cyl','axis','add'].map(f=>`<td><select class="es" onchange="E.oldG['${e}']['${f}']=this.value">${opt(O[f],E.oldG[e][f])}</select></td>`).join('')}</tr>`).join('')}
+            </tbody></table>
+            <div style="margin-top:6px"><small>Lens Type</small><select class="es" onchange="E.oldG.type=this.value">${opt(O.lType,E.oldG.type)}</select></div>
+          </div>
+
+          <div class="ec">
+            <div class="et">3. New Glass Refraction</div>
+            <table class="tb"><thead><tr><th>Eye / Mode</th><th>SPH</th><th>CYL</th><th>AXIS</th><th>Vision</th></tr></thead><tbody>
+              ${[['reD','Right — Distance',O.sph,O.dv],['reN','Right — Near',O.add,O.nv],['leD','Left — Distance',O.sph,O.dv],['leN','Left — Near',O.add,O.nv]].map(([k,l,s,v])=>`
+                <tr><td><b>${l}</b></td><td><select class="es" onchange="E.newG['${k}'].sph=this.value">${opt(s,E.newG[k].sph)}</select></td>
+                <td>${k.endsWith('N')?'—':`<select class="es" onchange="E.newG['${k}'].cyl=this.value">${opt(O.cyl,E.newG[k].cyl)}</select>`}</td>
+                <td>${k.endsWith('N')?'—':`<select class="es" onchange="E.newG['${k}'].axis=this.value">${opt(O.axis,E.newG[k].axis)}</select>`}</td>
+                <td><select class="es" onchange="E.newG['${k}'].vis=this.value">${opt(v,E.newG[k].vis)}</select></td></tr>`).join('')}
+            </tbody></table>
+            <div class="er" style="margin-top:8px">
+              <div><small>IPD (mm)</small><input class="ei" value="${E.newG.ipd}" onchange="E.newG.ipd=this.value"></div>
+              <div><small>Lens Type</small><select class="es" onchange="E.newG.type=this.value">${opt(O.lType,E.newG.type)}</select></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px">${O.wear.map(m=>`<label><input type="checkbox" ${E.newG.modes.includes(m)?'checked':''} onchange="E.newG.modes=this.checked?[...new Set([...E.newG.modes,'${m}'])]:E.newG.modes.filter(x=>x!=='${m}')"> ${m}</label>`).join('')}</div>
+          </div>
+
+          <div class="ec">
+            <div class="et">4. Slit-Lamp & Ocular Exam</div>
+            <table class="tb"><thead><tr><th>Part</th><th>Right Eye (RE)</th><th>Left Eye (LE)</th></tr></thead><tbody>
+              ${[['vis','Unaided Vision',O.dv],['wg','With Glasses',O.dv],['ph','Pinhole',O.dv],['lid','Eyelids',O.lid],['sac','Lacrimal SAC',O.sac],['conj','Conjunctiva',O.conj],['cornea','Cornea',O.cornea],['ac','Anterior Chamber',O.ac],['pupil','Pupil',O.pupil],['lens','Lens',O.lens],['fundus','Fundus',O.fundus]].map(([k,l,a])=>`
+                <tr><td><b>${l}</b></td><td><select class="es" onchange="E.slit.re['${k}']=this.value">${opt(a,E.slit.re[k])}</select></td><td><select class="es" onchange="E.slit.le['${k}']=this.value">${opt(a,E.slit.le[k])}</select></td></tr>`).join('')}
+              <tr style="background:#fef3c7"><td><b>IOP</b></td><td><select class="es" onchange="E.slit.iopRe=this.value">${opt(O.iop,E.slit.iopRe)}</select></td><td><select class="es" onchange="E.slit.iopLe=this.value">${opt(O.iop,E.slit.iopLe)}</select></td></tr>
+            </tbody></table>
+            <div class="er" style="margin-top:6px">
+              <div><small>Findings (RE)</small><textarea class="ex" rows="2" onchange="E.slit.fRe=this.value">${E.slit.fRe}</textarea></div>
+              <div><small>Findings (LE)</small><textarea class="ex" rows="2" onchange="E.slit.fLe=this.value">${E.slit.fLe}</textarea></div>
+            </div>
+          </div>
+
+          <div class="ec">
+            <div class="et">5. Clinical Notes & Diagnosis</div>
+            <div class="er">
+              <div><small>History / Allergy</small><textarea class="ex" rows="2" onchange="E.note.hist=this.value">${E.note.hist}</textarea></div>
+              <div><small>Investigation Report</small><textarea class="ex" rows="2" onchange="E.note.inv=this.value">${E.note.inv}</textarea></div>
+            </div>
+            <div class="er">${[['exam','Exam Notes'],['advice','Advice'],['plan','Treatment Plan']].map(([k,l])=>`
+              <div><small>${l}</small><select class="es" style="margin-bottom:3px" onchange="if(this.value){E.note['${k}']=this.value;renderEyeEmr();}"><option value="">Template...</option>${(tpls[k]||[]).map(t=>`<option>${t}</option>`).join('')}</select>
+              <textarea id="en-${k}" class="ex" rows="2" onchange="E.note['${k}']=this.value">${E.note[k]}</textarea>
+              <button class="eb" style="margin-top:3px;padding:2px 6px;font-size:10.5px" onclick="const v=document.getElementById('en-${k}').value.trim();if(v){const t=db('arvion_eye_templates',O.seed);t['${k}']=[...new Set([...(t['${k}']||[]),v])];sv('arvion_eye_templates',t);renderEyeEmr();}">+ Save</button></div>`).join('')}
+            </div>
+            <div class="er">
+              <div><small>Provisional Diagnosis</small><input class="ei" value="${E.note.prov}" onchange="E.note.prov=this.value"></div>
+              <div><small>Final Diagnosis</small><input class="ei" value="${E.note.final}" onchange="E.note.final=this.value"></div>
+            </div>
+          </div>
+
+          <div class="ec">
+            <div class="et"><span>6. Eye Drops & Medicines Rx</span><div style="display:flex;gap:5px"><button class="eb" onclick="if(E.meds[0])E.meds.forEach(m=>{m.dur=E.meds[0].dur;m.u=E.meds[0].u});renderEyeEmr()">Apply 1st Dur</button><button class="eb eb-p" onclick="E.meds.push({n:'',d:'',f:'1-0-1 (BID)',dur:'5',u:'Days',note:''});renderEyeEmr()">+ Med</button></div></div>
+            <table class="tb"><thead><tr><th>#</th><th>Medicine</th><th>Dose</th><th>Freq</th><th>Duration</th><th>Notes</th><th></th></tr></thead><tbody>
+              ${E.meds.map((m,i)=>`<tr><td>${i+1}</td><td><input class="ei" value="${m.n}" onchange="E.meds[${i}].n=this.value"></td><td><input class="ei" value="${m.d}" onchange="E.meds[${i}].d=this.value"></td><td><select class="es" onchange="E.meds[${i}].f=this.value">${opt(O.freq,m.f)}</select></td>
+              <td style="display:flex;gap:3px"><input class="ei" style="width:45px" value="${m.dur}" onchange="E.meds[${i}].dur=this.value"><select class="es" onchange="E.meds[${i}].u=this.value"><option ${m.u==='Days'?'selected':''}>Days</option><option ${m.u==='Weeks'?'selected':''}>Weeks</option></select></td>
+              <td><input class="ei" value="${m.note}" onchange="E.meds[${i}].note=this.value"></td><td><button class="eb" onclick="E.meds.splice(${i},1);renderEyeEmr()">×</button></td></tr>`).join('')}
+            </tbody></table>
+            <div class="er" style="margin-top:8px">
+              <div><small>Next Review</small><input type="date" class="ei" value="${E.rev}" onchange="E.rev=this.value"></div>
+              <div><small>Print Mode</small><select class="es" onchange="E.pMode=this.value">${['Complete Letterhead','Only Prescription','Only Treatment','RGHS / Panel'].map(x=>`<option ${E.pMode===x?'selected':''}>${x}</option>`).join('')}</select></div>
+              <label style="display:flex;align-items:end;gap:5px;padding-bottom:5px"><input type="checkbox" ${E.sms?'checked':''} onchange="E.sms=this.checked"> Send SMS/Email</label>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px"><button class="eb eb-p" onclick="saveEyeEmr(1)">Save & Print</button><button class="eb eb-a" onclick="saveEyeEmr(0)">Save Only</button></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ec" style="background:#fef3c7;border-color:#f59e0b">
+            <div class="et" style="color:#92400e">Waiting Eye Queue (${wQ.length})</div>
+            ${wQ.map((q,i)=>`<div style="background:#fff;border:1px solid #f59e0b;border-radius:5px;padding:6px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center"><div><b>${q.patientName}</b><div style="font-size:11px">${q.token}</div></div><button class="eb eb-p" onclick="openArvionEyeEmr(arvionDocWorkspace.queue[${i}])">Load</button></div>`).join('')||'No waiting patients.'}
+          </div>
+          <div class="ec">
+            <div class="et">Past Visits (${recs.length})</div>
+            ${recs.slice().reverse().map((x,i)=>`<div style="border-bottom:1px solid #e2e8f0;padding:5px 0;font-size:11.5px"><b>${x.dt}</b> • ${x.note.final||x.note.prov||'Consult'}<br>RE: ${x.newG.reD.sph||'--'} | LE: ${x.newG.leD.sph||'--'} <button class="eb" style="padding:1px 6px;font-size:10.5px" onclick="E=JSON.parse(JSON.stringify(db('arvion_eye_emr_records',[])[${recs.length-1-i}]));renderEyeEmr()">Load</button></div>`).join('')||'None.'}
+          </div>
+        </div>
+      </div>
+    </div><div id="em-modal"></div>`;
+    window.E = E;
+  };
+
+  window.eyeM = t => {
+    const h = document.getElementById('em-modal'); if (!h) return;
+    const recs = db('arvion_eye_emr_records', []).filter(x => !E.pt.name || x.pt.name === E.pt.name);
+    const map = {
+      pt: `<h3>Edit Patient</h3><div class="er">${[['name','Name'],['mobile','Mobile'],['age','Age'],['gender','Gender'],['wt','Weight'],['ht','Height'],['bg','Blood Group'],['allergy','Allergy']].map(([k,l])=>`<div><small>${l}</small><input class="ei" value="${E.pt[k]||''}" onchange="E.pt['${k}']=this.value"></div>`).join('')}</div>`,
+      sketch: `<h3>Handwritten Rx</h3><div style="margin-bottom:6px;display:flex;gap:6px">${['#0f172a','#0f766e','#dc2626'].map(c=>`<button style="width:20px;height:20px;border-radius:50%;background:${c};border:0" onclick="window._pc='${c}'"></button>`).join('')}<button class="eb" onclick="document.getElementById('ecv').getContext('2d').clearRect(0,0,600,250)">Clear</button><button class="eb eb-p" onclick="E.sketch=document.getElementById('ecv').toDataURL();document.getElementById('em-modal').innerHTML=''">Save</button></div><canvas id="ecv" width="600" height="250" style="border:1px solid #0f766e;width:100%;touch-action:none"></canvas>`,
+      time: `<h3>Visit Timeline</h3><table class="tb"><thead><tr><th>Date</th><th>Complaints</th><th>Diagnosis</th><th>Glasses</th><th>Meds</th></tr></thead><tbody>${recs.map(x=>`<tr><td>${x.dt}</td><td>${x.comp.join(', ')}</td><td>${x.note.final||x.note.prov||'—'}</td><td>${x.newG.reD.sph||'0'}/${x.newG.leD.sph||'0'}</td><td>${x.meds.map(m=>m.n).filter(Boolean).join(', ')}</td></tr>`).join('')||'<tr><td colspan="5">No records</td></tr>'}</tbody></table>`,
+      lab: `<h3>Lab Tests</h3><div style="display:flex;gap:6px;margin-bottom:6px"><input id="eo" class="ei" placeholder="e.g. OCT, Perimetry"><button class="eb eb-p" onclick="const v=document.getElementById('eo').value.trim();if(v){E.labs.push(v);eyeM('lab');renderEyeEmr();}">Add</button></div>${E.labs.map((x,i)=>`<span class="tg">${x} <b onclick="E.labs.splice(${i},1);eyeM('lab');renderEyeEmr()">×</b></span>`).join('')}`,
+      proc: `<h3>Eye Procedures</h3><div style="display:flex;gap:6px;margin-bottom:6px"><input id="eo" class="ei" placeholder="e.g. Syringing, FB Removal"><button class="eb eb-p" onclick="const v=document.getElementById('eo').value.trim();if(v){E.procs.push(v);eyeM('proc');renderEyeEmr();}">Add</button></div>${E.procs.map((x,i)=>`<span class="tg">${x} <b onclick="E.procs.splice(${i},1);eyeM('proc');renderEyeEmr()">×</b></span>`).join('')}`,
+      refer: `<h3>Refer Patient</h3><div class="er"><div><small>Hospital</small><input class="ei" value="${E.ref.hosp}" onchange="E.ref.hosp=this.value"></div><div><small>Doctor</small><input class="ei" value="${E.ref.doc}" onchange="E.ref.doc=this.value"></div><div><small>Date</small><input type="date" class="ei" value="${E.ref.dt}" onchange="E.ref.dt=this.value"></div></div><textarea class="ex" placeholder="Reason" onchange="E.ref.why=this.value">${E.ref.why}</textarea>`,
+      bill: `<h3>Quick OPD Charge</h3><div class="er"><div><small>Service</small><input class="ei" value="Eye Consultation"></div><div><small>Fee (₹)</small><input id="eb-a" class="ei" value="500"></div></div><button class="eb eb-p" onclick="alert('Billed ₹'+document.getElementById('eb-a').value);document.getElementById('em-modal').innerHTML=''">Save Bill</button>`
+    };
+    h.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px"><div style="background:#fff;border-radius:8px;max-width:680px;width:100%;padding:16px;border:2px solid #134e4a">${map[t]||''}<div style="text-align:right;margin-top:10px"><button class="eb" onclick="document.getElementById('em-modal').innerHTML='';renderEyeEmr()">Close</button></div></div></div>`;
+    if (t === 'sketch') { const c = document.getElementById('ecv'), x = c.getContext('2d'); let d = 0; window._pc = '#0f172a'; c.onpointerdown = e => { d=1; x.beginPath(); x.moveTo(e.offsetX,e.offsetY); }; c.onpointermove = e => { if(d){ x.strokeStyle=window._pc; x.lineWidth=2; x.lineTo(e.offsetX,e.offsetY); x.stroke(); } }; c.onpointerup = () => d=0; }
+  };
+
+  window.saveEyeEmr = pr => {
+    const all = db('arvion_eye_emr_records', []), entry = { ...JSON.parse(JSON.stringify(E)), dt: new Date().toLocaleDateString('en-IN') };
+    all.push(entry); sv('arvion_eye_emr_records', all);
+    if (typeof arvionDocWorkspace !== 'undefined' && arvionDocWorkspace.queue) {
+      const m = arvionDocWorkspace.queue.find(q => q.patientName === E.pt.name && q.status !== 'Completed');
+      if (m) m.status = 'Completed';
+      sv('arvion_doc_workspace', arvionDocWorkspace);
+      if (typeof renderArvionDoctorDashboard === 'function') renderArvionDoctorDashboard();
+    }
+    renderEyeEmr();
+    if (!pr) return alert('Saved & marked completed.');
+    const w = window.open('', '_blank', 'width=800,height=850');
+    w.document.write(`<html><body style="font:12.5px Arial;padding:24px"><h2 style="color:#134e4a;margin:0">ArvionHIMS — Ophthalmology Rx</h2><p><b>Patient:</b> ${entry.pt.name} (${entry.pt.uhid}) | <b>Date:</b> ${entry.dt} | <b>Dx:</b> ${entry.note.final||entry.note.prov||'—'}</p>
+      <table border="1" cellspacing="0" cellpadding="5" width="100%"><tr><th>Eye</th><th>Dist SPH/CYL/AXIS</th><th>Vision</th><th>Near Add</th><th>IOP</th><th>Lens/Fundus</th></tr>
+      <tr><td>RE</td><td>${entry.newG.reD.sph||'—'} / ${entry.newG.reD.cyl||'—'} / ${entry.newG.reD.axis||'—'}</td><td>${entry.newG.reD.vis||'—'}</td><td>${entry.newG.reN.sph||'—'}</td><td>${entry.slit.iopRe||'—'}</td><td>${entry.slit.re.lens||'—'} / ${entry.slit.re.fundus||'—'}</td></tr>
+      <tr><td>LE</td><td>${entry.newG.leD.sph||'—'} / ${entry.newG.leD.cyl||'—'} / ${entry.newG.leD.axis||'—'}</td><td>${entry.newG.leD.vis||'—'}</td><td>${entry.newG.leN.sph||'—'}</td><td>${entry.slit.iopLe||'—'}</td><td>${entry.slit.le.lens||'—'} / ${entry.slit.le.fundus||'—'}</td></tr></table>
+      <h4>Medicines</h4><table border="1" cellspacing="0" cellpadding="5" width="100%"><tr><th>Medicine</th><th>Dose</th><th>Freq</th><th>Duration</th><th>Note</th></tr>
+      ${entry.meds.filter(m=>m.n).map(m=>`<tr><td>${m.n}</td><td>${m.d}</td><td>${m.f}</td><td>${m.dur} ${m.u}</td><td>${m.note}</td></tr>`).join('')||'<tr><td colspan="5">None</td></tr>'}</table>
+      ${entry.sketch?`<img src="${entry.sketch}" style="max-height:150px;margin-top:8px">`:''}<p><b>Advice:</b> ${entry.note.advice||'—'} | <b>Review:</b> ${entry.rev||'As needed'}</p><script>onload=()=>print()<\/script></body></html>`);
+    w.document.close();
+  };
+
+  document.addEventListener('DOMContentLoaded', renderEyeEmr);
+})();
+</script>
 </body>
 </html>
