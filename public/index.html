@@ -18913,6 +18913,7 @@ async function loadOpdQueue() {
 }
 
 function renderOpdQueueTable(visits) {
+  if (Array.isArray(visits)) localStorage.setItem('arvion_opd_queue', JSON.stringify(visits));
   const tbody = document.getElementById("opd-queue-body");
   if (!tbody) return;
 
@@ -25419,6 +25420,66 @@ window.sendArvionFollowUpReminder = function(idx) {
 };
 
 window.renderArvionDoctorDashboard = function() {
+  // Auto-bind logged-in doctor profile & sync Reception OPD bookings for this doctor/department
+  const cu = (typeof currentUser !== 'undefined' && currentUser) || JSON.parse(localStorage.getItem('arvion_current_user') || 'null');
+  if (cu && String(cu.role || '').toUpperCase() === 'DOCTOR') {
+    if (cu.name && cu.name !== 'Doctor Portal') arvionDocWorkspace.doctorName = cu.name;
+    if (cu.spec) arvionDocWorkspace.specialty = cu.spec;
+  }
+
+  const activeDocName = (arvionDocWorkspace.doctorName || '').toLowerCase();
+  const activeSpec = (arvionDocWorkspace.specialty || '').toLowerCase();
+  const ddQ = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]');
+  const opdQ = JSON.parse(localStorage.getItem('arvion_opd_queue') || '[]');
+
+  const matchesDoctorOrDept = (docField, deptField) => {
+    const dStr = String(docField || '').toLowerCase();
+    const sStr = String(deptField || '').toLowerCase();
+    if (activeDocName && dStr && (dStr.includes(activeDocName) || activeDocName.includes(dStr))) return true;
+    if (activeSpec && sStr && (sStr.includes(activeSpec) || activeSpec.includes(sStr))) return true;
+    if (activeSpec.includes('ophthalm') && (sStr.includes('eye') || sStr.includes('ophthalm'))) return true;
+    if (activeSpec.includes('dent') && sStr.includes('dent')) return true;
+    return false;
+  };
+
+  let newlySyncedCount = 0;
+  ddQ.filter(p => matchesDoctorOrDept(p.docName, p.spec) && p.status !== 'Cancelled').forEach(p => {
+    if (!arvionDocWorkspace.queue.some(q => q._extId === p.id)) {
+      arvionDocWorkspace.queue.unshift({
+        _extId: p.id,
+        token: p.slot || 'OPD',
+        patientName: p.pname,
+        facility: (p.spec || arvionDocWorkspace.specialty || 'OPD') + ' • ' + (p.mode || 'Clinic Visit'),
+        reason: (p.vtype || 'Walk-In') + (p.phone ? ' • ' + p.phone : ''),
+        slotType: String(p.vtype || '').toLowerCase().includes('appoint') ? 'booked' : 'walkin',
+        status: p.status === 'Rx Ready' ? 'Completed' : 'Waiting'
+      });
+      newlySyncedCount++;
+    }
+  });
+
+  opdQ.filter(o => matchesDoctorOrDept(o.doctor, o.department)).forEach(o => {
+    const extKey = o.opdId || ('OPD-' + o.patientName);
+    if (!arvionDocWorkspace.queue.some(q => q._extId === extKey || q.patientName === o.patientName)) {
+      arvionDocWorkspace.queue.unshift({
+        _extId: extKey,
+        token: o.tokenNo ? '#' + o.tokenNo : (o.slot || 'OPD'),
+        patientName: o.patientName,
+        facility: (o.department || arvionDocWorkspace.specialty || 'OPD'),
+        reason: (o.visitType || 'Walk-In') + (o.mobile ? ' • ' + o.mobile : ''),
+        slotType: String(o.visitType || '').toLowerCase().includes('appoint') ? 'booked' : 'walkin',
+        status: 'Waiting'
+      });
+      newlySyncedCount++;
+    }
+  });
+
+  if (newlySyncedCount > 0) {
+    localStorage.setItem('arvion_doc_workspace', JSON.stringify(arvionDocWorkspace));
+    if (typeof showToast === 'function') {
+      showToast(`New OPD Alert: ${newlySyncedCount} patient(s) assigned to ${arvionDocWorkspace.doctorName || 'your department'}!`);
+    }
+  }
   const nameEl = document.getElementById('doc-dash-name');
   const specEl = document.getElementById('doc-dash-specialty');
   const dutyEl = document.getElementById('doc-duty-status');
