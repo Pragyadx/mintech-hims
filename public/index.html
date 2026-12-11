@@ -3229,6 +3229,7 @@
       <i class="fa-solid fa-notes-medical" style="font-size: 13px;"></i>
       <span>OPD Desk</span>
     </button>
+    <button type="button" id="btn-opd-doc-desk" onclick="toggleOpdDoctorDesk(true)" style="background:#f8f7f3;color:#134e4a;border:1px solid #134e4a;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><i class="fa-solid fa-user-doctor"></i> Doctor Desk</button>
 
     <!-- 2. Investigations -->
     <button type="button" id="btn-sub-inv" class="opd-ribbon-btn" onclick="switchOpdSubView('investigations')" 
@@ -3478,6 +3479,69 @@
 </form>
 </div>
 </div> <!-- Closes OPD Desk Grid -->
+<div id="opd-doctor-desk-view" style="display:none;background:#f8f7f3;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
+    <strong style="font-size:14px;color:#134e4a;"><i class="fa-solid fa-stethoscope"></i> Doctor Desk &amp; Queue</strong>
+    <button type="button" onclick="toggleOpdDoctorDesk(false)" style="background:#134e4a;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;">&larr; Back</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:190px 1fr 280px;gap:10px;align-items:start;">
+    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+      <div style="background:#134e4a;color:#fff;padding:8px 10px;font-size:11.5px;"><div id="dd-slot-date" style="font-weight:700;"></div><div id="dd-slot-doc-label" style="opacity:.9;">Select a doctor</div></div>
+      <div id="dd-slot-list" style="max-height:420px;overflow-y:auto;padding:5px;"></div>
+    </div>
+
+    <div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:10px;">
+        <div id="dd-doctor-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px;">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #d97706;border-radius:8px;padding:8px 10px;">New Walk-In: <strong id="dd-count-walkin" style="color:#134e4a;font-size:16px;">0</strong></div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #134e4a;border-radius:8px;padding:8px 10px;">Appointment: <strong id="dd-count-appt" style="color:#134e4a;font-size:16px;">0</strong></div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">
+        <div id="dd-status-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" onclick="setDdFilter('All',this)" class="dd-tab" style="background:#134e4a;color:#fff;border:1px solid #134e4a;padding:2px 8px;border-radius:10px;font-size:11px;cursor:pointer;">All (<span id="dd-f-all">0</span>)</button>
+          <button type="button" onclick="setDdFilter('Waiting',this)" class="dd-tab" style="background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:2px 8px;border-radius:10px;font-size:11px;cursor:pointer;">Waiting (<span id="dd-f-wait">0</span>)</button>
+          <button type="button" onclick="setDdFilter('Rx Ready',this)" class="dd-tab" style="background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:2px 8px;border-radius:10px;font-size:11px;cursor:pointer;">Rx Ready (<span id="dd-f-rx">0</span>)</button>
+          <button type="button" onclick="setDdFilter('Cancelled',this)" class="dd-tab" style="background:#f8f7f3;color:#134e4a;border:1px solid #cbd5e1;padding:2px 8px;border-radius:10px;font-size:11px;cursor:pointer;">Cancelled (<span id="dd-f-canc">0</span>)</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+          <thead><tr style="background:#f8f7f3;color:#134e4a;text-align:left;"><th style="padding:6px;">SN</th><th style="padding:6px;">Patient</th><th style="padding:6px;">Type</th><th style="padding:6px;">Slot</th><th style="padding:6px;">Status</th><th style="padding:6px;">Actions</th></tr></thead>
+          <tbody id="dd-patient-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <form id="dd-appt-form" onsubmit="saveDdPatient(event)" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:11.5px;">
+      <strong style="color:#134e4a;display:block;margin-bottom:8px;">Add Patient Appointment</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <input id="dd-abha-addr" placeholder="ABHA Address" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-abha-num" placeholder="ABHA Number" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-phone" type="tel" placeholder="Phone*" required style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-pname" placeholder="Patient Name*" required style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <select id="dd-gender" required style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;"><option value="">Gender*</option><option>Male</option><option>Female</option><option>Other</option></select>
+        <input id="dd-age" placeholder="Age (e.g. 28 Y)" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-weight" placeholder="Weight (kg)" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-height" placeholder="Height (cm)" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-sdw" placeholder="S/D/W of" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+        <input id="dd-time" type="time" value="10:00" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;">
+      </div>
+      <input id="dd-address" placeholder="Patient Address" style="padding:5px;border:1px solid #cbd5e1;border-radius:4px;width:100%;margin-top:6px;">
+      <div style="display:flex;gap:8px;margin-top:6px;color:#134e4a;font-weight:600;">
+        <label><input type="radio" name="dd_vtype" value="Walk-In" checked> Walk-In</label>
+        <label><input type="radio" name="dd_vtype" value="Appointment"> Appointment</label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;color:#475569;">
+        <label><input type="radio" name="dd_mode" value="Clinic Visit" checked> Clinic Visit</label>
+        <label><input type="radio" name="dd_mode" value="Video Calling"> Video Calling</label>
+      </div>
+      <button type="submit" style="margin-top:8px;width:100%;background:#134e4a;color:#fff;border:none;padding:7px;border-radius:6px;font-weight:600;cursor:pointer;">+ Book for Selected Doctor</button>
+    </form>
+  </div>
+</div>
 
 <!-- ===================================================== -->
 <!-- CARD: ArvionINVESTIGATIONS SUB-VIEW                 -->
@@ -12583,8 +12647,119 @@
   const _origSaveSaDoctor = window.saveSaDoctor;
   window.saveSaDoctor = function(e) { _origSaveSaDoctor(e); syncSaDoctorsToOpd(); };
   document.addEventListener('click', e => { if (e.target.closest('[onclick*="opd"]')) setTimeout(syncSaDoctorsToOpd, 50); });
-  syncSaDoctorsToOpd();
-    // ==========================================
+  syncSaDoctorsToOpd(); 
+var ddDocIdx = 0, ddSlot = '10:00', ddFilter = 'All';
+function toggleOpdDoctorDesk(show) {
+  document.getElementById('opd-doctor-desk-view').style.display = show ? 'block' : 'none';
+  var btn = document.getElementById('btn-opd-doc-desk');
+  btn.style.background = show ? '#134e4a' : '#f8f7f3';
+  btn.style.color = show ? '#fff' : '#134e4a';
+  if (show) renderDoctorDesk();
+}
+
+function selectDdDoctor(i) {
+  ddDocIdx = i;
+  var d = JSON.parse(localStorage.getItem('arvion_doctors') || '[]')[i];
+  if (d) document.querySelectorAll('select').forEach(function(s) {
+    Array.from(s.options).forEach(function(o, k) { if (o.text.includes(d.dname)) s.selectedIndex = k; });
+  });
+  renderDoctorDesk();
+}
+
+function selectDdSlot(t) {
+  ddSlot = t;
+  document.getElementById('dd-time').value = t;
+  renderDoctorDesk();
+}
+
+function setDdFilter(st, el) {
+  ddFilter = st;
+  document.querySelectorAll('#dd-status-tabs .dd-tab').forEach(function(b) {
+    b.style.background = '#f8f7f3'; b.style.color = '#134e4a'; b.style.borderColor = '#cbd5e1';
+  });
+  if (el) { el.style.background = '#134e4a'; el.style.color = '#fff'; el.style.borderColor = '#134e4a'; }
+  renderDoctorDesk();
+}
+
+function updateDdStatus(id, status) {
+  var q = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]').map(function(p) {
+    if (p.id === id) p.status = status;
+    return p;
+  });
+  localStorage.setItem('arvion_dd_queue', JSON.stringify(q));
+  renderDoctorDesk();
+}
+
+function saveDdPatient(e) {
+  e.preventDefault();
+  var d = JSON.parse(localStorage.getItem('arvion_doctors') || '[]')[ddDocIdx];
+  if (!d) return;
+  var q = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]');
+  q.push({
+    id: 'DD-' + Date.now(), docEmail: d.email, docName: d.dname, spec: d.spec,
+    abhaAddr: document.getElementById('dd-abha-addr').value,
+    abhaNum: document.getElementById('dd-abha-num').value,
+    phone: document.getElementById('dd-phone').value,
+    pname: document.getElementById('dd-pname').value,
+    gender: document.getElementById('dd-gender').value,
+    age: document.getElementById('dd-age').value,
+    weight: document.getElementById('dd-weight').value,
+    height: document.getElementById('dd-height').value,
+    sdw: document.getElementById('dd-sdw').value,
+    address: document.getElementById('dd-address').value,
+    slot: document.getElementById('dd-time').value || ddSlot,
+    status: 'Waiting',
+    vtype: document.querySelector('input[name="dd_vtype"]:checked').value,
+    mode: document.querySelector('input[name="dd_mode"]:checked').value
+  });
+  localStorage.setItem('arvion_dd_queue', JSON.stringify(q));
+  e.target.reset();
+  document.getElementById('dd-time').value = ddSlot;
+  renderDoctorDesk();
+}
+
+function renderDoctorDesk() {
+  var list = JSON.parse(localStorage.getItem('arvion_doctors') || '[]');
+  if (ddDocIdx >= list.length) ddDocIdx = 0;
+  var d = list[ddDocIdx];
+
+  document.getElementById('dd-doctor-cards').innerHTML = list.length ? list.map(function(x, i) {
+    var ini = (x.dname || 'DR').replace(/^Dr\.?\s*/i, '').slice(0, 2).toUpperCase();
+    return '<div onclick="selectDdDoctor(' + i + ')" style="cursor:pointer;text-align:center;padding:8px;border-radius:8px;border:2px solid ' + (i === ddDocIdx ? '#134e4a' : '#e2e8f0') + ';background:' + (i === ddDocIdx ? '#f8f7f3' : '#fff') + ';">' +
+      '<div style="width:40px;height:40px;margin:0 auto 4px;border-radius:50%;background:#134e4a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">' + ini + '</div>' +
+      '<div style="font-size:11.5px;font-weight:700;color:#134e4a;">' + x.dname + '</div>' +
+      '<div style="font-size:10px;color:#475569;">' + x.spec + '</div></div>';
+  }).join('') : '<div style="padding:10px;color:#64748b;font-size:12px;">No doctors registered yet.</div>';
+
+  var docQ = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]').filter(function(p) { return d && p.docEmail === d.email; });
+  document.getElementById('dd-slot-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  document.getElementById('dd-slot-doc-label').textContent = d ? (d.dname + ' • ' + d.spec) : 'Select a doctor';
+
+  var times = [];
+  for (var h = 9; h <= 19; h++) ['00', '15', '30', '45'].forEach(function(m) { times.push((h < 10 ? '0' : '') + h + ':' + m); });
+  document.getElementById('dd-slot-list').innerHTML = times.map(function(t) {
+    var b = docQ.filter(function(p) { return p.slot === t && p.status !== 'Cancelled'; });
+    return '<div onclick="selectDdSlot(\'' + t + '\')" style="display:flex;justify-content:space-between;padding:4px 7px;margin-bottom:2px;border-radius:4px;font-size:11px;cursor:pointer;background:' + (ddSlot === t ? '#134e4a' : b.length ? '#ecfdf5' : '#f8f7f3') + ';color:' + (ddSlot === t ? '#fff' : '#1e293b') + ';">' +
+      '<b>' + t + '</b><span>' + (b.length ? b.map(function(x) { return x.pname; }).join(', ') : 'Available') + '</span></div>';
+  }).join('');
+
+  document.getElementById('dd-count-walkin').textContent = docQ.filter(function(p) { return p.vtype === 'Walk-In'; }).length;
+  document.getElementById('dd-count-appt').textContent = docQ.filter(function(p) { return p.vtype === 'Appointment'; }).length;
+  document.getElementById('dd-f-all').textContent = docQ.length;
+  document.getElementById('dd-f-wait').textContent = docQ.filter(function(p) { return p.status === 'Waiting'; }).length;
+  document.getElementById('dd-f-rx').textContent = docQ.filter(function(p) { return p.status === 'Rx Ready'; }).length;
+  document.getElementById('dd-f-canc').textContent = docQ.filter(function(p) { return p.status === 'Cancelled'; }).length;
+
+  var rows = ddFilter === 'All' ? docQ : docQ.filter(function(p) { return p.status === ddFilter; });
+  document.getElementById('dd-patient-tbody').innerHTML = rows.length ? rows.map(function(p, i) {
+    return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + (i + 1) + '</td>' +
+      '<td style="padding:6px;"><b>' + p.pname + '</b><br><span style="font-size:10px;color:#64748b;">' + p.phone + ' • ' + p.mode + '</span></td>' +
+      '<td style="padding:6px;">' + p.vtype + '</td><td style="padding:6px;">' + p.slot + '</td><td style="padding:6px;">' + p.status + '</td>' +
+      '<td style="padding:6px;"><button type="button" onclick="updateDdStatus(\'' + p.id + '\',\'Rx Ready\')" style="background:#134e4a;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:10px;cursor:pointer;">Rx</button> ' +
+      '<button type="button" onclick="updateDdStatus(\'' + p.id + '\',\'Cancelled\')" style="background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;padding:2px 6px;border-radius:4px;font-size:10px;cursor:pointer;">Cancel</button></td></tr>';
+  }).join('') : '<tr><td colspan="6" style="padding:12px;text-align:center;color:#64748b;">No patients queued yet.</td></tr>';
+}
+ // ==========================================
   // IPD DISCHARGE SUMMARY CONTROLLER
   // ==========================================
   const ipdDischargeTemplates = {
