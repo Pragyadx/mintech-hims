@@ -28999,37 +28999,42 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   window.openArvionEyeEmr = p => {
-    if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
-      p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
+  if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
+    p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
+  }
+
+  // 1. Switch to Doctor Desk tab
+  const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
+  const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
+  if (deskNav) deskNav.click();
+
+  // 2. Mount Eye EMR and hide the 12-module Doctor Desk panels underneath
+  setTimeout(() => {
+    let root = document.getElementById('arvion-eye-emr-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'arvion-eye-emr-root';
+    }
+    const profileTabBtn = [...document.querySelectorAll('button,a,div')].find(el => el.textContent.trim() === '1. My Profile' && el.offsetParent !== null);
+    if (profileTabBtn && profileTabBtn.parentElement && profileTabBtn.parentElement.parentElement) {
+      const deskContainer = profileTabBtn.parentElement.parentElement;
+      deskContainer.insertBefore(root, profileTabBtn.parentElement);
+      [...deskContainer.children].forEach(ch => {
+        if (ch !== root && !ch.textContent.trim().startsWith('Doctor Desk')) {
+          ch.dataset.prevDisplay = ch.style.display;
+          ch.style.display = 'none';
+        }
+      });
     }
 
-    // 1. Switch to Doctor Desk tab
-    const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
-    const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
-    if (deskNav) deskNav.click();
-
-    // 2. Move #arvion-eye-emr-root right above the visible "1. My Profile" tab bar inside Doctor Desk
-    setTimeout(() => {
-      let root = document.getElementById('arvion-eye-emr-root');
-      if (!root) {
-        root = document.createElement('div');
-        root.id = 'arvion-eye-emr-root';
-      }
-      const profileTabBtn = [...document.querySelectorAll('button,a,div')].find(el => el.textContent.trim() === '1. My Profile' && el.offsetParent !== null);
-      if (profileTabBtn && profileTabBtn.parentElement && profileTabBtn.parentElement.parentElement) {
-        profileTabBtn.parentElement.parentElement.insertBefore(root, profileTabBtn.parentElement);
-      } else {
-        document.body.appendChild(root);
-      }
-
-      if (p) {
-        E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
-        E.comp = p.complaint ? [p.complaint] : [];
-      }
-      renderEyeEmr();
-      root.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
-  };
+    if (p) {
+      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+      E.comp = p.complaint ? [p.complaint] : [];
+    }
+    renderEyeEmr();
+    root.scrollIntoView({ behavior: 'smooth' });
+  }, 60);
+};
   window.renderEyeEmr = () => {
     const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
     const recs = db('arvion_eye_emr_records', []).filter(x => !E.pt.name || x.pt.name === E.pt.name);
@@ -29189,8 +29194,19 @@ alert('Standard hospital certificate formats are active and ready.');
       ${entry.sketch?`<img src="${entry.sketch}" style="max-height:150px;margin-top:8px">`:''}<p><b>Advice:</b> ${entry.note.advice||'—'} | <b>Review:</b> ${entry.rev||'As needed'}</p><script>onload=()=>print()<\/script></body></html>`);
     w.document.close();
   };
-
-  document.addEventListener('DOMContentLoaded', renderEyeEmr);
+  document.addEventListener('click', e => {
+    const nav = e.target.closest('a,button,li,[onclick]');
+    if (nav && nav.textContent.trim() === 'Doctor Desk' && e.isTrusted) {
+      const root = document.getElementById('arvion-eye-emr-root');
+      if (root && root.parentElement) {
+        [...root.parentElement.children].forEach(ch => {
+          if (ch !== root && ch.style.display === 'none') ch.style.display = ch.dataset.prevDisplay || '';
+        });
+        root.innerHTML = '';
+      }
+    }
+  });
+document.addEventListener('DOMContentLoaded', renderEyeEmr);
 })();
 </script>
 </body>
