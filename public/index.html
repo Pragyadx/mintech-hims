@@ -25420,7 +25420,7 @@ window.sendArvionFollowUpReminder = function(idx) {
 };
 
 window.renderArvionDoctorDashboard = function() {
-  // Auto-bind logged-in doctor profile & sync Reception OPD bookings for this doctor/department
+  // Auto-bind logged-in doctor profile & sync Reception OPD bookings (Backend API + LocalStorage)
   const cu = (typeof currentUser !== 'undefined' && currentUser) || JSON.parse(localStorage.getItem('arvion_current_user') || 'null');
   if (cu && String(cu.role || '').toUpperCase() === 'DOCTOR') {
     if (cu.name && cu.name !== 'Doctor Portal') arvionDocWorkspace.doctorName = cu.name;
@@ -25429,8 +25429,6 @@ window.renderArvionDoctorDashboard = function() {
 
   const activeDocName = (arvionDocWorkspace.doctorName || '').toLowerCase();
   const activeSpec = (arvionDocWorkspace.specialty || '').toLowerCase();
-  const ddQ = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]');
-  const opdQ = JSON.parse(localStorage.getItem('arvion_opd_queue') || '[]');
 
   const matchesDoctorOrDept = (docField, deptField) => {
     const dStr = String(docField || '').toLowerCase();
@@ -25442,7 +25440,19 @@ window.renderArvionDoctorDashboard = function() {
     return false;
   };
 
+  // Trigger backend OPD queue fetch once per cycle so direct doctor logins get live MongoDB visits
+  if (!window._docApiSyncInProgress && typeof loadOpdQueue === 'function') {
+    window._docApiSyncInProgress = true;
+    Promise.resolve(loadOpdQueue())
+      .then(() => setTimeout(() => renderArvionDoctorDashboard(), 300))
+      .catch(() => {})
+      .finally(() => { setTimeout(() => { window._docApiSyncInProgress = false; }, 5000); });
+  }
+
+  const ddQ = JSON.parse(localStorage.getItem('arvion_dd_queue') || '[]');
+  const opdQ = JSON.parse(localStorage.getItem('arvion_opd_queue') || '[]');
   let newlySyncedCount = 0;
+
   ddQ.filter(p => matchesDoctorOrDept(p.docName, p.spec) && p.status !== 'Cancelled').forEach(p => {
     if (!arvionDocWorkspace.queue.some(q => q._extId === p.id)) {
       arvionDocWorkspace.queue.unshift({
@@ -25458,15 +25468,16 @@ window.renderArvionDoctorDashboard = function() {
     }
   });
 
-  opdQ.filter(o => matchesDoctorOrDept(o.doctor, o.department)).forEach(o => {
-    const extKey = o.opdId || ('OPD-' + o.patientName);
-    if (!arvionDocWorkspace.queue.some(q => q._extId === extKey || q.patientName === o.patientName)) {
+  opdQ.filter(o => matchesDoctorOrDept(o.doctor || o.doctorName, o.department || o.specialty)).forEach(o => {
+    const pName = o.patientName || o.name || 'OPD Patient';
+    const extKey = o._id || o.opdId || ('OPD-' + pName);
+    if (!arvionDocWorkspace.queue.some(q => q._extId === extKey || q.patientName === pName)) {
       arvionDocWorkspace.queue.unshift({
         _extId: extKey,
         token: o.tokenNo ? '#' + o.tokenNo : (o.slot || 'OPD'),
-        patientName: o.patientName,
-        facility: (o.department || arvionDocWorkspace.specialty || 'OPD'),
-        reason: (o.visitType || 'Walk-In') + (o.mobile ? ' • ' + o.mobile : ''),
+        patientName: pName,
+        facility: (o.department || o.specialty || arvionDocWorkspace.specialty || 'OPD'),
+        reason: (o.visitType || 'Walk-In') + (o.mobile || o.phone ? ' • ' + (o.mobile || o.phone) : ''),
         slotType: String(o.visitType || '').toLowerCase().includes('appoint') ? 'booked' : 'walkin',
         status: 'Waiting'
       });
@@ -25476,9 +25487,29 @@ window.renderArvionDoctorDashboard = function() {
 
   if (newlySyncedCount > 0) {
     localStorage.setItem('arvion_doc_workspace', JSON.stringify(arvionDocWorkspace));
-    if (typeof showToast === 'function') {
-      showToast(`New OPD Alert: ${newlySyncedCount} patient(s) assigned to ${arvionDocWorkspace.doctorName || 'your department'}!`);
+  }
+
+  // Visible Live OPD Notification Banner inside Doctor Dashboard
+  const waitingList = arvionDocWorkspace.queue.filter(q => q.status !== 'Completed');
+  const dashRoot = document.getElementById('doctor-clinical-dashboard');
+  if (dashRoot) {
+    let banner = document.getElementById('doc-live-opd-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'doc-live-opd-banner';
+      const firstCard = dashRoot.firstElementChild;
+      if (firstCard && firstCard.nextSibling) dashRoot.insertBefore(banner, firstCard.nextSibling);
+      else dashRoot.prepend(banner);
     }
+    banner.innerHTML = waitingList.length > 0
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">
+           <div><i class="fa-solid fa-bell"></i> <strong>Live OPD Notification (${waitingList.length} Waiting):</strong> ${waitingList.map(w => `${w.patientName} (${w.token})`).join(', ')}</div>
+           <button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;">Refresh Queue</button>
+         </div>`
+      : `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#134e4a;padding:8px 14px;border-radius:8px;margin-bottom:14px;font-size:12.5px;">
+           <div><i class="fa-solid fa-circle-check"></i> Connected to <strong>${arvionDocWorkspace.specialty || 'OPD'}</strong> Reception Queue • No pending OPD patients right now.</div>
+           <button type="button" onclick="window._docApiSyncInProgress=false;renderArvionDoctorDashboard()" style="background:#134e4a;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:11.5px;cursor:pointer;">Sync Now</button>
+         </div>`;
   }
   const nameEl = document.getElementById('doc-dash-name');
   const specEl = document.getElementById('doc-dash-specialty');
