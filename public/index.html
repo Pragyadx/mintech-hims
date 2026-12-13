@@ -29299,6 +29299,8 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     if (cur === 'doc') dpain();
     if (cur === 'fee') fpain();
     if (cur === 'mod') mpain();
+    if (cur === 'open') opain();
+    if (cur === 'tog') tpain();
   }
   draw(); panesHost.appendChild(p9);
 
@@ -29461,6 +29463,52 @@ function mpain(u0 = dunits()[0]) {
     msave(); mpain(u);
   };
   h.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { mst[u] = (mst[u] || []).filter((_, i) => i !== +b.dataset.md); msave(); mpain(u); });
+}
+function opain(u0 = dunits()[0]) {
+  const h = document.getElementById('mh-pane-open'); if (!h) return;
+  const us = dunits(), u = us.includes(u0) ? u0 : us[0];
+  let showList = false;
+  const drawOpen = () => {
+    const ed = JSON.parse(localStorage.getItem('arvion_mh_edit_v1') || '{}');
+    const bs = JSON.parse(localStorage.getItem('arvion_superadmin_branches') || '[]');
+    const slots = mst[u] || [];
+    const list = us.map(nm => {
+      const m = bs.find(x => x.name === nm) || {}, e = ed[nm] || {};
+      return { nm, city: e.city || m.city || '—', phone: e.phone || m.phone || '—', email: e.email || m.email || '—', hrs: `${e.open||'06:00'}–${e.close||'23:00'}` };
+    });
+    h.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;font-size:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#134e4a">↗ Branch Workspace:</b><select id="o-u" style="padding:4px 8px;border:1px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#78350f;font-weight:700">${us.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select><span style="color:#78350f;font-weight:700">${ed[u]?.open||'06:00'}–${ed[u]?.close||'23:00'}</span></div><button type="button" id="o-tog" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:${showList?'#fef3c7':'#134e4a'};color:${showList?'#78350f':'#fef3c7'};font-weight:700;cursor:pointer">${showList?'Duty Shifts':'Branch Directory'}</button></div>${showList?`<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto"><b style="color:#134e4a">Branch Directory (${list.length})</b><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><tr style="background:#f0fdfa;color:#134e4a;text-align:left"><th style="padding:5px">Branch</th><th>City</th><th>Phone</th><th>Hours</th><th></th></tr>${list.map(r=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px"><b>${r.nm}</b><div style="color:#64748b">${r.email}</div></td><td>${r.city}</td><td>${r.phone}</td><td style="color:#78350f;font-weight:700">${r.hrs}</td><td><button type="button" data-pick="${r.nm}" style="cursor:pointer;border:1px solid #0f766e;background:#f0fdfa;color:#134e4a;border-radius:4px;padding:2px 6px">Open</button></td></tr>`).join('')}</table></div>`:`<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto"><b style="color:#78350f">Scheduled Shifts — ${u} (${slots.length})</b><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><tr style="background:#fef3c7;color:#78350f;text-align:left"><th style="padding:5px">Hours</th><th>Days</th><th>Cadence</th><th>Clinician</th><th>Shift</th></tr>${slots.length?slots.map(r=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px"><b>${r.s}–${r.e}</b></td><td style="color:#134e4a;font-weight:700">${(r.dy||[]).join(', ')||'—'}</td><td>${r.sl}</td><td>${r.d||'—'}</td><td>${r.l||r.w||'—'}</td></tr>`).join(''):`<tr><td colspan="5" style="padding:8px;color:#64748b;text-align:center">No shifts recorded</td></tr>`}</table></div>`}</div>`;
+    h.querySelector('#o-u').onchange = e => opain(e.target.value);
+    h.querySelector('#o-tog').onclick = () => { showList = !showList; drawOpen(); };
+    h.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { showList = false; opain(b.dataset.pick); });
+  };
+  drawOpen();
+}
+const TK = 'arvion_mh_status_v1';
+let tst = JSON.parse(localStorage.getItem(TK) || '{}'), tav = '', tEdit = null;
+const tsave = () => localStorage.setItem(TK, JSON.stringify(tst));
+function tpain(u0 = dunits()[0]) {
+  const h = document.getElementById('mh-pane-tog'); if (!h) return;
+  const us = dunits(), u = us.includes(u0) ? u0 : us[0], st = tst[u] || { active: true, leads: [] }, leads = st.leads || [];
+  const curL = leads.find(x => x.id === tEdit) || {}; tav = curL.av || '';
+  const docs = (dst[u] || []).map(s => s.dn || [s.fn, s.ln].filter(Boolean).join(' ')).filter(Boolean);
+  const f = (id, ph, t='text', v='') => `<input id="${id}" type="${t}" placeholder="${ph}" value="${v}" style="padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">`;
+  h.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;font-size:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#134e4a">⏻ Branch State & Coordinators</b><select id="t-u" style="padding:4px 8px;border:1px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#78350f;font-weight:700">${us.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select></div><button type="button" id="t-sw" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:${st.active?'#134e4a':'#fef3c7'};color:${st.active?'#fef3c7':'#78350f'};font-weight:700;cursor:pointer">${st.active?'● Active':'○ Suspended'}</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px"><b style="color:#134e4a">${tEdit?'Edit Coordinator':'Assign Coordinator'}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${f('t-fn','First Name','text',curL.fn)}${f('t-ln','Last Name','text',curL.ln)}${f('t-dn','Alias / Desk','text',curL.dn)}<select id="t-gn" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px"><option value="">Sex</option>${['F','M','Other'].map(g=>`<option ${curL.gn===g?'selected':''}>${g}</option>`).join('')}</select>${f('t-em','Email','email',curL.em)}${f('t-ph','Mobile','tel',curL.ph)}${f('t-pw','Passcode','password',curL.pw)}${f('t-pw2','Confirm','password',curL.pw)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><label style="font-weight:700;color:#78350f">Avatar:<input id="t-f" type="file" accept="image/*"></label><span id="t-p">${tav?`<img src="${tav}" style="height:24px;width:24px;border-radius:50%;object-fit:cover">`:''}</span></div><div style="max-height:110px;overflow-y:auto;background:#faf8f5;border:1px solid #fde68a;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px"><b style="color:#78350f">Linked Clinicians</b>${docs.length?docs.map(d=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="t-dk" value="${d}" ${(curL.dk||[]).includes(d)?'checked':''}> ${d}</label>`).join(''):'<span style="color:#64748b">No clinicians yet</span>'}</div><div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" id="t-cl" style="padding:5px 10px;border-radius:6px;border:1px solid #d97706;background:#fef3c7;color:#78350f;font-weight:700;cursor:pointer">Clear</button><button type="button" id="t-sv" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:#134e4a;color:#fef3c7;font-weight:700;cursor:pointer">${tEdit?'Update':'Save'}</button></div></div><div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto"><b style="color:#78350f">Coordinators (${leads.length})</b><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><tr style="background:#f0fdfa;color:#134e4a;text-align:left"><th style="padding:5px">Name</th><th>Clinicians</th><th>Actions</th></tr>${leads.length?leads.map(r=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px"><b>${r.dn||[r.fn,r.ln].filter(Boolean).join(' ')||'—'}</b><div style="color:#64748b">${r.ph||r.em||''}</div></td><td style="color:#78350f">${(r.dk||[]).join(', ')||'—'}</td><td><button type="button" data-te="${r.id}" style="cursor:pointer;border:1px solid #0f766e;background:#f0fdfa;color:#134e4a;border-radius:4px;padding:2px 6px">✎</button> <button type="button" data-td="${r.id}" style="cursor:pointer;border:1px solid #f59e0b;background:#fef3c7;color:#78350f;border-radius:4px;padding:2px 6px">✕</button></td></tr>`).join(''):`<tr><td colspan="3" style="padding:8px;color:#64748b;text-align:center">No coordinators yet</td></tr>`}</table></div></div></div>`;
+  h.querySelector('#t-u').onchange = e => { tEdit = null; tpain(e.target.value); };
+  h.querySelector('#t-sw').onclick = () => { tst[u] = { active: !st.active, leads }; tsave(); tpain(u); };
+  h.querySelector('#t-f').onchange = e => { const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ tav=r.result; h.querySelector('#t-p').innerHTML=`<img src="${tav}" style="height:24px;width:24px;border-radius:50%;object-fit:cover">`; }; r.readAsDataURL(f); };
+  h.querySelector('#t-cl').onclick = () => { tEdit = null; tpain(u); };
+  h.querySelector('#t-sv').onclick = () => {
+    const g = id => h.querySelector('#'+id).value.trim();
+    const fn=g('t-fn'), ln=g('t-ln'), dn=g('t-dn'), gn=g('t-gn'), em=g('t-em'), ph=g('t-ph'), pw=g('t-pw'), pw2=g('t-pw2');
+    if (!fn && !dn) return alert('Enter name or alias');
+    if (pw && pw2 && pw !== pw2) return alert('Passcodes do not match');
+    const dk = [...h.querySelectorAll('[name="t-dk"]:checked')].map(c => c.value);
+    const rec = { id: tEdit || Date.now().toString(36), fn, ln, dn, gn, em, ph, pw, dk, av: tav };
+    const nextL = tEdit ? leads.map(x => x.id === tEdit ? rec : x) : [...leads, rec];
+    tEdit = null; tst[u] = { active: st.active, leads: nextL }; tsave(); tpain(u);
+  };
+  h.querySelectorAll('[data-te]').forEach(b => b.onclick = () => { tEdit = b.dataset.te; tpain(u); });
+  h.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { tst[u] = { active: st.active, leads: leads.filter(x => x.id !== b.dataset.td) }; tsave(); tpain(u); });
 }
   paintCur(); if (cur === 'fee') fpain();
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
