@@ -29298,6 +29298,7 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     if (cur === 'edit') epaint();
     if (cur === 'doc') dpain();
     if (cur === 'fee') fpain();
+    if (cur === 'mod') mpain();
   }
   draw(); panesHost.appendChild(p9);
 
@@ -29439,6 +29440,28 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     };
     fHost.querySelectorAll('[data-fdel]').forEach(b => b.onclick = () => { fst[unit] = (fst[unit] || []).filter((_, i) => i !== +b.dataset.fdel); fsave(); fpain(unit); });
   }
+  const MK = 'arvion_mh_dept_v1', DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let mst = JSON.parse(localStorage.getItem(MK) || '{}');
+const msave = () => localStorage.setItem(MK, JSON.stringify(mst));
+function mpain(u0 = dunits()[0]) {
+  const h = document.getElementById('mh-pane-mod'); if (!h) return;
+  const u = dunits().includes(u0) ? u0 : dunits()[0], rows = mst[u] || [], us = dunits();
+  const docs = (dst[u] || []).map(s => s.dn || [s.fn, s.ln].filter(Boolean).join(' ')).filter(Boolean);
+  const f = (id, ph, t='text', v='') => `<input id="${id}" type="${t}" placeholder="${ph}" value="${v}" style="padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px">`;
+  h.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;font-size:12px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#134e4a">⊞ Duty Roster & Unit Modules</b><select id="m-u" style="padding:4px 8px;border:1px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#78350f;font-weight:700">${us.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px">${f('m-l','Shift / Unit Label')}${f('m-d','Clinician')}<select id="m-sl" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px"><option>5m</option><option selected>10m</option><option>15m</option><option>30m</option></select><select id="m-w" style="padding:5px;border:1px solid #cbd5e1;border-radius:6px"><option>AM</option><option>PM</option><option>24H</option></select>${f('m-fr','','date')}${f('m-to','','date')}${f('m-s','','time','08:00')}${f('m-e','','time','18:00')}</div><div style="display:flex;flex-wrap:wrap;gap:8px;background:#faf8f5;padding:6px 8px;border-radius:6px;border:1px solid #fde68a"><b style="color:#78350f">Days:</b><label><input type="checkbox" id="m-a"> All</label>${DAYS.map(d=>`<label><input type="checkbox" name="m-dy" value="${d}"> ${d}</label>`).join('')}</div><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><div style="display:flex;flex-wrap:wrap;gap:6px"><b style="color:#134e4a">Copy:</b>${us.filter(x=>x!==u).map(x=>`<label><input type="checkbox" name="m-c" value="${x}"> ${x}</label>`).join('')||'<span style="color:#64748b">—</span>'}</div><div style="display:flex;gap:6px"><button type="button" id="m-x" style="padding:5px 10px;border-radius:6px;border:1px solid #d97706;background:#fef3c7;color:#78350f;font-weight:700;cursor:pointer">Clear</button><button type="button" id="m-g" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:#134e4a;color:#fef3c7;font-weight:700;cursor:pointer">Save</button></div></div></div><div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto"><b style="color:#78350f">Slots (${rows.length})</b><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><tr style="background:#f0fdfa;color:#134e4a;text-align:left"><th style="padding:5px">Label / Doc</th><th>Time</th><th>Days</th><th>Slot</th><th></th></tr>${rows.length?rows.map((r,i)=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px"><b>${r.l||'—'}</b><div style="color:#64748b">${r.d||'—'}</div></td><td>${r.s}–${r.e} (${r.w})</td><td style="color:#78350f;font-weight:700">${r.dy.join(', ')||'—'}</td><td>${r.sl}</td><td><button type="button" data-md="${i}" style="cursor:pointer;border:1px solid #f59e0b;background:#fef3c7;color:#78350f;border-radius:4px;padding:2px 6px">✕</button></td></tr>`).join(''):`<tr><td colspan="5" style="padding:8px;color:#64748b;text-align:center">Empty</td></tr>`}</table></div></div>`;
+  if (docs.length) h.querySelector('#m-d').setAttribute('placeholder', `Clinician (${docs[0]})`);
+  h.querySelector('#m-a').onchange = e => h.querySelectorAll('[name="m-dy"]').forEach(c => c.checked = e.target.checked);
+  h.querySelector('#m-u').onchange = e => mpain(e.target.value);
+  h.querySelector('#m-x').onclick = () => mpain(u);
+  h.querySelector('#m-g').onclick = () => {
+    const g = id => h.querySelector('#'+id).value.trim();
+    const dy = [...h.querySelectorAll('[name="m-dy"]:checked')].map(c => c.value);
+    const item = { l:g('m-l'), d:g('m-d'), sl:g('m-sl'), w:g('m-w'), fr:g('m-fr'), to:g('m-to'), s:g('m-s'), e:g('m-e'), dy };
+    [u, ...[...h.querySelectorAll('[name="m-c"]:checked')].map(c => c.value)].forEach(t => { mst[t] = [...(mst[t] || []), item]; });
+    msave(); mpain(u);
+  };
+  h.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { mst[u] = (mst[u] || []).filter((_, i) => i !== +b.dataset.md); msave(); mpain(u); });
+}
   paintCur(); if (cur === 'fee') fpain();
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
