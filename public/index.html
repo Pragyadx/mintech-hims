@@ -29192,227 +29192,87 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
 <script>
 (() => {
   const KEY = 'arvion_superadmin_branches';
-  const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-  const OPD_ORD = ['Test','Procedure','Consultation','Others','Medicine'];
-  const IPD_ORD = ['Procedures','Investigations','Supplier','Operation Theatre','Others','Medicine','Pathlab','Bed','Consultation/Visit'];
-  const STATES = ['Delhi','Uttar Pradesh','Haryana','Maharashtra','Karnataka','Tamil Nadu','Gujarat','Rajasthan','West Bengal','Telangana'];
-
-  let list = JSON.parse(localStorage.getItem(KEY) || '[]');
-  let view = 'branches', editId = null;
-  const save = () => localStorage.setItem(KEY, JSON.stringify(list));
-
-  const renderAddHospital = (b = {}) => {
-    const inp = (id, lbl, val = '', req = false, type = 'text') =>
-      `<div style="display:grid;grid-template-columns:130px 1fr;align-items:center;gap:8px;margin-bottom:8px;">
-        <label style="font-size:12px;font-weight:700;color:#78350f;">${lbl}${req ? ' *' : ''}</label>
-        <input id="hf-${id}" type="${type}" value="${val || ''}" ${req ? 'required' : ''} style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;box-sizing:border-box;">
-      </div>`;
-
-    return `
-      <div style="display:grid;grid-template-columns:2.2fr 1fr;gap:16px;align-items:start;">
-        <form id="arvion-add-hosp-form" style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:10px;padding:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #fde68a;padding-bottom:10px;margin-bottom:14px;">
-            <h2 style="margin:0;color:#134e4a;font-size:18px;">${editId ? 'Edit Hospital' : 'Add Hospital'}</h2>
-            <button type="button" id="btn-to-branches" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer;">All Branches</button>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px;">
-            ${inp('name','Hospital Name',b.name,true)} ${inp('person','Contact Person',b.person,true)}
-            ${inp('email','Hospital Email ID',b.email,true,'email')} ${inp('address','Address',b.address,true)}
-            ${inp('locality','Locality',b.locality,true)} ${inp('city','City',b.city)}
-            <div style="display:grid;grid-template-columns:130px 1fr;align-items:center;gap:8px;margin-bottom:8px;">
-              <label style="font-size:12px;font-weight:700;color:#78350f;">State</label>
-              <select id="hf-state" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
-                <option value="">Select</option>${STATES.map(s => `<option ${b.state===s?'selected':''}>${s}</option>`).join('')}
-              </select>
-            </div>
-            ${inp('zip','Zip Code',b.zip,true)}
-            ${inp('mobile','Mobile Number',b.mobile,true)} ${inp('cin','CIN No.',b.cin)}
-            ${inp('gst','GST No.',b.gst)} ${inp('services','Services',b.services)}
-            ${inp('notes','Notes',b.notes)}
-            <div style="display:grid;grid-template-columns:130px 1fr;align-items:center;gap:8px;margin-bottom:8px;">
-              <label style="font-size:12px;font-weight:700;color:#78350f;">Paper Size</label>
-              <select id="hf-paper" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">${['A4','A5','Letter'].map(p=>`<option ${b.paper===p?'selected':''}>${p}</option>`).join('')}</select>
-            </div>
-            <div style="display:grid;grid-template-columns:130px 1fr;align-items:center;gap:8px;margin-bottom:8px;">
-              <label style="font-size:12px;font-weight:700;color:#78350f;">Page Orientation</label>
-              <select id="hf-orient" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">${['Portrait','Landscape'].map(o=>`<option ${b.orient===o?'selected':''}>${o}</option>`).join('')}</select>
-            </div>
-            ${inp('copy','Page Copy',b.copy||'1',false,'number')}
-            ${inp('phone','Phone Number',b.phone)}
-          </div>
-
-          <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;">
-            <strong style="color:#134e4a;font-size:14px;display:block;margin-bottom:10px;">Add Timings</strong>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:12px;">
-              <div>
-                <label style="display:block;font-weight:700;color:#78350f;margin-bottom:4px;">Weekly Off</label>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                  ${DAYS.map(d => `<label style="background:#fef3c7;color:#78350f;padding:3px 8px;border-radius:99px;cursor:pointer;"><input type="checkbox" name="hf-off" value="${d}" ${(b.off||[]).includes(d)?'checked':''}> ${d}</label>`).join('')}
-                </div>
-              </div>
-              <div>
-                ${inp('open','Open Time',b.open||'06:00',true,'time')}
-                ${inp('close','Close Time',b.close||'23:00',true,'time')}
-              </div>
-            </div>
-          </div>
-
-          <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:12px;">
-            <div>
-              <strong style="color:#134e4a;display:block;margin-bottom:6px;">OPD Invoice Print Order</strong>
-              ${OPD_ORD.map((k,i) => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span>${k}</span><input data-opd="${k}" type="number" value="${b.opdOrd?.[k]??i+1}" style="width:65px;padding:4px;border:1px solid #cbd5e1;border-radius:4px;"></div>`).join('')}
-            </div>
-            <div>
-              <strong style="color:#134e4a;display:block;margin-bottom:6px;">IPD Invoice Print Order</strong>
-              ${IPD_ORD.map((k,i) => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span>${k}</span><input data-ipd="${k}" type="number" value="${b.ipdOrd?.[k]??i+1}" style="width:65px;padding:4px;border:1px solid #cbd5e1;border-radius:4px;"></div>`).join('')}
-            </div>
-          </div>
-
-          <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:8px;font-size:12px;display:flex;flex-direction:column;gap:8px;">
-            <label><input id="hf-gst-flag" type="checkbox" ${b.showGst?'checked':''}> Show GST on Invoice?</label>
-            <label><input id="hf-ref-flag" type="checkbox" ${b.showRef?'checked':''}> Show Refunded Amount on Invoice? (OPD / IPD)</label>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><b>Upload Prescription Logo</b><input id="hf-logo" type="file" accept="image/*" style="display:block;margin-top:4px;"></div>
-              <div><b>Prescription Background Image</b><input id="hf-bg" type="file" accept="image/*" style="display:block;margin-top:4px;"></div>
-            </div>
-            <div>
-              <b>Do you want logo to print on prescription?</b>
-              ${['None','Full Header','Full Background'].map(m => `<label style="margin-left:10px;"><input type="radio" name="hf-lpos" value="${m}" ${(b.logoPos||'None')===m?'checked':''}> ${m}</label>`).join('')}
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><b>Hospital Images</b><input id="hf-imgs" type="file" multiple accept="image/*" style="display:block;margin-top:4px;"></div>
-              <div><b>Thumbnail Image</b><div id="hf-thumb" style="margin-top:4px;color:#64748b;">${b.logoImg?`<img src="${b.logoImg}" style="height:36px;border-radius:4px;">`:'No image selected'}</div></div>
-            </div>
-          </div>
-
-          <div style="margin-top:14px;display:flex;gap:8px;">
-            <button type="submit" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:8px 20px;font-weight:700;cursor:pointer;">Save</button>
-            <button type="button" id="hf-cancel" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:8px 16px;font-weight:600;cursor:pointer;">Cancel</button>
-          </div>
-        </form>
-
-        <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:10px;padding:14px;">
-          <h3 style="margin:0 0 10px;color:#134e4a;font-size:16px;">Hospital Branches</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:8px;overflow:hidden;">
-            <thead><tr style="background:#fef3c7;color:#78350f;text-align:left;"><th style="padding:8px;">Name</th><th style="padding:8px;">Action</th></tr></thead>
-            <tbody>
-              ${list.length ? list.map(r => `<tr style="border-bottom:1px solid #f1f5f9;">
-                <td style="padding:8px;font-weight:600;color:#134e4a;">${r.name}</td>
-                <td style="padding:8px;"><button type="button" data-edit="${r.id}" style="background:#f0fdfa;color:#134e4a;border:1px solid #99f6e4;border-radius:5px;padding:3px 8px;cursor:pointer;">✎ Edit</button></td>
-              </tr>`).join('') : `<tr><td colspan="2" style="padding:14px;text-align:center;color:#64748b;">No branches yet.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-      </div>`;
-  };
-
-  const renderBranchesList = () => `
-    <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:10px;padding:18px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h2 style="margin:0;color:#134e4a;font-size:18px;">All Branches</h2>
-        <button type="button" id="btn-add-hosp" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:8px 16px;font-weight:700;cursor:pointer;">+ Add Hospital</button>
-      </div>
-      <div style="overflow-x:auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px;">
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
-          <thead><tr style="background:#134e4a;color:#fef3c7;text-align:left;">
-            <th style="padding:9px 10px;">Name</th><th style="padding:9px 10px;">Contact Person</th><th style="padding:9px 10px;">Email</th>
-            <th style="padding:9px 10px;">Address / Locality</th><th style="padding:9px 10px;">City</th><th style="padding:9px 10px;">Timings</th>
-            <th style="padding:9px 10px;">Week Off</th><th style="padding:9px 10px;">Action</th>
-          </tr></thead>
-          <tbody>
-            ${list.length ? list.map(r => `<tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:9px 10px;font-weight:700;color:#134e4a;">${r.name}</td>
-              <td style="padding:9px 10px;">${r.person}</td>
-              <td style="padding:9px 10px;color:#475569;">${r.email}</td>
-              <td style="padding:9px 10px;">${r.address}, ${r.locality}</td>
-              <td style="padding:9px 10px;">${r.city}</td>
-              <td style="padding:9px 10px;white-space:nowrap;">${r.open} - ${r.close}</td>
-              <td style="padding:9px 10px;color:#78350f;">${r.off?.length ? r.off.join(', ') : 'No weekly Off'}</td>
-              <td style="padding:9px 10px;"><button type="button" data-edit="${r.id}" style="background:#f0fdfa;color:#134e4a;border:1px solid #99f6e4;border-radius:5px;padding:3px 8px;cursor:pointer;">✎</button></td>
-            </tr>`).join('') : `<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">No branches added yet. Click "+ Add Hospital".</td></tr>`}
-          </tbody>
-        </table>
-      </div>
-    </div>`;
-
-  window.renderAllBranches = () => {
-    const host = document.getElementById('arvion-all-branches-root');
-    if (!host) return;
-    const cur = editId ? list.find(x => x.id === editId) || {} : {};
-    host.innerHTML = view === 'add' ? renderAddHospital(cur) : renderBranchesList();
-
-    const addBtn = host.querySelector('#btn-add-hosp');
-    if (addBtn) addBtn.onclick = () => { editId = null; view = 'add'; renderAllBranches(); };
-
-    const backBtn = host.querySelector('#btn-to-branches') || host.querySelector('#hf-cancel');
-    if (backBtn) backBtn.onclick = () => { editId = null; view = 'branches'; renderAllBranches(); };
-
-    host.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editId = b.dataset.edit; view = 'add'; renderAllBranches(); });
-
-    const form = host.querySelector('#arvion-add-hosp-form');
-    if (form) {
-      let logoData = cur.logoImg || '';
-      host.querySelector('#hf-logo').onchange = e => {
-        const f = e.target.files[0]; if (!f) return;
-        const rd = new FileReader(); rd.onload = () => { logoData = rd.result; host.querySelector('#hf-thumb').innerHTML = `<img src="${logoData}" style="height:36px;border-radius:4px;">`; }; rd.readAsDataURL(f);
-      };
-      form.onsubmit = e => {
-        e.preventDefault();
-        const g = id => host.querySelector('#hf-' + id)?.value.trim() || '';
-        const opdOrd = {}, ipdOrd = {};
-        host.querySelectorAll('[data-opd]').forEach(i => opdOrd[i.dataset.opd] = i.value);
-        host.querySelectorAll('[data-ipd]').forEach(i => ipdOrd[i.dataset.ipd] = i.value);
-        const rec = {
-          id: editId || ('BR-' + Date.now().toString().slice(-4)),
-          name: g('name'), person: g('person'), email: g('email'), address: g('address'),
-          locality: g('locality'), city: g('city'), state: g('state'), zip: g('zip'),
-          mobile: g('mobile'), cin: g('cin'), gst: g('gst'), services: g('services'),
-          notes: g('notes'), paper: g('paper'), orient: g('orient'), copy: g('copy'),
-          phone: g('phone'), open: g('open'), close: g('close'),
-          off: [...host.querySelectorAll('[name="hf-off"]:checked')].map(c => c.value),
-          opdOrd, ipdOrd,
-          showGst: host.querySelector('#hf-gst-flag').checked,
-          showRef: host.querySelector('#hf-ref-flag').checked,
-          logoPos: host.querySelector('[name="hf-lpos"]:checked')?.value || 'None',
-          logoImg: logoData
-        };
-        if (editId) list = list.map(x => x.id === editId ? rec : x); else list.unshift(rec);
-        save(); editId = null; view = 'branches'; renderAllBranches();
-      };
-    }
-  };
-
-  const mountView = targetView => {
-    const panel = document.getElementById('sa-ops-all-branches');
-    if (!panel) return;
-    let root = document.getElementById('arvion-all-branches-root');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'arvion-all-branches-root';
-      panel.innerHTML = '';
-      panel.appendChild(root);
-    }
-    editId = null;
-    view = targetView;
-    renderAllBranches();
-  };
+  const list = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+  const save = arr => localStorage.setItem(KEY, JSON.stringify(arr));
 
   const btn4 = document.querySelectorAll('.sa-ops-tab')[3];
-  if (btn4) {
-    btn4.textContent = '4. Add Hospital';
-    btn4.onclick = () => {
-      openSaOpsTab('all-branches', document.querySelectorAll('.sa-ops-tab')[4]);
-      mountView('add');
+  if (btn4) btn4.textContent = '4. Add Hospital';
+
+  const drawBranches = () => {
+    const box = document.getElementById('sa-ops-all-branches');
+    if (!box) return;
+    const rows = list();
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;color:#134e4a;">All Branches</h3>
+        <button type="button" id="ab-go-add" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;">+ Add Hospital</button>
+      </div>
+      <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead><tr style="background:#134e4a;color:#fef3c7;text-align:left;">
+            <th style="padding:8px 10px;">Name</th><th style="padding:8px 10px;">Contact Person</th><th style="padding:8px 10px;">Email</th>
+            <th style="padding:8px 10px;">Address / Locality</th><th style="padding:8px 10px;">City</th><th style="padding:8px 10px;">Timings</th>
+            <th style="padding:8px 10px;">Week Off</th><th style="padding:8px 10px;">Action</th>
+          </tr></thead>
+          <tbody>
+            ${rows.length ? rows.map((r, i) => `<tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${r.name || ''}</td>
+              <td style="padding:8px 10px;">${r.cperson || r.person || ''}</td>
+              <td style="padding:8px 10px;">${r.email || ''}</td>
+              <td style="padding:8px 10px;">${r.addr || r.address || ''}, ${r.locality || ''}</td>
+              <td style="padding:8px 10px;">${r.city || ''}</td>
+              <td style="padding:8px 10px;">${r.open || ''} - ${r.close || ''}</td>
+              <td style="padding:8px 10px;">${(r.weekOff || r.off || []).join(', ') || 'No weekly Off'}</td>
+              <td style="padding:8px 10px;"><button type="button" data-ed="${i}" style="background:#f0fdfa;color:#134e4a;border:1px solid #99f6e4;border-radius:5px;padding:3px 8px;cursor:pointer;">✎</button></td>
+            </tr>`).join('') : `<tr><td colspan="8" style="padding:16px;text-align:center;color:#64748b;">No branches yet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+    box.querySelector('#ab-go-add').onclick = () => {
+      const tabs = document.querySelectorAll('.sa-ops-tab');
+      if (typeof openSaOpsTab === 'function') openSaOpsTab('add-branch', tabs[3]);
+      if (typeof resetSaBranch === 'function') resetSaBranch();
     };
+    box.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => {
+      const tabs = document.querySelectorAll('.sa-ops-tab');
+      if (typeof openSaOpsTab === 'function') openSaOpsTab('add-branch', tabs[3]);
+      if (typeof editSaBranch === 'function') editSaBranch(+b.dataset.ed);
+    });
+  };
+
+  window.renderAllBranches = drawBranches;
+
+  const form = document.getElementById('sab-form');
+  if (form) {
+    form.addEventListener('submit', () => {
+      setTimeout(() => {
+        const idx = +(document.getElementById('sab-idx')?.value ?? -1);
+        const rec = {
+          name: document.getElementById('sab-name')?.value.trim() || '',
+          cperson: document.getElementById('sab-cperson')?.value.trim() || '',
+          email: document.getElementById('sab-email')?.value.trim() || '',
+          mobile: document.getElementById('sab-mobile')?.value.trim() || '',
+          addr: document.getElementById('sab-addr')?.value.trim() || '',
+          locality: document.getElementById('sab-locality')?.value.trim() || '',
+          city: document.getElementById('sab-city')?.value.trim() || '',
+          state: document.getElementById('sab-state')?.value || '',
+          zip: document.getElementById('sab-zip')?.value.trim() || '',
+          open: document.getElementById('sab-open')?.value || '',
+          close: document.getElementById('sab-close')?.value || '',
+          weekOff: [...document.querySelectorAll('input[name="sab-off"]:checked')].map(c => c.value)
+        };
+        const arr = list();
+        if (idx >= 0 && arr[idx]) arr[idx] = { ...arr[idx], ...rec };
+        else arr.push(rec);
+        save(arr);
+        drawBranches();
+      }, 40);
+    }, true);
   }
 
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a,li,div,span');
-    if (!t) return;
-    const txt = t.textContent.trim();
-    if (/^(\d+\.\s*)?(all branches|manage branches)$/i.test(txt)) setTimeout(() => mountView('branches'), 30);
-    else if (/^(\d+\.\s*)?(add hospital|add branch)$/i.test(txt)) setTimeout(() => mountView('add'), 30);
+    if (t && /(\d+\.\s*)?all branches/i.test(t.textContent.trim())) setTimeout(drawBranches, 40);
   });
 })();
 </script>
