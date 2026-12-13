@@ -29401,25 +29401,36 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     };
   };
 
+  const mountAllBranches = (openForm = false) => {
+    const panel = document.getElementById('sa-ops-all-branches');
+    if (!panel) return;
+    let root = document.getElementById('arvion-all-branches-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'arvion-all-branches-root';
+      panel.innerHTML = '';
+      panel.appendChild(root);
+    }
+    editId = null;
+    view = openForm ? 'form' : 'list';
+    renderAllBranches();
+  };
+
+  const btn4 = document.querySelectorAll('.sa-ops-tab')[3];
+  if (btn4) {
+    btn4.textContent = '4. Add Hospital';
+    btn4.onclick = () => {
+      openSaOpsTab('all-branches', document.querySelectorAll('.sa-ops-tab')[4]);
+      mountAllBranches(true);
+    };
+  }
+
   document.addEventListener('click', e => {
-    const t = e.target.closest('a,button,li,div,span');
-    if (t && /^(all branches|manage branches)$/i.test(t.textContent.trim())) {
-      setTimeout(() => {
-        const panel = [...document.querySelectorAll('[id*="branch"],[class*="tab-content"],main > div,section')].find(el => el.offsetParent !== null && /branch/i.test(el.textContent) && !el.closest('aside,nav')) || document.querySelector('main');
-        if (!panel) return;
-        let root = document.getElementById('arvion-all-branches-root');
-        if (!root) {
-          root = document.createElement('div');
-          root.id = 'arvion-all-branches-root';
-          panel.innerHTML = '';
-          panel.appendChild(root);
-        }
-        view = 'list';
-        renderAllBranches();
-      }, 60);
+    const t = e.target.closest('button,a,li,div,span');
+    if (t && /^(\d+\.\s*)?(all branches|manage branches)$/i.test(t.textContent.trim())) {
+      setTimeout(() => mountAllBranches(false), 30);
     }
   });
-})();
 </script>
 </body>
 </html>
