@@ -29205,10 +29205,8 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     ['tog','⏻','Branch Status']
   ];
 
-  let list = JSON.parse(localStorage.getItem(KEY) || 'null') || [
-    { id:'BR-101', name:'Arvion Central Hospital', person:'Dr. Anay Jaiswal', email:'central@arvionhims.com', address:'Sector 62', locality:'Noida', city:'Gautam Buddh Nagar', state:'Uttar Pradesh', zip:'201309', mobile:'9876543210', phone:'', gst:'09AAACA1234A1Z5', cin:'U85110UP2026PTC', services:'OPD, IPD, Eye Care, Pharmacy', notes:'', paper:'A4', orient:'Portrait', copy:'1', open:'08:00', close:'22:00', off:['Sunday'], opdOrd:{}, ipdOrd:{}, showGst:true, showRef:true, logoPos:'Full Header', logoImg:'', active:true }
-  ];
-  let selId = list[0]?.id || null, tab = 'edit', adding = false;
+  let list = JSON.parse(localStorage.getItem(KEY) || '[]');
+  let selId = list[0]?.id || null, tab = 'edit', mode = 'branches';
   const save = () => localStorage.setItem(KEY, JSON.stringify(list));
 
   const renderForm = (b, isNew) => {
@@ -29218,8 +29216,8 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     return `
       <form id="arvion-hosp-form" style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong style="color:#134e4a;font-size:15px;">${isNew ? '+ Add Hospital' : '✎ Edit Hospital — ' + b.name}</strong>
-          ${isNew ? `<button type="button" id="hf-cancel" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer;">✕ Close</button>` : ''}
+          <strong style="color:#134e4a;font-size:16px;">${isNew ? 'Add Hospital' : 'Edit Hospital'}</strong>
+          <button type="button" id="hf-back" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer;">← All Branches</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;background:#fff;padding:12px;border:1px solid #e2e8f0;border-radius:8px;">
           ${inp('name','Hospital Name',b.name,true)} ${inp('person','Contact Person',b.person,true)}
@@ -29258,7 +29256,7 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
           <span id="hf-thumb">${b.logoImg?`<img src="${b.logoImg}" style="height:32px;border-radius:4px;">`:''}</span>
         </div>
         <div style="text-align:right;">
-          <button type="submit" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 20px;font-weight:700;cursor:pointer;">Save Hospital</button>
+          <button type="submit" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 20px;font-weight:700;cursor:pointer;">Save</button>
         </div>
       </form>`;
   };
@@ -29266,24 +29264,29 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
   window.renderAllBranches = () => {
     const host = document.getElementById('arvion-all-branches-root');
     if (!host) return;
-    if (!list.some(x => x.id === selId)) selId = list[0]?.id || null;
+
+    if (mode === 'add') {
+      host.innerHTML = `<div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:12px;padding:16px;">${renderForm({}, true)}</div>`;
+      bindForm(null, true);
+      return;
+    }
+
+    if (list.length && !list.some(x => x.id === selId)) selId = list[0].id;
     const cur = list.find(x => x.id === selId);
 
-    const dockBody = adding ? renderForm({}, true) : !cur ? '' :
+    const secBody = !cur ? `<div style="padding:12px;color:#78350f;font-size:12.5px;">Add a hospital first to use its 6 section tabs.</div>` :
       tab === 'edit' ? renderForm(cur, false) :
-      tab === 'tog' ? `<div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:13px;color:#134e4a;"><b>${cur.name}</b> is currently <b>${cur.active ? 'Active' : 'Inactive'}</b>.</span>
+      tab === 'tog' ? `<div id="ab-sec-tog" style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;color:#134e4a;">Status: <b>${cur.active ? 'Active' : 'Inactive'}</b></span>
         <button type="button" id="btn-tog-branch" style="background:${cur.active?'#fef3c7':'#134e4a'};color:${cur.active?'#92400e':'#fef3c7'};border:1px solid #f59e0b;border-radius:8px;padding:7px 16px;font-weight:700;cursor:pointer;">
-          ${cur.active ? '⏻ Deactivate Branch' : '⏻ Activate Branch'}
+          ${cur.active ? '⏻ Deactivate' : '⏻ Activate'}
         </button></div>` :
-      `<div id="ab-sec-${tab}" style="padding:14px;background:#fff;border:1px dashed #f59e0b;border-radius:8px;color:#78350f;font-size:13px;">
-        <b style="color:#134e4a;">${TABS.find(t=>t[0]===tab)?.slice(1).join(' ')}</b> — <b>${cur.name}</b> (Ready for section content)
-      </div>`;
+      `<div id="ab-sec-${tab}" style="padding:12px;background:#fff;border:1px dashed #cbd5e1;border-radius:8px;color:#78350f;font-size:12.5px;"></div>`;
 
     host.innerHTML = `
       <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:12px;padding:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <div><h2 style="margin:0;color:#134e4a;font-size:18px;">All Branches</h2><span style="font-size:11.5px;color:#78350f;">Click any branch row to manage its 6 sections below</span></div>
+          <h2 style="margin:0;color:#134e4a;font-size:18px;">All Branches</h2>
           <button type="button" id="btn-add-hosp" style="background:#134e4a;color:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 15px;font-weight:700;cursor:pointer;">+ Add Hospital</button>
         </div>
         <div style="overflow-x:auto;background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;">
@@ -29294,8 +29297,8 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
               <th style="padding:9px 10px;">Week Off</th><th style="padding:9px 10px;">Status</th>
             </tr></thead>
             <tbody>
-              ${list.map(r => `<tr data-sel="${r.id}" style="cursor:pointer;border-bottom:1px solid #f1f5f9;background:${r.id===selId && !adding?'#f0fdfa':'#fff'};opacity:${r.active?1:0.55};">
-                <td style="padding:9px 10px;font-weight:700;color:#134e4a;">${r.id===selId && !adding?'▸ ':''}${r.name}</td>
+              ${list.length ? list.map(r => `<tr data-sel="${r.id}" style="cursor:pointer;border-bottom:1px solid #f1f5f9;background:${r.id===selId?'#f0fdfa':'#fff'};opacity:${r.active?1:0.55};">
+                <td style="padding:9px 10px;font-weight:700;color:#134e4a;">${r.name}</td>
                 <td style="padding:9px 10px;">${r.person}</td>
                 <td style="padding:9px 10px;color:#475569;">${r.email}</td>
                 <td style="padding:9px 10px;">${r.address}, ${r.locality}</td>
@@ -29303,7 +29306,7 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
                 <td style="padding:9px 10px;white-space:nowrap;">${r.open} - ${r.close}</td>
                 <td style="padding:9px 10px;color:#78350f;">${r.off?.length ? r.off.join(', ') : 'No weekly Off'}</td>
                 <td style="padding:9px 10px;"><span style="background:${r.active?'#dcfce7':'#fef3c7'};color:${r.active?'#166534':'#92400e'};padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;">${r.active?'Active':'Inactive'}</span></td>
-              </tr>`).join('')}
+              </tr>`).join('') : `<tr><td colspan="8" style="padding:16px;text-align:center;color:#64748b;">No records yet. Click "+ Add Hospital".</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -29311,59 +29314,61 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
         <div style="background:#fff;border:1px solid #fde68a;border-top:3px solid #134e4a;border-radius:10px;padding:14px;">
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;">
             ${TABS.map(([k,ic,lbl]) => {
-              const on = !adding && tab === k;
+              const on = tab === k;
               return `<button type="button" data-tab="${k}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ${on?'#f59e0b':'#ccfbf1'};background:${on?'#134e4a':'#f0fdfa'};color:${on?'#fef3c7':'#134e4a'};">
                 <span style="font-size:14px;">${ic}</span><span>${lbl}</span>
               </button>`;
             }).join('')}
           </div>
-          ${dockBody}
+          ${secBody}
         </div>
       </div>`;
 
-    host.querySelector('#btn-add-hosp').onclick = () => { adding = true; renderAllBranches(); };
-    host.querySelectorAll('[data-sel]').forEach(tr => tr.onclick = () => { selId = tr.dataset.sel; adding = false; renderAllBranches(); });
-    host.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; adding = false; renderAllBranches(); });
+    host.querySelector('#btn-add-hosp').onclick = () => { mode = 'add'; renderAllBranches(); };
+    host.querySelectorAll('[data-sel]').forEach(tr => tr.onclick = () => { selId = tr.dataset.sel; mode = 'branches'; renderAllBranches(); });
+    host.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; mode = 'branches'; renderAllBranches(); });
     const togBtn = host.querySelector('#btn-tog-branch');
     if (togBtn && cur) togBtn.onclick = () => { cur.active = !cur.active; save(); renderAllBranches(); };
-
-    const form = host.querySelector('#arvion-hosp-form');
-    if (form) {
-      const cancel = host.querySelector('#hf-cancel');
-      if (cancel) cancel.onclick = () => { adding = false; renderAllBranches(); };
-      let logoData = adding ? '' : (cur?.logoImg || '');
-      host.querySelector('#hf-logo').onchange = e => {
-        const f = e.target.files[0]; if (!f) return;
-        const rd = new FileReader(); rd.onload = () => { logoData = rd.result; host.querySelector('#hf-thumb').innerHTML = `<img src="${logoData}" style="height:32px;border-radius:4px;">`; }; rd.readAsDataURL(f);
-      };
-      form.onsubmit = e => {
-        e.preventDefault();
-        const g = id => host.querySelector('#hf-' + id)?.value.trim() || '';
-        const opdOrd = {}, ipdOrd = {};
-        host.querySelectorAll('[data-opd]').forEach(i => opdOrd[i.dataset.opd] = i.value);
-        host.querySelectorAll('[data-ipd]').forEach(i => ipdOrd[i.dataset.ipd] = i.value);
-        const rec = {
-          ...(adding ? {} : cur),
-          id: adding ? ('BR-' + Date.now().toString().slice(-4)) : cur.id,
-          name: g('name'), person: g('person'), email: g('email'), mobile: g('mobile'),
-          address: g('address'), locality: g('locality'), city: g('city'), state: g('state'),
-          zip: g('zip'), phone: g('phone'), gst: g('gst'), cin: g('cin'), services: g('services'), notes: g('notes'),
-          paper: g('paper'), orient: g('orient'), copy: g('copy'), open: g('open'), close: g('close'),
-          off: [...host.querySelectorAll('[name="hf-off"]:checked')].map(c => c.value),
-          opdOrd, ipdOrd,
-          showGst: host.querySelector('#hf-gst-flag').checked,
-          showRef: host.querySelector('#hf-ref-flag').checked,
-          logoPos: host.querySelector('[name="hf-lpos"]:checked')?.value || 'None',
-          logoImg: logoData, active: adding ? true : (cur?.active ?? true)
-        };
-        if (adding) { list.unshift(rec); selId = rec.id; adding = false; }
-        else list = list.map(x => x.id === cur.id ? rec : x);
-        save(); renderAllBranches();
-      };
-    }
+    if (tab === 'edit' && cur) bindForm(cur, false);
   };
 
-  const mountAllBranches = (openNew = false) => {
+  const bindForm = (cur, isNew) => {
+    const host = document.getElementById('arvion-all-branches-root');
+    const form = host?.querySelector('#arvion-hosp-form');
+    if (!form) return;
+    host.querySelector('#hf-back').onclick = () => { mode = 'branches'; renderAllBranches(); };
+    let logoData = isNew ? '' : (cur?.logoImg || '');
+    host.querySelector('#hf-logo').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = () => { logoData = rd.result; host.querySelector('#hf-thumb').innerHTML = `<img src="${logoData}" style="height:32px;border-radius:4px;">`; }; rd.readAsDataURL(f);
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const g = id => host.querySelector('#hf-' + id)?.value.trim() || '';
+      const opdOrd = {}, ipdOrd = {};
+      host.querySelectorAll('[data-opd]').forEach(i => opdOrd[i.dataset.opd] = i.value);
+      host.querySelectorAll('[data-ipd]').forEach(i => ipdOrd[i.dataset.ipd] = i.value);
+      const rec = {
+        ...(isNew ? {} : cur),
+        id: isNew ? ('BR-' + Date.now().toString().slice(-4)) : cur.id,
+        name: g('name'), person: g('person'), email: g('email'), mobile: g('mobile'),
+        address: g('address'), locality: g('locality'), city: g('city'), state: g('state'),
+        zip: g('zip'), phone: g('phone'), gst: g('gst'), cin: g('cin'), services: g('services'), notes: g('notes'),
+        paper: g('paper'), orient: g('orient'), copy: g('copy'), open: g('open'), close: g('close'),
+        off: [...host.querySelectorAll('[name="hf-off"]:checked')].map(c => c.value),
+        opdOrd, ipdOrd,
+        showGst: host.querySelector('#hf-gst-flag').checked,
+        showRef: host.querySelector('#hf-ref-flag').checked,
+        logoPos: host.querySelector('[name="hf-lpos"]:checked')?.value || 'None',
+        logoImg: logoData, active: isNew ? true : (cur?.active ?? true)
+      };
+      if (isNew) { list.unshift(rec); selId = rec.id; }
+      else list = list.map(x => x.id === cur.id ? rec : x);
+      save(); mode = 'branches'; renderAllBranches();
+    };
+  };
+
+  const mount = (m = 'branches') => {
     const panel = document.getElementById('sa-ops-all-branches');
     if (!panel) return;
     let root = document.getElementById('arvion-all-branches-root');
@@ -29373,7 +29378,7 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
       panel.innerHTML = '';
       panel.appendChild(root);
     }
-    adding = openNew;
+    mode = m;
     renderAllBranches();
   };
 
@@ -29382,14 +29387,14 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     btn4.textContent = '4. Add Hospital';
     btn4.onclick = () => {
       openSaOpsTab('all-branches', document.querySelectorAll('.sa-ops-tab')[4]);
-      mountAllBranches(true);
+      mount('add');
     };
   }
 
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a,li,div,span');
     if (t && /^(\d+\.\s*)?(all branches|manage branches)$/i.test(t.textContent.trim())) {
-      setTimeout(() => mountAllBranches(false), 30);
+      setTimeout(() => mount('branches'), 30);
     }
   });
 })();
