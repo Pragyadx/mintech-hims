@@ -29002,50 +29002,21 @@ alert('Standard hospital certificate formats are active and ready.');
     if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
       p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
     }
-
-    // Highlight Doctor Desk in sidebar
     const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
     const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
     if (deskNav) deskNav.click();
 
-    let root = document.getElementById('arvion-eye-emr-root');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'arvion-eye-emr-root';
-    }
+    let root = document.getElementById('arvion-eye-emr-root') || Object.assign(document.createElement('div'), { id: 'arvion-eye-emr-root' });
     document.body.appendChild(root);
-
-    // Full clean workspace panel over the right content area (leaves left green sidebar intact)
     const sideW = document.querySelector('aside,nav,[class*="sidebar"]')?.offsetWidth || 220;
-    Object.assign(root.style, {
-      display: 'block',
-      position: 'fixed',
-      top: '0',
-      left: sideW + 'px',
-      right: '0',
-      bottom: '0',
-      zIndex: '9999',
-      background: '#f5f5f0',
-      overflowY: 'auto',
-      padding: '18px 24px'
-    });
-
+    Object.assign(root.style, { display:'block', position:'fixed', inset:`0 0 0 ${sideW}px`, zIndex:'99999', background:'#f5f5f0', overflowY:'auto', padding:'18px 24px' });
     if (p) {
-      const cleanUhid = [p.uhid, p.patientId, p.token, p._extId].find(v => v && !/^[a-f0-9]{24}$/i.test(String(v).trim())) || 'OPD';
-      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:cleanUhid, age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+      const uid = [p.uhid, p.patientId, p.token, p._extId].find(v => v && !/^[a-f0-9]{24}$/i.test(String(v).trim())) || 'OPD';
+      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:uid, age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
       E.comp = p.complaint ? [p.complaint] : [];
     }
-
     renderEyeEmr();
-
-    // Add a clean Back bar at the top of the Eye EMR
-    if (!document.getElementById('eye-emr-backbar')) {
-      const bar = document.createElement('div');
-      bar.id = 'eye-emr-backbar';
-      bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
-      bar.innerHTML = `<span style="font-size:18px;font-weight:700;color:#134e4a;">Ophthalmology EMR Desk</span><button type="button" onclick="document.getElementById('arvion-eye-emr-root').style.display='none'" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:6px 14px;font-weight:600;cursor:pointer;">← Back to Doctor Desk</button>`;
-      root.prepend(bar);
-    }
+    root.insertAdjacentHTML('afterbegin', `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><b style="color:#134e4a;font-size:17px;">Ophthalmology EMR</b><button type="button" onclick="document.getElementById('arvion-eye-emr-root').style.display='none'" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;padding:5px 12px;cursor:pointer;">← Back to Doctor Desk</button></div>`);
   };
 
   window.renderEyeEmr = () => {
