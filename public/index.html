@@ -28999,47 +28999,52 @@ alert('Standard hospital certificate formats are active and ready.');
   };
 
   window.openArvionEyeEmr = p => {
-  if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
-    p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
-  }
-
-  // 1. Switch to Doctor Desk tab so the sidebar highlights properly
-  const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
-  const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
-  if (deskNav) deskNav.click();
-
-  // 2. Hide the entire Doctor Desk tab body (both the 12-tab card and the right-hand Clinician card)
-  setTimeout(() => {
-    const actBtn = [...document.querySelectorAll('button,a,div')].find(el => el.textContent.trim() === '12. Activity Logs' && el.offsetParent !== null);
-    const clinCard = [...document.querySelectorAll('div,h3,h4')].find(el => el.textContent.includes('Clinician Not Configured') && el.offsetParent !== null);
-
-    // Find the lowest common ancestor that holds BOTH "12. Activity Logs" and "Clinician Not Configured"
-    let deskTabBody = actBtn;
-    while (deskTabBody && clinCard && !deskTabBody.contains(clinCard)) {
-      deskTabBody = deskTabBody.parentElement;
+    if (!p && typeof arvionDocWorkspace !== 'undefined' && Array.isArray(arvionDocWorkspace.queue)) {
+      p = arvionDocWorkspace.queue.find(q => q.status !== 'Completed');
     }
 
-    let root = document.getElementById('arvion-eye-emr-root');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'arvion-eye-emr-root';
-    }
+    // 1. Switch to Doctor Desk tab so sidebar highlights properly
+    const labelEl = [...document.querySelectorAll('a,button,li,span,div')].find(el => el.textContent.trim() === 'Doctor Desk');
+    const deskNav = labelEl ? (labelEl.closest('a,button,li,[onclick]') || labelEl) : null;
+    if (deskNav) deskNav.click();
 
-    if (deskTabBody && deskTabBody.parentElement) {
-      deskTabBody.dataset.eyeDeskHidden = '1';
-      deskTabBody.style.setProperty('display', 'none', 'important');
-      deskTabBody.parentElement.insertBefore(root, deskTabBody);
-    }
+    // 2. Mount Eye EMR at the top of the visible content area, and hide ONLY the inner Doctor Desk cards
+    setTimeout(() => {
+      const actBtn = [...document.querySelectorAll('button,a,div')].find(el => el.textContent.trim() === '12. Activity Logs' && el.offsetParent !== null);
+      const clinCard = [...document.querySelectorAll('div,h3,h4')].find(el => el.textContent.includes('Clinician Not Configured') && el.offsetParent !== null);
 
-    if (p) {
-      const cleanUhid = [p.uhid, p.patientId, p.token, p._extId].find(v => v && !/^[a-f0-9]{24}$/i.test(String(v).trim())) || 'OPD';
-      E.pt = { name:p.patientName||p.name||'Outpatient', uhid:cleanUhid, age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
-      E.comp = p.complaint ? [p.complaint] : [];
-    }
-    renderEyeEmr();
-    root.scrollIntoView({ behavior: 'smooth' });
-  }, 60);
-};
+      // Find the container holding the Doctor Desk cards
+      let deskGrid = actBtn;
+      while (deskGrid && clinCard && !deskGrid.contains(clinCard)) {
+        deskGrid = deskGrid.parentElement;
+      }
+
+      let root = document.getElementById('arvion-eye-emr-root');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'arvion-eye-emr-root';
+      }
+
+      if (deskGrid && deskGrid.parentElement) {
+        // Put #arvion-eye-emr-root OUTSIDE and ABOVE deskGrid so hiding deskGrid never hides root!
+        deskGrid.parentElement.insertBefore(root, deskGrid);
+        deskGrid.dataset.eyeDeskHidden = '1';
+        deskGrid.style.setProperty('display', 'none', 'important');
+      } else {
+        // Fallback: attach directly inside <main> so it is never hidden
+        const mainArea = document.querySelector('main') || document.body;
+        mainArea.appendChild(root);
+      }
+
+      if (p) {
+        const cleanUhid = [p.uhid, p.patientId, p.token, p._extId].find(v => v && !/^[a-f0-9]{24}$/i.test(String(v).trim())) || 'OPD';
+        E.pt = { name:p.patientName||p.name||'Outpatient', uhid:cleanUhid, age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+        E.comp = p.complaint ? [p.complaint] : [];
+      }
+      renderEyeEmr();
+      root.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
 
   window.renderEyeEmr = () => {
     const r = document.getElementById('arvion-eye-emr-root'); if (!r) return;
