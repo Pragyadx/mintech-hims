@@ -29396,7 +29396,49 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     dHost.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { editId = b.dataset.ed; dpain(unit); });
     dHost.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { dst[unit] = (dst[unit]||[]).filter(x => x.id !== b.dataset.del); dsave(); dpain(unit); });
   }
-  paintCur();
+  const FK = 'arvion_mh_tariff_v1';
+  let fst = JSON.parse(localStorage.getItem(FK) || '{}');
+  const fsave = () => localStorage.setItem(FK, JSON.stringify(fst));
+  function fpain(u0 = dunits()[0]) {
+    const fHost = document.getElementById('mh-pane-fee'); if (!fHost) return;
+    const unit = dunits().includes(u0) ? u0 : dunits()[0];
+    const rows = Array.isArray(fst[unit]) ? fst[unit] : [];
+    const staffNames = (dst[unit] || []).map(s => s.dn || [s.fn, s.ln].filter(Boolean).join(' ')).filter(Boolean);
+    fHost.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#134e4a">₹ Branch Consultation Tariff</b><select id="f-unit" style="padding:5px 8px;border:1px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#78350f;font-weight:700">${dunits().map(x=>`<option ${x===unit?'selected':''}>${x}</option>`).join('')}</select></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <input id="f-doc" list="f-doc-dl" placeholder="Clinician Name" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px"><datalist id="f-doc-dl">${staffNames.map(n=>`<option value="${n}">`).join('')}</datalist>
+          <input id="f-opd" type="number" min="0" placeholder="OPD Rate (₹)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px">
+          <div style="display:flex;align-items:center;gap:10px;padding:4px 8px;background:#faf8f5;border:1px solid #fde68a;border-radius:6px"><b style="color:#78350f">24×7 On-Call:</b><label><input type="radio" name="f-em" value="yes" checked> Yes</label><label><input type="radio" name="f-em" value="no"> No</label></div>
+        </div>
+        <div id="f-em-box" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+          <input id="f-em-fee" type="number" min="0" placeholder="On-Call Rate (₹)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px">
+          <input id="f-em-ph" placeholder="Duty Hotline" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px">
+        </div>
+        <div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" id="f-clr" style="padding:5px 10px;border-radius:6px;border:1px solid #d97706;background:#fef3c7;color:#78350f;font-weight:700;cursor:pointer">Clear</button><button type="button" id="f-add" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:#134e4a;color:#fef3c7;font-weight:700;cursor:pointer">Save Tariff</button></div>
+      </div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto"><b style="color:#78350f">Configured Rates (${rows.length})</b><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><tr style="background:#f0fdfa;color:#134e4a;text-align:left"><th style="padding:5px">Clinician</th><th>OPD ₹</th><th>On-Call</th><th>Hotline</th><th></th></tr>${rows.length?rows.map((r,i)=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px"><b>${r.doc}</b></td><td>₹${r.opd||0}</td><td style="color:#78350f;font-weight:700">${r.onCall?`Yes (₹${r.emFee||0})`:'No'}</td><td>${r.onCall?(r.ph||'—'):'—'}</td><td><button type="button" data-fdel="${i}" style="cursor:pointer;border:1px solid #f59e0b;background:#fef3c7;color:#78350f;border-radius:4px;padding:2px 6px">✕</button></td></tr>`).join(''):`<tr><td colspan="5" style="padding:10px;color:#64748b;text-align:center">No tariff rows yet</td></tr>`}</table></div>
+    </div>`;
+    const syncEm = () => {
+      const no = fHost.querySelector('input[name="f-em"]:checked')?.value === 'no';
+      const box = fHost.querySelector('#f-em-box');
+      if (box) box.style.display = no ? 'none' : 'grid';
+    };
+    fHost.querySelectorAll('input[name="f-em"]').forEach(r => r.onchange = syncEm);
+    fHost.querySelector('#f-unit').onchange = e => fpain(e.target.value);
+    fHost.querySelector('#f-clr').onclick = () => fpain(unit);
+    fHost.querySelector('#f-add').onclick = () => {
+      const doc = fHost.querySelector('#f-doc').value.trim();
+      if (!doc) return alert('Enter clinician name');
+      const onCall = fHost.querySelector('input[name="f-em"]:checked')?.value !== 'no';
+      const item = { doc, opd: +fHost.querySelector('#f-opd').value || 0, onCall, emFee: onCall ? (+fHost.querySelector('#f-em-fee').value || 0) : 0, ph: onCall ? fHost.querySelector('#f-em-ph').value.trim() : '' };
+      fst[unit] = [...(fst[unit] || []), item];
+      fsave(); fpain(unit);
+    };
+    fHost.querySelectorAll('[data-fdel]').forEach(b => b.onclick = () => { fst[unit] = (fst[unit] || []).filter((_, i) => i !== +b.dataset.fdel); fsave(); fpain(unit); });
+  }
+  paintCur(); if (cur === 'fee') fpain();
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
 </script>
