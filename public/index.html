@@ -29034,7 +29034,8 @@ alert('Standard hospital certificate formats are active and ready.');
       }
 
       if (p) {
-        E.pt = { name:p.patientName||p.name||'Outpatient', uhid:p.uhid||p._extId||'OPD', age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
+        const cleanUhid = [p.uhid, p.patientId, p.token, p._extId].find(v => v && !/^[a-f0-9]{24}$/i.test(String(v).trim())) || 'OPD';
+        E.pt = { name:p.patientName||p.name||'Outpatient', uhid:cleanUhid, age:p.age||'', gender:p.gender||'Male', mobile:p.mobile||p.phone||'', wt:p.weight||'', ht:p.height||'', bg:p.bloodGroup||'', allergy:p.allergies||'' };
         E.comp = p.complaint ? [p.complaint] : [];
       }
       renderEyeEmr();
@@ -29212,7 +29213,7 @@ alert('Standard hospital certificate formats are active and ready.');
       if (root) root.innerHTML = '';
     }
   });
-  
+
 document.addEventListener('DOMContentLoaded', renderEyeEmr);
 })();
 </script>
