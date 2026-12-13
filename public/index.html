@@ -29292,7 +29292,12 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
   const draw = () => {
     p9.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${SEC.map(([k,ic,lb])=>`<button type="button" data-s="${k}" style="padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid ${cur===k?'#f59e0b':'#ccfbf1'};background:${cur===k?'#134e4a':'#f0fdfa'};color:${cur===k?'#fef3c7':'#134e4a'}">${ic} ${lb}</button>`).join('')}</div>` +
       SEC.map(([k])=>`<div id="mh-pane-${k}" style="display:${cur===k?'block':'none'};background:#faf8f5;border:1px solid #e7e5e4;border-radius:8px;padding:12px"></div>`).join('');
-    p9.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { cur = x.dataset.s; draw(); });
+    p9.querySelectorAll('[data-s]').forEach(x => x.onclick = () => {
+    cur = x.dataset.s;
+    draw();
+    if (cur === 'edit' && typeof epaint === 'function') epaint();
+    if (cur === 'doc' && typeof dpain === 'function') dpain();
+  });
   };
   draw(); panesHost.appendChild(p9);
   const eHost = document.getElementById('mh-pane-edit');
