@@ -29350,6 +29350,54 @@ document.addEventListener('DOMContentLoaded', renderEyeEmr);
     epaint();
     document.addEventListener('click', e => { if (e.target.closest('[data-s="edit"]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(()=>epaint(), 20); });
   }
+  const dHost = document.getElementById('mh-pane-doc');
+  if (dHost) {
+    const DK = 'arvion_mh_staff_v1';
+    let dst = JSON.parse(localStorage.getItem(DK) || '{}'), av = '', editId = null;
+    const dsave = () => localStorage.setItem(DK, JSON.stringify(dst));
+    const dunits = () => {
+      const ed = JSON.parse(localStorage.getItem('arvion_mh_edit_v1') || '{}');
+      const bs = JSON.parse(localStorage.getItem('arvion_superadmin_branches') || '[]');
+      const u = [...new Set([...bs.map(x => x.name), ...Object.keys(ed), ...Object.keys(dst)])].filter(Boolean);
+      return u.length ? u : ['Main Facility'];
+    };
+    const dpain = (u0 = dunits()[0]) => {
+      const unit = dunits().includes(u0) ? u0 : dunits()[0];
+      const list = Array.isArray(dst[unit]) ? dst[unit] : [];
+      const curItem = list.find(x => x.id === editId) || {};
+      av = curItem.av || '';
+      const inp = (id, ph, val = '', tp = 'text') => `<input id="d-${id}" type="${tp}" placeholder="${ph}" value="${val||''}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px">`;
+      dHost.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;font-size:12px">
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#134e4a">${editId?'Update Team Member':'Enroll Team Member'}</b><select id="d-unit" style="padding:5px 8px;border:1px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#78350f;font-weight:700">${dunits().map(x=>`<option ${x===unit?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${inp('fn','Given Name',curItem.fn)}${inp('ln','Surname',curItem.ln)}${inp('dn','Screen Name',curItem.dn)}${inp('role','Role (e.g. Doctor, Desk, Nurse)',curItem.role)}${inp('ph','Contact Mobile',curItem.ph,'tel')}${inp('em','Work Email',curItem.em,'email')}${inp('pw','Access Pin / Key',curItem.pw,'password')}${inp('pw2','Repeat Key',curItem.pw,'password')}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="font-weight:700;color:#78350f">Photo:<input id="d-av" type="file" accept="image/*"></label><span id="d-avp">${av?`<img src="${av}" style="height:26px;width:26px;object-fit:cover;border-radius:50%">`:''}</span></div>
+          <div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" id="d-clr" style="padding:5px 10px;border-radius:6px;border:1px solid #d97706;background:#fef3c7;color:#78350f;font-weight:700;cursor:pointer">Clear</button><button type="button" id="d-go" style="padding:5px 12px;border-radius:6px;border:1px solid #f59e0b;background:#134e4a;color:#fef3c7;font-weight:700;cursor:pointer">${editId?'Save Changes':'Add Member'}</button></div>
+        </div>
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;overflow-x:auto">
+          <b style="color:#78350f">Facility Roster (${list.length})</b>
+          <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:11px"><tr style="background:#f0fdfa;color:#134e4a;text-align:left"><th style="padding:5px">#</th><th>Member</th><th>Role</th><th>Actions</th></tr>${list.length?list.map((r,i)=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:5px">${i+1}</td><td><b>${r.dn||[r.fn,r.ln].filter(Boolean).join(' ')||'—'}</b><div style="color:#64748b">${r.ph||r.em||''}</div></td><td style="color:#78350f;font-weight:700">${r.role||'—'}</td><td><button type="button" data-ed="${r.id}" style="cursor:pointer;border:1px solid #0f766e;background:#f0fdfa;color:#134e4a;border-radius:4px;padding:2px 6px">✎</button> <button type="button" data-del="${r.id}" style="cursor:pointer;border:1px solid #f59e0b;background:#fef3c7;color:#78350f;border-radius:4px;padding:2px 6px">✕</button></td></tr>`).join(''):`<tr><td colspan="4" style="padding:10px;color:#64748b;text-align:center">No records yet</td></tr>`}</table>
+        </div>
+      </div>`;
+      dHost.querySelector('#d-unit').onchange = e => { editId = null; dpain(e.target.value); };
+      dHost.querySelector('#d-av').onchange = e => { const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ av=r.result; dHost.querySelector('#d-avp').innerHTML=`<img src="${av}" style="height:26px;width:26px;object-fit:cover;border-radius:50%">`; }; r.readAsDataURL(f); };
+      dHost.querySelector('#d-clr').onclick = () => { editId = null; dpain(unit); };
+      dHost.querySelector('#d-go').onclick = () => {
+        const g = id => dHost.querySelector('#d-'+id).value.trim();
+        const fn=g('fn'), ln=g('ln'), dn=g('dn'), role=g('role'), ph=g('ph'), em=g('em'), pw=g('pw'), pw2=g('pw2');
+        if (!fn && !dn) return alert('Enter name or display name');
+        if (pw && pw2 && pw !== pw2) return alert('Keys do not match');
+        const arr = Array.isArray(dst[unit]) ? [...dst[unit]] : [];
+        const rec = { id: editId || Date.now().toString(36), fn, ln, dn, role, ph, em, pw, av };
+        dst[unit] = editId ? arr.map(x => x.id === editId ? rec : x) : [...arr, rec];
+        editId = null; dsave(); dpain(unit);
+      };
+      dHost.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { editId = b.dataset.ed; dpain(unit); });
+      dHost.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { dst[unit] = (dst[unit]||[]).filter(x => x.id !== b.dataset.del); dsave(); dpain(unit); });
+    };
+    dpain();
+    document.addEventListener('click', e => { if (e.target.closest('[data-s="doc"]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(() => dpain(), 20); });
+  }
 })();
 </script>
 </body>
