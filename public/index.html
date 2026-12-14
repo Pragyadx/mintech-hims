@@ -29514,6 +29514,12 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
 (()=>{const f=()=>{const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(n.nodeValue.trim()==='Fee & Charges')n.nodeValue=n.nodeValue.replace('Fee & Charges','ABDM');};f();setTimeout(f,400);document.addEventListener('click',()=>setTimeout(f,50));})();
+(()=>{const ABDM=[['gw','1. Gateway & Facility Link'],['fac','2. Facility Onboarding'],['team','3. Care Team IDs'],['auth','4. ID Sign-In & Manager ID'],['ov','5. Registry Overview']];
+const mount=()=>{if(document.getElementById('abdm-tabs'))return;const host=[...document.querySelectorAll('main,section,div')].find(el=>el.textContent.includes('ABDM')&&el.offsetHeight>120)||document.body;
+const box=document.createElement('div');box.id='abdm-tabs';box.style.cssText='margin:10px 0;font-size:12px';
+let cur=ABDM[0][0];const draw=()=>{box.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${ABDM.map(([k,lbl])=>`<button type="button" data-ab="${k}" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid ${cur===k?'#134e4a':'#f59e0b'};background:${cur===k?'#134e4a':'#fef3c7'};color:${cur===k?'#fef3c7':'#78350f'}">${lbl}</button>`).join('')}</div>${ABDM.map(([k])=>`<div id="abdm-pane-${k}" style="display:${cur===k?'block':'none'};background:#faf8f5;border:1px solid #e2e8f0;border-radius:8px;padding:12px;color:#78350f"></div>`).join('')}`;
+box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{cur=b.dataset.ab;draw();});};
+draw();host.prepend(box);};mount();document.addEventListener('click',()=>setTimeout(mount,80));})();
 </script>
 </body>
 </html>
