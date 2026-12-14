@@ -29514,40 +29514,41 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
 (() => {
-  const SUBS = [
-    ['abdm-gateway', 'Gateway & Facility Link'],
-    ['abdm-facility', 'Facility Onboarding'],
-    ['abdm-care-team', 'Care Team IDs'],
-    ['abdm-signin', 'ID Sign-In & Manager ID'],
-    ['abdm-overview', 'Registry Overview']
+  const TABS = [
+    ['abdm-gateway', '1. Gateway & Facility Link'],
+    ['abdm-facility', '2. Facility Onboarding'],
+    ['abdm-care-team', '3. Care Team IDs'],
+    ['abdm-signin', '4. ID Sign-In & Manager ID'],
+    ['abdm-overview', '5. Registry Overview']
   ];
 
-  const initAbdmMenu = () => {
-    const btn = document.querySelector('#sa-sidebar-menu button[onclick*="sa-fees"]');
-    if (!btn || document.getElementById('sa-abdm-sub')) return;
+  const renderAbdmTabs = () => {
+    const sec = document.getElementById('tab-sa-fees');
+    if (!sec || document.getElementById('sa-abdm-bar')) return;
 
-    const wrap = document.createElement('div');
-    wrap.id = 'sa-abdm-sub';
-    wrap.style.cssText = 'display:none;flex-direction:column;gap:2px;padding-left:22px;margin:2px 0;';
-    wrap.innerHTML = SUBS.map(([id, label]) =>
-      `<button type="button" class="nav-btn" data-abdm="${id}" style="font-size:12px;padding:6px 10px;opacity:.92;">• ${label}</button>`
-    ).join('');
-    btn.after(wrap);
+    sec.innerHTML = `
+      <div id="sa-abdm-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e7e5e4;">
+        ${TABS.map(([id, label], i) => `
+          <button type="button" data-abdm-tab="${id}" style="padding:7px 14px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid ${i===0?'#134e4a':'#cbd5e1'};background:${i===0?'#134e4a':'#fff'};color:${i===0?'#fff':'#134e4a'};">
+            ${label}
+          </button>`).join('')}
+      </div>
+      <div id="sa-abdm-panes">
+        ${TABS.map(([id], i) => `<div id="pane-${id}" style="display:${i===0?'block':'none'};"></div>`).join('')}
+      </div>`;
 
-    btn.addEventListener('click', () => {
-      wrap.style.display = wrap.style.display === 'none' ? 'flex' : 'none';
-    });
-
-    wrap.querySelectorAll('[data-abdm]').forEach(s => s.onclick = () => {
-      wrap.querySelectorAll('[data-abdm]').forEach(x => x.classList.remove('active'));
-      s.classList.add('active');
-      const sec = document.getElementById('tab-sa-fees');
-      if (sec) sec.innerHTML = `<div id="${s.dataset.abdm}-pane" style="padding:22px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${s.textContent.replace(/^•\s*/, '')}</h2></div>`;
+    sec.querySelectorAll('[data-abdm-tab]').forEach(btn => btn.onclick = () => {
+      sec.querySelectorAll('[data-abdm-tab]').forEach(b => {
+        b.style.background = '#fff'; b.style.color = '#134e4a'; b.style.borderColor = '#cbd5e1';
+      });
+      btn.style.background = '#134e4a'; btn.style.color = '#fff'; btn.style.borderColor = '#134e4a';
+      sec.querySelectorAll('#sa-abdm-panes > div').forEach(p => p.style.display = 'none');
+      document.getElementById('pane-' + btn.dataset.abdmTab).style.display = 'block';
     });
   };
 
-  document.addEventListener('DOMContentLoaded', initAbdmMenu);
-  if (document.readyState !== 'loading') initAbdmMenu();
+  document.addEventListener('DOMContentLoaded', renderAbdmTabs);
+  if (document.readyState !== 'loading') renderAbdmTabs();
 })();
 </script>
 </body>
