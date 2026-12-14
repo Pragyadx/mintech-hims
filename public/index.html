@@ -29513,7 +29513,7 @@ function tpain(u0 = dunits()[0]) {
   paintCur(); if (cur === 'fee') fpain();
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
-document.querySelectorAll('a,button,li,span,div').forEach(el=>{if(!el.children.length&&el.textContent.trim()==='Fee & Charges')el.textContent='ABDM';});
+(()=>{const f=()=>{const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(n.nodeValue.trim()==='Fee & Charges')n.nodeValue=n.nodeValue.replace('Fee & Charges','ABDM');};f();setTimeout(f,400);document.addEventListener('click',()=>setTimeout(f,50));})();
 </script>
 </body>
 </html>
