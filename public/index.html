@@ -29513,6 +29513,7 @@ function tpain(u0 = dunits()[0]) {
   paintCur(); if (cur === 'fee') fpain();
   document.addEventListener('click', e => { if (e.target.closest('[data-s]') || e.target.textContent.trim()==='9. Manage Hospitals') setTimeout(paintCur, 30); });
   })();
+document.querySelectorAll('a,button,li,span,div').forEach(el=>{if(!el.children.length&&el.textContent.trim()==='Fee & Charges')el.textContent='ABDM';});
 </script>
 </body>
 </html>
