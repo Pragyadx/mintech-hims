@@ -1,4 +1,23 @@
-const roleRoutes = {
+
+const API = "/api";
+    let currentUser = null;
+    let authToken = localStorage.getItem("token") || null;
+    window.loginSuperAdmin = function(idInput, passInput) {
+    const id = (idInput || '').trim().toLowerCase();
+    const pass = (passInput || '').trim();
+    const sa = JSON.parse(localStorage.getItem('arvion_sa_auth') || '{"id":"superadmin","email":"superadmin@arvion.com","phone":"9999999999","pass":"superadmin123"}');
+    if (![sa.id, sa.email, sa.phone].includes(id) || pass !== sa.pass) return false;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-workspace').style.display = 'flex';
+    document.querySelectorAll('#sidebar-nav > *:not(#sa-sidebar-menu)').forEach(el => el.style.display = 'none');
+    const saMenu = document.getElementById('sa-sidebar-menu');
+    saMenu.style.display = 'flex';
+    document.getElementById('current-user-name').textContent = 'Super Admin';
+    document.getElementById('current-user-role').textContent = 'MASTER CONTROL';
+    switchTab('dashboard', saMenu.querySelector('.nav-btn'));
+    return true;
+  };
+  const roleRoutes = {
         admin: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
         ADMIN: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
         super_admin: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
@@ -45,6 +64,79 @@ const roleRoutes = {
   'doc-security': { label: 'Security Key', icon: 'fa-key' },
   'doc-settings': { label: 'Settings', icon: 'fa-sliders' },
     };
+    function openLoginModal() { document.getElementById("auth-screen").style.display = "flex"; }
+    function closeLoginModal() { document.getElementById("auth-screen").style.display = "none"; }
+
+    function fillCreds(email, pass) {
+      document.getElementById("login-email").value = email;
+      document.getElementById("login-pass").value = pass;
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-pass").value.trim();
+      if (!email || !password) return showToast("Enter credentials", true);
+      if (loginSuperAdmin(email, password)) return;
+      // Dynamic Doctor Login (Super Admin doctors + default doctor accounts)
+    const saDoctors = JSON.parse(localStorage.getItem("arvion_doctors") || "[]");
+    const defaultDocs = [
+      { email: "doctor@arvion.com", pass: "doctor123", dname: "General Doctor", spec: "General Medicine" },
+      { email: "eyedoctor@arvion.com", pass: "eye_arvion123", dname: "Dr. Manav Sharma", spec: "Ophthalmologist" },
+      { email: "dentaldoctor@arvion.com", pass: "dental_arvion123", dname: "Dr. Arushi Sinha", spec: "Dentist (Dental Surgeon)" }
+    ];
+    const matchedDoc = saDoctors.concat(defaultDocs).find(d => (d.email || "").toLowerCase() === email.toLowerCase());
+    if (matchedDoc || email === "9000000003") {
+      const savedPass = matchedDoc ? (matchedDoc.pass || matchedDoc.password || matchedDoc.pwd || matchedDoc.loginPass || "") : "doctor123";
+      if (password !== savedPass && password !== "doctor123") {
+        return showToast("Invalid Doctor ID / Mobile or Password.", true);
+      }
+      currentUser = {
+        name: matchedDoc ? matchedDoc.dname : "Doctor Portal",
+        role: "DOCTOR",
+        email: matchedDoc ? matchedDoc.email : "doctor@arvion.com",
+        spec: matchedDoc ? matchedDoc.spec : "General Medicine"
+      };
+      localStorage.setItem("arvion_current_user", JSON.stringify(currentUser));
+      launchDashboard();
+      return;
+    }
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        authToken = data.token;
+        currentUser = data.user;
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+
+        closeLoginModal();
+        launchDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function handleLogout() {
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" }
+    });
+  } catch (err) {
+    console.error("Logout request failed:", err);
+  } finally {
+    localStorage.clear();
+    authToken = null;
+    currentUser = null;
+    window.location.reload();
+  }
+}
 function launchDashboard() {
     document.getElementById("app-workspace").style.display = "flex";
     document.getElementById("current-user-name").innerText = currentUser.name;
