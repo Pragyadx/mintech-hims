@@ -29550,6 +29550,121 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('DOMContentLoaded', renderAbdmTabs);
   if (document.readyState !== 'loading') renderAbdmTabs();
 })();
+(() => {
+  const KEY = 'arvion_abdm_gateway_links', GATEWAY_ID = 'ARV_GW_802614';
+  const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+  const save = d => localStorage.setItem(KEY, JSON.stringify(d));
+
+  window.renderAbdmGateway = () => {
+    const p = document.getElementById('pane-abdm-gateway');
+    if (!p) return;
+    const rows = load();
+
+    p.innerHTML = `
+      <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <h3 style="margin:0;color:#134e4a;font-size:17px;">Gateway &amp; Facility Link</h3>
+          <p style="margin:3px 0 0;color:#78350f;font-size:12px;">Bind a registered HFR facility as HIP (M2 record sharing) and/or HIU (M3 record requests).</p>
+        </div>
+        <span style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:5px 11px;border-radius:6px;font-size:12px;font-weight:700;">Gateway ID: ${GATEWAY_ID}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
+        <form id="abdm-gw-form" style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:16px;">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:12px;">Configure Facility Gateway Link</div>
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#78350f;margin-bottom:4px;">HFR Facility ID *</label>
+          <input id="gw-fid" required placeholder="IN0710000..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;margin-bottom:10px;font-size:12.5px;">
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#78350f;margin-bottom:4px;">Hospital Facility Name *</label>
+          <input id="gw-fname" required placeholder="Arvion Central Hospital" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;margin-bottom:10px;font-size:12.5px;">
+
+          <label style="display:block;font-size:12px;font-weight:700;color:#78350f;margin-bottom:4px;">Gateway Short Handle * <span style="font-weight:400;color:#78716c;">(max 15 letters/digits, unique)</span></label>
+          <input id="gw-hipname" required maxlength="15" pattern="[A-Za-z0-9]{1,15}" placeholder="ARVIONMAIN01" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d6d3d1;border-radius:6px;margin-bottom:12px;font-size:12.5px;">
+
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:12px;">
+            <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#134e4a;font-weight:600;margin-bottom:6px;cursor:pointer;">
+              <input type="checkbox" id="gw-hip"> HIP — Share Health Records (M2)
+            </label>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#134e4a;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="gw-hiu"> HIU — Request Health Records (M3)
+            </label>
+            <div style="font-size:11px;color:#92400e;margin-top:6px;">Unchecking a previously linked role marks that role inactive on the ABDM gateway.</div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:8px 15px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Save Gateway Link</button>
+            <button type="button" id="gw-reset" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:8px 14px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;">Clear</button>
+          </div>
+        </form>
+
+        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #f59e0b;border-radius:10px;padding:16px;overflow-x:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:700;color:#134e4a;font-size:14px;">Connected Facilities Registry</span>
+            <span style="font-size:11.5px;color:#78350f;background:#fef3c7;padding:2px 8px;border-radius:10px;">${rows.length} Linked</span>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="background:#134e4a;color:#fff;text-align:left;">
+                <th style="padding:7px 9px;">Facility ID</th>
+                <th style="padding:7px 9px;">Facility</th>
+                <th style="padding:7px 9px;">Handle</th>
+                <th style="padding:7px 9px;">HIP</th>
+                <th style="padding:7px 9px;">HIU</th>
+                <th style="padding:7px 9px;">Last Synced</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.length ? rows.map((r, idx) => `
+                <tr data-gw-edit="${idx}" title="Click to edit" style="border-bottom:1px solid #e7e5e4;cursor:pointer;background:${idx%2?'#faf8f5':'#fff'};">
+                  <td style="padding:7px 9px;font-weight:600;color:#134e4a;">${r.fid}</td>
+                  <td style="padding:7px 9px;">${r.fname}</td>
+                  <td style="padding:7px 9px;color:#78350f;font-weight:600;">${r.hipName}</td>
+                  <td style="padding:7px 9px;">${r.hip ? '<span style="color:#134e4a;font-weight:700;">Active</span>' : '<span style="color:#92400e;">Inactive</span>'}</td>
+                  <td style="padding:7px 9px;">${r.hiu ? '<span style="color:#134e4a;font-weight:700;">Active</span>' : '<span style="color:#92400e;">Inactive</span>'}</td>
+                  <td style="padding:7px 9px;color:#78716c;">${r.updated}</td>
+                </tr>`).join('') : `<tr><td colspan="6" style="padding:14px;text-align:center;color:#78350f;background:#faf8f5;">No facility linked to gateway yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+
+    const f = document.getElementById('abdm-gw-form');
+    f.onsubmit = e => {
+      e.preventDefault();
+      const list = load();
+      const entry = {
+        fid: document.getElementById('gw-fid').value.trim(),
+        fname: document.getElementById('gw-fname').value.trim(),
+        hipName: document.getElementById('gw-hipname').value.trim(),
+        hip: document.getElementById('gw-hip').checked,
+        hiu: document.getElementById('gw-hiu').checked,
+        updated: new Date().toLocaleDateString('en-IN')
+      };
+      const i = list.findIndex(x => x.fid.toLowerCase() === entry.fid.toLowerCase());
+      i >= 0 ? (list[i] = entry) : list.unshift(entry);
+      save(list);
+      renderAbdmGateway();
+    };
+    document.getElementById('gw-reset').onclick = () => f.reset();
+    p.querySelectorAll('[data-gw-edit]').forEach(tr => tr.onclick = () => {
+      const r = load()[tr.dataset.gwEdit];
+      if (!r) return;
+      document.getElementById('gw-fid').value = r.fid;
+      document.getElementById('gw-fname').value = r.fname;
+      document.getElementById('gw-hipname').value = r.hipName;
+      document.getElementById('gw-hip').checked = r.hip;
+      document.getElementById('gw-hiu').checked = r.hiu;
+    });
+  };
+
+  const boot = () => setTimeout(renderAbdmGateway, 40);
+  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('click', e => {
+    if (e.target.closest('button[onclick*="sa-fees"], [data-abdm-tab="abdm-gateway"]')) boot();
+  });
+  if (document.readyState !== 'loading') boot();
+})();
 </script>
 </body>
 </html>
