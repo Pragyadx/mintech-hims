@@ -30904,6 +30904,24 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => e.target.closest('#sa-sidebar-menu button') && b());
   if (document.readyState !== 'loading') b();
 })();
+(() => {
+  const TABS = [['acc-outflows', '1. Outflows'], ['acc-inflows', '2. Inflows']];
+  const renderAccTabs = () => {
+    const k = document.querySelector('#sa-sidebar-menu button[onclick*="account"]')?.getAttribute('onclick')?.match(/switchTab\(['"]([^'"]+)['"]/)?.[1] || 'sa-accounts';
+    const sec = document.getElementById('tab-' + k);
+    if (!sec || document.getElementById('sa-acc-bar')) return;
+    sec.innerHTML = `<div id="sa-acc-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e7e5e4;">${TABS.map(([id, lbl], i) => `<button type="button" data-acc-tab="${id}" style="padding:7px 14px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid ${i===0?'#134e4a':'#cbd5e1'};background:${i===0?'#134e4a':'#fff'};color:${i===0?'#fff':'#134e4a'};">${lbl}</button>`).join('')}</div><div id="sa-acc-panes">${TABS.map(([id], i) => `<div id="pane-${id}" style="display:${i===0?'block':'none'};"></div>`).join('')}</div>`;
+    sec.querySelectorAll('[data-acc-tab]').forEach(b => b.onclick = () => {
+      sec.querySelectorAll('[data-acc-tab]').forEach(x => { x.style.background = '#fff'; x.style.color = '#134e4a'; x.style.borderColor = '#cbd5e1'; });
+      b.style.background = '#134e4a'; b.style.color = '#fff'; b.style.borderColor = '#134e4a';
+      sec.querySelectorAll('#sa-acc-panes > div').forEach(p => p.style.display = 'none');
+      document.getElementById('pane-' + b.dataset.accTab).style.display = 'block';
+    });
+  };
+  document.addEventListener('DOMContentLoaded', renderAccTabs);
+  document.addEventListener('click', e => e.target.closest('#sa-sidebar-menu button') && setTimeout(renderAccTabs, 20));
+  if (document.readyState !== 'loading') renderAccTabs();
+})();
 </script>
 </body>
 </html>
