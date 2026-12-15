@@ -30335,6 +30335,50 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-overview"]')) boot(); });
   if (document.readyState !== 'loading') boot();
 })();
+(() => {
+  const TABS = [
+    ['rep-patients', '1. Patients Directory'],
+    ['rep-opd', '2. OPD Visits'],
+    ['rep-ipd', '3. IPD Visits'],
+    ['rep-ot', '4. OT Section'],
+    ['rep-care-infusion', '5. Care and Infusion Logs'],
+    ['rep-central-line', '6. Central Line Log'],
+    ['rep-ventilator', '7. Ventilator'],
+    ['rep-alert-meds', '8. Alert Medications'],
+    ['rep-discharge', '9. Discharge Summary']
+  ];
+
+  const renderReportTabs = () => {
+    const btn = document.querySelector('#sa-sidebar-menu button[onclick*="report"], #sa-sidebar-menu button[onclick*="analytic"]');
+    const tabKey = btn?.getAttribute('onclick')?.match(/switchTab\(['"]([^'"]+)['"]/)?.[1] || 'sa-reports';
+    const sec = document.getElementById('tab-' + tabKey);
+    if (!sec || document.getElementById('sa-rep-bar')) return;
+
+    sec.innerHTML = `
+      <div id="sa-rep-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #e7e5e4;">
+        ${TABS.map(([id, label], i) => `
+          <button type="button" data-rep-tab="${id}" style="padding:7px 14px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid ${i===0?'#134e4a':'#cbd5e1'};background:${i===0?'#134e4a':'#fff'};color:${i===0?'#fff':'#134e4a'};">
+            ${label}
+          </button>`).join('')}
+      </div>
+      <div id="sa-rep-panes">
+        ${TABS.map(([id], i) => `<div id="pane-${id}" style="display:${i===0?'block':'none'};"></div>`).join('')}
+      </div>`;
+
+    sec.querySelectorAll('[data-rep-tab]').forEach(b => b.onclick = () => {
+      sec.querySelectorAll('[data-rep-tab]').forEach(x => {
+        x.style.background = '#fff'; x.style.color = '#134e4a'; x.style.borderColor = '#cbd5e1';
+      });
+      b.style.background = '#134e4a'; b.style.color = '#fff'; b.style.borderColor = '#134e4a';
+      sec.querySelectorAll('#sa-rep-panes > div').forEach(p => p.style.display = 'none');
+      document.getElementById('pane-' + b.dataset.repTab).style.display = 'block';
+    });
+  };
+
+  document.addEventListener('DOMContentLoaded', renderReportTabs);
+  document.addEventListener('click', e => { if (e.target.closest('#sa-sidebar-menu button')) setTimeout(renderReportTabs, 20); });
+  if (document.readyState !== 'loading') renderReportTabs();
+})();
 </script>
 </body>
 </html>
