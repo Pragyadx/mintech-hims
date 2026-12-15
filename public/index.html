@@ -30379,6 +30379,178 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('#sa-sidebar-menu button')) setTimeout(renderReportTabs, 20); });
   if (document.readyState !== 'loading') renderReportTabs();
 })();
+(() => {
+  const KEYS = {
+    patients: 'arvion_rep_patients',
+    opd: 'arvion_rep_opd',
+    ipd: 'arvion_rep_ipd',
+    ot: 'arvion_rep_ot'
+  };
+  const read = k => {
+    try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; }
+  };
+
+  const CFG = {
+    'rep-patients': {
+      title: 'Patients Directory',
+      sub: 'Master patient demographic index, ABHA linkage, and CSV roster import.',
+      key: KEYS.patients,
+      cols: ['Patient Name', 'UHID', 'ABHA No.', 'DOB / Age', 'Gender', 'Guardian (S/F/H/D)', 'Address & PIN'],
+      row: r => [r.name, r.uhid, r.abha || '—', `${r.dob || ''} (${r.age || '-'})`, r.gender, r.guardian || '—', `${r.address || ''} ${r.pin || ''}`],
+      csv: true
+    },
+    'rep-opd': {
+      title: 'OPD Visits',
+      sub: 'Outpatient consultation encounters, chief complaints, and follow-up schedules.',
+      key: KEYS.opd,
+      cols: ['Consult Date', 'Visit ID', 'Patient Name', 'Age / Sex', 'Chief Complaint', 'Attending Doctor', 'Next Follow-Up', 'Notes'],
+      row: r => [r.date, r.id, r.name, `${r.age || '-'} / ${r.gender || '-'}`, r.complaint, r.doctor, r.followup || '—', r.remarks || '—']
+    },
+    'rep-ipd': {
+      title: 'IPD Visits',
+      sub: 'Inpatient admissions, ward-bed allocation, diagnosis, and discharge outcomes.',
+      key: KEYS.ipd,
+      cols: ['Ward & Bed', 'Patient Name', 'Age / Sex', 'Admitted On', 'Diagnosis', 'Consultant', 'Discharged On', 'Outcome & Notes'],
+      row: r => [`${r.ward || '-'} (${r.bed || '-'})`, r.name, `${r.age || '-'} / ${r.gender || '-'}`, r.admDate, r.diagnosis, r.doctor, r.disDate || 'Admitted', `${r.outcome || ''} ${r.remarks || ''}`]
+    },
+    'rep-ot': {
+      title: 'OT Section',
+      sub: 'Surgical theatre logs, operative team assignments, timings, and outcomes.',
+      key: KEYS.ot,
+      cols: ['Surgery Date', 'Procedure & Dept', 'Patient (Age/Sex)', 'Lead Surgeon', 'Anaesthetist & OT Nurse', 'OT Window', 'Outcome & Notes'],
+      row: r => [r.date, `${r.procedure || '-'} (${r.dept || '-'})`, `${r.name} (${r.age || '-'}/${r.gender || '-'})`, r.surgeon, `${r.anaesthetist || '-'} / ${r.nurse || '-'}`, `${r.start || '-'} – ${r.end || '-'}`, `${r.outcome || ''} ${r.remarks || ''}`]
+    }
+  };
+
+  const state = {};
+  Object.keys(CFG).forEach(id => state[id] = { q: '', from: '', to: '', lim: 10, page: 1 });
+
+  window.renderReportPane = id => {
+    const p = document.getElementById('pane-' + id), c = CFG[id];
+    if (!p || !c) return;
+    const st = state[id], all = read(c.key);
+    const filtered = all.filter(r => {
+      const txt = JSON.stringify(r).toLowerCase();
+      if (st.q && !txt.includes(st.q.toLowerCase())) return false;
+      const d = r.date || r.admDate || '';
+      if (st.from && d && d < st.from) return false;
+      if (st.to && d && d > st.to) return false;
+      return true;
+    });
+    const pages = Math.max(1, Math.ceil(filtered.length / st.lim));
+    if (st.page > pages) st.page = pages;
+    const slice = filtered.slice((st.page - 1) * st.lim, st.page * st.lim);
+
+    p.innerHTML = `
+      <div style="background:#134e4a;color:#faf8f5;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:15.5px;font-weight:800;">${c.title}</div>
+          <div style="font-size:11.5px;color:#fef3c7;">${c.sub}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="background:#fef3c7;color:#78350f;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;">${filtered.length} Record${filtered.length===1?'':'s'}</span>
+          <span style="background:#78350f;color:#fef3c7;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">Admin Sync Ready</span>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:12px;overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#134e4a;color:#fff;text-align:left;">
+              ${c.cols.map(h => `<th style="padding:8px 9px;white-space:nowrap;">${h}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${slice.length ? slice.map((r, idx) => `
+              <tr style="border-bottom:1px solid #e7e5e4;background:${idx%2?'#faf8f5':'#fff'};">
+                ${c.row(r).map((v, ci) => `<td style="padding:7px 9px;${ci===0?'font-weight:700;color:#78350f;':ci===1?'font-weight:600;color:#134e4a;':''}">${v}</td>`).join('')}
+              </tr>`).join('') : `<tr><td colspan="${c.cols.length}" style="padding:16px;text-align:center;color:#78350f;background:#faf8f5;">No records synced yet for ${c.title}.</td></tr>`}
+          </tbody>
+        </table>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:#78350f;">
+          <div>Showing ${filtered.length ? (st.page-1)*st.lim + 1 : 0} to ${Math.min(st.page*st.lim, filtered.length)} of ${filtered.length} entries</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" data-rp-prev style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:5px;cursor:pointer;">Prev</button>
+            <span style="background:#fef3c7;border:1px solid #f59e0b;padding:3px 9px;border-radius:5px;font-weight:700;">Page ${st.page} / ${pages}</span>
+            <button type="button" data-rp-next style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:5px;cursor:pointer;">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">From Date</label>
+            <input type="date" data-rp-from value="${st.from}" style="padding:6px 8px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">To Date</label>
+            <input type="date" data-rp-to value="${st.to}" style="padding:6px 8px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">Rows</label>
+            <select data-rp-lim style="padding:6px 8px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;">
+              ${[10,25,50].map(n => `<option value="${n}" ${st.lim===n?'selected':''}>${n} rows</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;">Search Roster</label>
+            <input type="text" data-rp-q value="${st.q}" placeholder="Filter name, ID, doctor..." style="padding:6px 9px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;min-width:190px;">
+          </div>
+          <button type="button" data-rp-apply style="background:#134e4a;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Filter</button>
+          <button type="button" data-rp-clr style="background:#fff;color:#78350f;border:1px solid #d6d3d1;padding:7px 10px;border-radius:6px;font-size:12px;cursor:pointer;">Reset</button>
+        </div>
+
+        ${c.csv ? `
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid #f59e0b;padding:7px 10px;border-radius:8px;">
+            <span style="font-size:11.5px;font-weight:700;color:#78350f;">Bulk CSV Import:</span>
+            <input type="file" id="pt-csv-file" accept=".csv" style="font-size:11.5px;max-width:190px;">
+            <button type="button" id="pt-csv-up" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:5px 11px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;">Upload CSV</button>
+          </div>` : ''}
+      </div>`;
+
+    p.querySelector('[data-rp-apply]').onclick = () => {
+      st.from = p.querySelector('[data-rp-from]').value;
+      st.to = p.querySelector('[data-rp-to]').value;
+      st.lim = +p.querySelector('[data-rp-lim]').value;
+      st.q = p.querySelector('[data-rp-q]').value.trim();
+      st.page = 1; renderReportPane(id);
+    };
+    p.querySelector('[data-rp-clr]').onclick = () => {
+      state[id] = { q: '', from: '', to: '', lim: 10, page: 1 }; renderReportPane(id);
+    };
+    p.querySelector('[data-rp-prev]').onclick = () => { if (st.page > 1) { st.page--; renderReportPane(id); } };
+    p.querySelector('[data-rp-next]').onclick = () => { if (st.page < pages) { st.page++; renderReportPane(id); } };
+
+    const up = document.getElementById('pt-csv-up');
+    if (up) up.onclick = () => {
+      const f = document.getElementById('pt-csv-file')?.files?.[0];
+      if (!f) return;
+      const rdr = new FileReader();
+      rdr.onload = () => {
+        const lines = String(rdr.result).split(/\r?\n/).filter(Boolean).slice(1);
+        const cur = read(KEYS.patients);
+        lines.forEach(line => {
+          const [uhid, abha, name, dob, age, gender, guardian, address, pin] = line.split(',').map(s => s.trim());
+          if (name) cur.unshift({ uhid: uhid || 'ARV-' + Date.now().toString().slice(-5), abha, name, dob, age, gender, guardian, address, pin, date: new Date().toISOString().slice(0,10) });
+        });
+        localStorage.setItem(KEYS.patients, JSON.stringify(cur));
+        renderReportPane('rep-patients');
+      };
+      rdr.readAsText(f);
+    };
+  };
+
+  const bootAll = () => Object.keys(CFG).forEach(renderReportPane);
+  document.addEventListener('DOMContentLoaded', () => setTimeout(bootAll, 50));
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-rep-tab]');
+    if (t && CFG[t.dataset.repTab]) renderReportPane(t.dataset.repTab);
+    if (e.target.closest('#sa-sidebar-menu button')) setTimeout(bootAll, 50);
+  });
+  if (document.readyState !== 'loading') setTimeout(bootAll, 50);
+})();
 </script>
 </body>
 </html>
