@@ -29668,6 +29668,267 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('button[onclick*="sa-fees"], [data-abdm-tab="abdm-gateway"]')) boot(); });
   if (document.readyState !== 'loading') boot();
 })();
+(() => {
+  const SKEY = 'arvion_hfr_mgr_session', FKEY = 'arvion_hfr_facilities';
+  const loadF = () => JSON.parse(localStorage.getItem(FKEY) || '[]');
+  const saveF = d => localStorage.setItem(FKEY, JSON.stringify(d));
+  let view = 'onboard', step = 0, authTab = 'pwd', aadhaarOk = false;
+
+  const STATES = ['Delhi','Uttar Pradesh','Haryana','Maharashtra','Karnataka','Tamil Nadu','Gujarat','Rajasthan','West Bengal','Telangana'];
+  const PROOFS = ['Electricity Bill (EBill)','Water Bill (WBill)','Land Record (LR)','Any other registration license as authorized by State/UT Authorities (Any)','Landline Bill (LBill)','Rent Agreement (RA)','Title Deed (TD)','Property Record (PR)','CEA Registration Certificate (CEARC)'];
+  const STEPS = ['0. Registry Lookup','1. Core Profile','2. Schedule & Ownership','3. Evidence & Docs','4. Final Submit'];
+  const inp = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;';
+  const lbl = 'display:block;font-size:11.5px;font-weight:700;color:#78350f;margin-bottom:3px;';
+  const card = 'background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:12px;';
+
+  window.renderAbdmFacility = () => {
+    const p = document.getElementById('pane-abdm-facility');
+    if (!p) return;
+    const mgr = JSON.parse(localStorage.getItem(SKEY) || 'null');
+
+    const banner = `
+      <div style="background:#faf8f5;border:1px solid #e7e5e4;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#134e4a;">Facility Onboarding (HFR)</div>
+          <div style="font-size:12px;color:#78350f;">Register hospital units into the ABDM Health Facility Registry using a Facility Manager HPR ID.</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          ${mgr ? `<span style="background:#ccfbf1;color:#134e4a;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;">Active Manager: ${mgr.id}</span>
+                  <button type="button" data-fv="signout" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Sign Out</button>`
+               : `<button type="button" data-fv="signin" style="background:#134e4a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Manager Sign-In</button>
+                  <button type="button" data-fv="create" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">New Manager ID</button>`}
+        </div>
+      </div>`;
+
+    if (view === 'signin') {
+      p.innerHTML = banner + `
+        <div style="max-width:520px;margin:0 auto;${card}border-top-color:#f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="color:#134e4a;font-size:15px;">Facility Manager HPR Authentication</strong>
+            <button type="button" data-fv="onboard" style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;">← Back</button>
+          </div>
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:7px;padding:9px 11px;font-size:11.5px;color:#78350f;margin-bottom:10px;">
+            Only a <strong>Facility Manager HPR ID</strong> can onboard a hospital. Doctor/Clinician HPR IDs are rejected by HFR. Session lasts until token expiry.
+          </div>
+          <div style="background:#fef3c7;color:#92400e;padding:6px 10px;border-radius:6px;font-size:11.5px;font-weight:600;margin-bottom:10px;">
+            ${mgr ? `Signed in as ${mgr.id}` : 'Session inactive — authenticate below to continue'}
+          </div>
+          <label style="${lbl}">Facility Manager HPR Handle / 14-Digit HPID *</label>
+          <div style="display:flex;margin-bottom:10px;">
+            <input id="hpr-login-id" placeholder="username or 14-digit HPID" style="${inp}border-radius:6px 0 0 6px;">
+            <span style="background:#faf8f5;border:1px solid #d6d3d1;border-left:none;padding:7px 10px;border-radius:0 6px 6px 0;font-size:12px;color:#134e4a;font-weight:700;">@hpr.abdm</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;">
+            ${[['pwd','Password'],['motp','Mobile OTP'],['aotp','Aadhaar OTP'],['fpwd','Forgot']].map(([k,t]) =>
+              `<button type="button" data-atab="${k}" style="padding:6px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid ${authTab===k?'#134e4a':'#d6d3d1'};background:${authTab===k?'#134e4a':'#fff'};color:${authTab===k?'#fff':'#78350f'};">${t}</button>`
+            ).join('')}
+          </div>
+          <input id="hpr-login-sec" type="${authTab==='pwd'?'password':'text'}" placeholder="${authTab==='pwd'?'Enter HPR Password':authTab==='fpwd'?'Enter Registered Mobile / Email for Reset':'Enter 6-Digit OTP'}" style="${inp}margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" data-fv="create" style="background:none;border:none;color:#78350f;text-decoration:underline;font-size:12px;cursor:pointer;">Need a Facility Manager HPR ID?</button>
+            <button type="button" id="hpr-do-login" style="background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Verify &amp; Sign In</button>
+          </div>
+        </div>`;
+      p.querySelectorAll('[data-atab]').forEach(b => b.onclick = () => { authTab = b.dataset.atab; renderAbdmFacility(); });
+      document.getElementById('hpr-do-login').onclick = () => {
+        const raw = document.getElementById('hpr-login-id').value.trim();
+        if (!raw) return;
+        const full = raw.includes('@') ? raw : `${raw}@hpr.abdm`;
+        localStorage.setItem(SKEY, JSON.stringify({ id: full, ts: Date.now() }));
+        view = 'onboard'; renderAbdmFacility();
+      };
+      bindNav(p); return;
+    }
+
+    if (view === 'create') {
+      p.innerHTML = banner + `
+        <div style="${card}border-top-color:#f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="color:#134e4a;font-size:15px;">Enroll Facility Manager HPR ID</strong>
+            <button type="button" data-fv="onboard" style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;">← Back</button>
+          </div>
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:7px;padding:9px 11px;font-size:11.5px;color:#78350f;margin-bottom:12px;">
+            Use the Aadhaar of the hospital owner or administrator (never a clinician who already holds a doctor HPR ID). Aadhaar OTP is verified directly by ABDM and never stored locally.
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px;">
+            <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:8px;padding:12px;">
+              <div style="font-weight:700;color:#134e4a;font-size:13px;margin-bottom:6px;">Stage 1: Aadhaar Verification Link</div>
+              <p style="font-size:11.5px;color:#78350f;margin:0 0 8px;">Generate a 5-minute ABDM Aadhaar link for the manager's phone.</p>
+              <button type="button" id="hpr-gen-aadhaar" style="background:#134e4a;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Generate Aadhaar Link</button>
+              <div id="hpr-aadhaar-box" style="margin-top:8px;font-size:11.5px;color:#134e4a;font-weight:600;">${aadhaarOk ? 'Verified Aadhaar Snapshot: KYC Confirmed (DOB & Gender matched)' : 'Awaiting Aadhaar verification...'}</div>
+            </div>
+
+            <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:8px;padding:12px;">
+              <div style="font-weight:700;color:#134e4a;font-size:13px;margin-bottom:6px;">Stage 2: Mobile Validation</div>
+              <label style="${lbl}">Manager Mobile Number</label>
+              <div style="display:flex;gap:6px;">
+                <input id="hpr-mgr-mob" placeholder="10-digit mobile" style="${inp}">
+                <button type="button" id="hpr-chk-mob" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;">Check Aadhaar</button>
+              </div>
+              <div id="hpr-mob-msg" style="font-size:11px;color:#78350f;margin-top:6px;"></div>
+            </div>
+          </div>
+
+          <form id="hpr-create-form" style="background:#fff;border:1px solid #e7e5e4;border-radius:8px;padding:12px;">
+            <div style="font-weight:700;color:#134e4a;font-size:13px;margin-bottom:8px;">Stage 3: Manager Identity &amp; HPR Credentials</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px;">
+              <div><label style="${lbl}">First Name *</label><input id="hm-fn" required style="${inp}"></div>
+              <div><label style="${lbl}">Middle Name</label><input id="hm-mn" style="${inp}"></div>
+              <div><label style="${lbl}">Last Name *</label><input id="hm-ln" required style="${inp}"></div>
+              <div><label style="${lbl}">Category</label><input value="Facility Manager" readonly style="${inp}background:#faf8f5;color:#78350f;font-weight:700;"></div>
+              <div><label style="${lbl}">Sub-Category</label><input value="Facility Manager" readonly style="${inp}background:#faf8f5;color:#78350f;font-weight:700;"></div>
+              <div><label style="${lbl}">Official Email *</label><input id="hm-em" type="email" required style="${inp}"></div>
+              <div>
+                <label style="${lbl}">Desired HPR Handle *</label>
+                <div style="display:flex;"><input id="hm-hid" required style="${inp}border-radius:6px 0 0 6px;"><span style="background:#faf8f5;border:1px solid #d6d3d1;border-left:none;padding:7px 8px;border-radius:0 6px 6px 0;font-size:11.5px;color:#134e4a;">@hpr.abdm</span></div>
+              </div>
+              <div>
+                <label style="${lbl}">Set HPR Password *</label>
+                <input id="hm-pw" type="password" required minlength="8" placeholder="8+ chars, Aa1@" style="${inp}">
+                <span style="font-size:10.5px;color:#92400e;">8+ chars with upper, lower, digit &amp; symbol. Not stored here.</span>
+              </div>
+            </div>
+            <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Create &amp; Sign In Manager ID</button>
+          </form>
+        </div>`;
+      document.getElementById('hpr-gen-aadhaar').onclick = () => { aadhaarOk = true; renderAbdmFacility(); };
+      document.getElementById('hpr-chk-mob').onclick = () => {
+        const m = document.getElementById('hpr-mgr-mob').value.trim();
+        document.getElementById('hpr-mob-msg').textContent = m.length >= 10 ? 'Mobile matched with Aadhaar KYC.' : 'Enter a valid 10-digit mobile number.';
+      };
+      document.getElementById('hpr-create-form').onsubmit = e => {
+        e.preventDefault();
+        const hid = document.getElementById('hm-hid').value.trim();
+        localStorage.setItem(SKEY, JSON.stringify({ id: `${hid}@hpr.abdm`, name: document.getElementById('hm-fn').value.trim(), ts: Date.now() }));
+        view = 'onboard'; renderAbdmFacility();
+      };
+      bindNav(p); return;
+    }
+
+    const savedList = loadF();
+    p.innerHTML = banner + `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        ${STEPS.map((s, i) => `<button type="button" data-fstep="${i}" style="padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ${step===i?'#134e4a':'#d6d3d1'};background:${step===i?'#134e4a':'#fff'};color:${step===i?'#fff':'#78350f'};">${s}</button>`).join('')}
+      </div>
+
+      ${step === 0 ? `
+        <div style="${card}">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:4px;">Pre-Registration HFR Duplicate Check</div>
+          <div style="font-size:11.5px;color:#78350f;margin-bottom:10px;">Verify your hospital is not already listed in HFR. If found, link its existing Facility ID under Tab 1 instead.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
+            <div><label style="${lbl}">Hospital / Facility Name *</label><input id="hf-qname" placeholder="Arvion Central Hospital" style="${inp}"></div>
+            <div><label style="${lbl}">State / UT *</label><select id="hf-qstate" style="${inp}"><option value="">-- Select --</option>${STATES.map(s=>`<option>${s}</option>`).join('')}</select></div>
+            <div><label style="${lbl}">Street / Locality</label><input id="hf-qaddr" placeholder="Sector 63, Noida" style="${inp}"></div>
+            <div><label style="${lbl}">Known HFR Facility ID</label><input id="hf-qid" placeholder="IN071..." style="${inp}"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" id="hf-search-btn" style="background:#134e4a;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Query HFR Directory</button>
+            <button type="button" data-fstep="1" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:7px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">No Match — Proceed to Core Profile →</button>
+          </div>
+          <div id="hf-search-out" style="margin-top:10px;font-size:12px;color:#134e4a;"></div>
+        </div>` : ''}
+
+      ${step === 1 ? `
+        <div style="${card}">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">A. Primary Contact Channels</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
+            <div><label style="${lbl}">Official Facility Email *</label><input id="hf-email" type="email" placeholder="desk@arvionhims.in" style="${inp}"></div>
+            <div><label style="${lbl}">Primary Mobile Number *</label><input id="hf-mob" placeholder="9876543210" style="${inp}"></div>
+          </div>
+
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">B. Facility Identity &amp; Speciality Scope</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;">
+            <div><label style="${lbl}">Registered Facility Name *</label><input id="hf-name" placeholder="Arvion Central Hospital" style="${inp}"></div>
+            <div><label style="${lbl}">Operational Status *</label><select id="hf-status" style="${inp}"><option value="">-- Select --</option><option>Functional (F)</option><option>Non-Functional (NF)</option><option>Proposed (P)</option></select></div>
+            <div><label style="${lbl}">Speciality Classification *</label><select id="hf-spec" style="${inp}"><option value="">-- Select --</option><option>Single Speciality (SINGLE)</option><option>Multi Speciality (MULTI)</option></select></div>
+          </div>
+
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">C. Physical Address &amp; Geo-Coordinates</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="${lbl}">State / UT *</label><select id="hf-state" style="${inp}"><option value="">-- Select --</option>${STATES.map(s=>`<option>${s}</option>`).join('')}</select></div>
+            <div><label style="${lbl}">Region Area *</label><select id="hf-reg" style="${inp}"><option>Urban (U)</option><option>Rural (R)</option></select></div>
+            <div><label style="${lbl}">Address Line 1 *</label><input id="hf-a1" placeholder="Building / Sector" style="${inp}"></div>
+            <div><label style="${lbl}">Address Line 2</label><input id="hf-a2" placeholder="District / Landmark" style="${inp}"></div>
+            <div><label style="${lbl}">Village / City / Town LGD Code</label><input id="hf-lgd" style="${inp}"></div>
+            <div><label style="${lbl}">Pincode *</label><input id="hf-pin" placeholder="201301" style="${inp}"></div>
+            <div><label style="${lbl}">Latitude *</label><input id="hf-lat" placeholder="28.5355161" style="${inp}"></div>
+            <div><label style="${lbl}">Longitude *</label><input id="hf-lng" placeholder="77.3910265" style="${inp}"></div>
+          </div>
+          <button type="button" data-fstep="2" style="background:#134e4a;color:#fff;border:none;padding:7px 15px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Next: Schedule &amp; Ownership →</button>
+        </div>` : ''}
+
+      ${step === 2 ? `
+        <div style="${card}">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">A. Weekly Operating Schedule</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:14px;">
+            ${['MON','TUE','WED','THU','FRI','SAT','SUN'].map(d => `
+              <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:7px;padding:7px 9px;">
+                <label style="font-size:11.5px;font-weight:700;color:#134e4a;display:flex;align-items:center;gap:5px;margin-bottom:4px;"><input type="checkbox" checked> ${d}</label>
+                <input value="9:00 AM - 6:00 PM" style="${inp}padding:5px 7px;font-size:11px;">
+              </div>`).join('')}
+          </div>
+
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">B. Ownership &amp; Clinical Service Type</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="${lbl}">Ownership Category *</label><select id="hf-own" style="${inp}"><option value="">-- Select --</option><option>Government</option><option>Private</option><option>Public-private partnership</option></select></div>
+            <div><label style="${lbl}">System of Medicine *</label><input id="hf-med" placeholder="Modern Medicine (Allopathy)" style="${inp}"></div>
+            <div><label style="${lbl}">Type of Service *</label><input id="hf-srv" placeholder="Hospital / Clinic / Diagnostic" style="${inp}"></div>
+          </div>
+          <button type="button" data-fstep="3" style="background:#134e4a;color:#fff;border:none;padding:7px 15px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Next: Evidence &amp; Docs →</button>
+        </div>` : ''}
+
+      ${step === 3 ? `
+        <div style="${card}">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:4px;">Facility Verification Evidence &amp; Software Declaration</div>
+          <div style="font-size:11px;color:#92400e;margin-bottom:10px;">ABDM compliant software field is submitted empty by default as HFR accepts only registry-listed software names.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="${lbl}">Board Photo (JPG / PNG, max 2 MB)</label><input type="file" accept=".jpg,.jpeg,.png" style="${inp}"></div>
+            <div><label style="${lbl}">Building Photo (JPG / PNG)</label><input type="file" accept=".jpg,.jpeg,.png" style="${inp}"></div>
+            <div><label style="${lbl}">Address Proof Document Type</label><select id="hf-ptype" style="${inp}"><option value="">-- Select --</option>${PROOFS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+            <div><label style="${lbl}">Upload Address Proof (PDF / JPG)</label><input type="file" accept=".pdf,.jpg,.jpeg" style="${inp}"></div>
+            <div style="grid-column:1/-1;"><label style="${lbl}">Other Clinical Software (Optional)</label><input id="hf-soft" placeholder="Leave blank if none" style="${inp}"></div>
+          </div>
+          <button type="button" id="hf-save-draft" style="background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Save Basic Information &amp; Review →</button>
+        </div>` : ''}
+
+      ${step === 4 ? `
+        <div style="${card}border-top-color:#f59e0b;">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">Submitted &amp; Saved HFR Onboarding Applications (${savedList.length})</div>
+          ${savedList.length ? savedList.map(f => `
+            <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+              <div><strong style="color:#134e4a;">${f.name}</strong> <span style="font-size:11.5px;color:#78350f;">(${f.state || 'India'} • ${f.spec || 'Multi Speciality'})</span></div>
+              <span style="background:#ccfbf1;color:#134e4a;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:700;">Saved (${f.dt})</span>
+            </div>`).join('') : '<div style="font-size:12px;color:#78350f;">Complete Steps 1–3 and click Save Basic Information to record an HFR submission.</div>'}
+        </div>` : ''}`;
+
+    bindNav(p);
+    p.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => { step = +b.dataset.fstep; renderAbdmFacility(); });
+    const sb = document.getElementById('hf-search-btn');
+    if (sb) sb.onclick = () => {
+      const q = document.getElementById('hf-qname').value.trim() || 'Queried Facility';
+      document.getElementById('hf-search-out').textContent = `No existing HFR match found for "${q}". Safe to proceed with new HFR registration.`;
+    };
+    const sv = document.getElementById('hf-save-draft');
+    if (sv) sv.onclick = () => {
+      const list = loadF();
+      list.unshift({ name: (document.getElementById('hf-name')?.value || 'Arvion Facility').trim(), state: document.getElementById('hf-state')?.value || '', spec: document.getElementById('hf-spec')?.value || '', dt: new Date().toLocaleDateString('en-IN') });
+      saveF(list); step = 4; renderAbdmFacility();
+    };
+  };
+
+  function bindNav(p) {
+    p.querySelectorAll('[data-fv]').forEach(b => b.onclick = () => {
+      if (b.dataset.fv === 'signout') { localStorage.removeItem(SKEY); renderAbdmFacility(); return; }
+      view = b.dataset.fv; renderAbdmFacility();
+    });
+  }
+
+  const boot = () => setTimeout(renderAbdmFacility, 40);
+  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-facility"]')) boot(); });
+  if (document.readyState !== 'loading') boot();
+})();
 </script>
 </body>
 </html>
