@@ -46,8 +46,8 @@ let token;
 // 2. Role-Based Access Control (Authorize Specific Roles)
 exports.authorize = (...roles) => {
   return (req, res, next) => {
-    // Admin always has master access
-    if (req.user.role === "Admin") {
+    // Admin and Reception currently share full access
+    if (req.user.role === "Admin" || req.user.role === "Reception") {
       return next();
     }
 

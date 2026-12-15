@@ -90,6 +90,7 @@ exports.seedUsers = async (req, res) => {
     const defaultUsers = [
       { name: "Dr. Sharma (MD)", email: "doctor@hospital.com", password: "doc123", role: "Doctor", department: "General Medicine" },
       { name: "Pooja (Reception Desk)", email: "reception@hospital.com", password: "recep123", role: "Receptionist", department: "Front Desk" },
+      { name: "Reception Department", email: "reception@arvion.com", password: "reception123", role: "Reception", department: "Reception" },
       { name: "Suresh (Billing Desk)", email: "cashier@hospital.com", password: "cash123", role: "Cashier", department: "Accounts" },
      {
                 name: "Central Diagnostic Lab",
