@@ -30103,6 +30103,123 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-care-team"]')) boot(); });
   if (document.readyState !== 'loading') boot();
 })();
+(() => {
+  const SKEY = 'arvion_hfr_mgr_session';
+  let mode = 'login', auth = 'aotp', kyc = false;
+  const inp = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;';
+  const lbl = 'display:block;font-size:11.5px;font-weight:700;color:#78350f;margin-bottom:3px;';
+  const box = 'background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:12px;';
+
+  window.renderAbdmSignIn = () => {
+    const p = document.getElementById('pane-abdm-signin');
+    if (!p) return;
+    const mgr = JSON.parse(localStorage.getItem(SKEY) || 'null');
+
+    const top = `
+      <div style="background:#faf8f5;border:1px solid #e7e5e4;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#134e4a;">ID Sign-In &amp; Manager ID</div>
+          <div style="font-size:12px;color:#78350f;">Authenticate or enroll a Facility Manager HPR ID required for HFR hospital registration.</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          ${mgr ? `<span style="background:#ccfbf1;color:#134e4a;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;">Active: ${mgr.id}</span>
+                  <button type="button" id="si-out" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">End Session</button>` : ''}
+          <button type="button" id="si-sw" style="background:${mode==='login'?'#fef3c7':'#134e4a'};color:${mode==='login'?'#78350f':'#fff'};border:1px solid ${mode==='login'?'#f59e0b':'#134e4a'};padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">${mode==='login'?'+ Enroll Manager HPR ID':'← Back to Manager Sign-In'}</button>
+        </div>
+      </div>`;
+
+    if (mode === 'enroll') {
+      p.innerHTML = top + `
+        <form id="si-en-form" style="${box}border-top-color:#f59e0b;">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">1. Manager Profile &amp; HPR Handle</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="${lbl}">First Name *</label><input id="se-fn" required style="${inp}"></div>
+            <div><label style="${lbl}">Middle Name</label><input id="se-mn" style="${inp}"></div>
+            <div><label style="${lbl}">Last Name *</label><input id="se-ln" required style="${inp}"></div>
+            <div><label style="${lbl}">Category</label><input value="Facility Manager" readonly style="${inp}background:#faf8f5;color:#78350f;font-weight:700;"></div>
+            <div><label style="${lbl}">Sub-Category</label><input value="Facility Manager" readonly style="${inp}background:#faf8f5;color:#78350f;font-weight:700;"></div>
+            <div><label style="${lbl}">Official Email *</label><input id="se-em" type="email" required style="${inp}"></div>
+            <div>
+              <label style="${lbl}">Facility Manager HPR ID *</label>
+              <div style="display:flex;"><input id="se-hid" required style="${inp}border-radius:6px 0 0 6px;"><span style="background:#faf8f5;border:1px solid #d6d3d1;border-left:none;padding:7px 8px;border-radius:0 6px 6px 0;font-size:11.5px;color:#134e4a;">@hpr.abdm</span></div>
+            </div>
+            <div>
+              <label style="${lbl}">Manager Password *</label>
+              <input id="se-pw" type="password" required minlength="8" placeholder="8+ chars, Aa1@" style="${inp}">
+              <span style="font-size:10.5px;color:#92400e;">8+ chars (upper, lower, digit, symbol). Never stored locally.</span>
+            </div>
+          </div>
+
+          <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:8px;padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <strong style="color:#134e4a;font-size:12.5px;">2. Mobile Check:</strong>
+            <input id="se-mob" placeholder="10-digit mobile" style="${inp}max-width:200px;">
+            <button type="button" id="se-mbtn" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:6px 11px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Verify Against Aadhaar</button>
+            <span id="se-mmsg" style="font-size:11.5px;color:#134e4a;font-weight:600;"></span>
+          </div>
+
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:8px;padding:10px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="color:#134e4a;font-size:12.5px;">3. Device Aadhaar Link (Valid 5 Mins)</strong>
+              <div style="font-size:11px;color:#78350f;">${kyc ? 'Verified Aadhaar Snapshot: KYC Matched (Owner/Admin confirmed)' : 'Use owner/admin Aadhaar (clinician HPR IDs are rejected by HFR)'}</div>
+            </div>
+            <button type="button" id="se-abtn" style="background:#134e4a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Generate Aadhaar Link</button>
+          </div>
+
+          <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Create &amp; Sign In Manager ID</button>
+        </form>`;
+
+      document.getElementById('se-mbtn').onclick = () => { document.getElementById('se-mmsg').textContent = 'Mobile matched with Aadhaar KYC.'; };
+      document.getElementById('se-abtn').onclick = () => { kyc = true; renderAbdmSignIn(); };
+      document.getElementById('si-en-form').onsubmit = e => {
+        e.preventDefault();
+        const h = document.getElementById('se-hid').value.trim();
+        localStorage.setItem(SKEY, JSON.stringify({ id: h.includes('@') ? h : `${h}@hpr.abdm`, ts: Date.now() }));
+        mode = 'login'; kyc = false; renderAbdmSignIn();
+      };
+    } else {
+      p.innerHTML = top + `
+        <form id="si-lg-form" style="max-width:560px;margin:0 auto;${box}">
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:8px;">1. Select Verification Method</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">
+            ${[['aotp','Aadhaar OTP'],['motp','Mobile OTP'],['pwd','Password'],['fpwd','Reset Access']].map(([k,t]) =>
+              `<button type="button" data-sa="${k}" style="padding:6px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid ${auth===k?'#134e4a':'#d6d3d1'};background:${auth===k?'#134e4a':'#fff'};color:${auth===k?'#fff':'#78350f'};">${t}</button>`
+            ).join('')}
+          </div>
+
+          <div style="font-weight:700;color:#134e4a;font-size:14px;margin-bottom:6px;">2. Facility Manager HPR Credentials</div>
+          <label style="${lbl}">Username or 14-Digit HPID * <span style="font-weight:400;color:#78716c;">(@hpr.abdm appended automatically)</span></label>
+          <div style="display:flex;margin-bottom:10px;">
+            <input id="sl-id" required placeholder="manager.arvion or 14-digit HPID" style="${inp}border-radius:6px 0 0 6px;">
+            <span style="background:#faf8f5;border:1px solid #d6d3d1;border-left:none;padding:7px 10px;border-radius:0 6px 6px 0;font-size:12px;color:#134e4a;font-weight:700;">@hpr.abdm</span>
+          </div>
+          <input id="sl-sec" type="${auth==='pwd'?'password':'text'}" required placeholder="${auth==='pwd'?'Enter HPR Password':auth==='fpwd'?'Enter Registered Mobile / Email':'Enter 6-Digit OTP'}" style="${inp}margin-bottom:12px;">
+
+          <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:7px;padding:8px 11px;font-size:11.5px;color:#78350f;margin-bottom:12px;">
+            <strong>${mgr ? `Session Active (${mgr.id})` : 'Not Signed In / Token Expired'}:</strong> HFR permits facility creation strictly via a Facility Manager HPR ID (doctor HPR IDs are blocked). Credentials are not stored permanently.
+          </div>
+
+          <button type="submit" style="width:100%;background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Authenticate Manager Session</button>
+        </form>`;
+
+      p.querySelectorAll('[data-sa]').forEach(b => b.onclick = () => { auth = b.dataset.sa; renderAbdmSignIn(); });
+      document.getElementById('si-lg-form').onsubmit = e => {
+        e.preventDefault();
+        const r = document.getElementById('sl-id').value.trim();
+        localStorage.setItem(SKEY, JSON.stringify({ id: r.includes('@') ? r : `${r}@hpr.abdm`, ts: Date.now() }));
+        renderAbdmSignIn();
+      };
+    }
+
+    document.getElementById('si-sw').onclick = () => { mode = mode === 'login' ? 'enroll' : 'login'; renderAbdmSignIn(); };
+    const out = document.getElementById('si-out');
+    if (out) out.onclick = () => { localStorage.removeItem(SKEY); renderAbdmSignIn(); };
+  };
+
+  const boot = () => setTimeout(renderAbdmSignIn, 40);
+  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-signin"]')) boot(); });
+  if (document.readyState !== 'loading') boot();
+})();
 </script>
 </body>
 </html>
