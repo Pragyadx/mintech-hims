@@ -12764,54 +12764,7 @@ function openPrintPrescription(uhid, name, doctor, complaints, vitals, rx) {
   document.getElementById("print-content-body").innerHTML = content;
   document.getElementById("print-modal").style.display = "block";
 }
-    const roleRoutes = {
-        admin: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
-        ADMIN: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
-        super_admin: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
-        SUPER_ADMIN: ["dashboard", "registration", "opd", "billing", "lab", "ipd", "beds", "pharmacy", "abdm"],
-        doctor: ["dashboard", "opd", "pharmacy", "lab", "ipd", "beds"],
-        DOCTOR: ["dashboard", "opd", "pharmacy", "lab", "ipd", "beds"],
-      receptionist: ["registration", "opd", "billing"],
-      pharmacist: ["pharmacy", "billing"],
-      pharmacy: ["pharmacy", "billing"],
-      PHARMACIST: ["pharmacy", "billing"],
-      cashier: ["billing", "pharmacy"],
-      labtech: ["dashboard", "lab", "lab-patients", "lab-doctors", "lab-total-share", "lab-accounting", "lab-abha", "lab-mis"],
-      LABTECH: ["dashboard", "lab", "lab-patients", "lab-doctors", "lab-total-share", "lab-accounting", "lab-abha", "lab-mis"],
-      doctor: ["dashboard"],
-      DOCTOR: ["dashboard"],
-    };
-
-    const tabMeta = {
-      dashboard: { label: "Dashboard", icon: "fa-gauge-high", title: "Dashboard" },
-      registration: { label: "Reception & Intake", icon: "fa-address-card", title: "Patient Registration & MPI" },
-      opd: { label: "OPD Consultation", icon: "fa-stethoscope", title: "OPD Consultation & Queue" },
-      billing: { label: "Invoices & Billing", icon: "fa-file-invoice-dollar", title: "Invoices & Billing" },
-      lab: { label: "Diagnostic Tests", icon: "fa-flask-vial", title: "Diagnostic Laboratory & LIS" },
-      ipd: { label: "Inpatient (IPD)", icon: "fa-bed", title: "Inpatient Wards & Beds" },
-      beds: { label: 'Beds Management', icon: 'fa-solid fa-bed' },
-      pharmacy: { label: "Pharmacy Store", icon: "fa-pills", title: "Pharmacy Inventory" },
-      abdm: { label: "ABDM & FHIR", icon: "fa-shield-halved", title: "ABDM / ABHA Standards" },
-      'lab-patients': { label: "Patient", icon: "fa-user-group", title: "Lab Patients & Appointments" },
-      'lab-doctors': { label: "Referral Doctors", icon: "fa-user-doctor", title: "Referral Doctors & Share" },
-      'lab-total-share': { label: "Total Share", icon: "fa-percent", title: "Doctor Commission & Total Share" },
-      'lab-accounting': { label: "Accounting", icon: "fa-indian-rupee-sign", title: "Lab Invoices & Accounting" },
-      'lab-abha': { label: "ABHA", icon: "fa-id-card-clip", title: "ABHA & ABDM Integration" },
-      'lab-mis': { label: "MIS", icon: "fa-gear", title: "MIS (Management Information System)" },
-      'doc-desk': { label: 'Doctor Desk', icon: 'fa-user-doctor' },
-  'doc-ipd': { label: 'IPD Patient', icon: 'fa-bed-pulse' },
-  'doc-abha': { label: 'ABHA Health ID', icon: 'fa-id-card-clip' },
-  'doc-records': { label: 'Patient Records', icon: 'fa-folder-open' },
-  'doc-organs': { label: 'Organ Registry', icon: 'fa-heart-pulse' },
-  'doc-invoices': { label: 'Invoices', icon: 'fa-file-invoice' },
-  'doc-accounts': { label: 'Accounts', icon: 'fa-wallet' },
-  'doc-branding': { label: 'Portal Branding', icon: 'fa-globe' },
-  'doc-clinics': { label: 'My Clinics', icon: 'fa-hospital' },
-  'doc-alerts': { label: 'Patient Alerts', icon: 'fa-paper-plane' },
-  'doc-security': { label: 'Security Key', icon: 'fa-key' },
-  'doc-settings': { label: 'Settings', icon: 'fa-sliders' },
-    };
-
+    
 // Toggle the Invoices & Billing sidebar dropdown
   window.toggleBillingSubmenu = function(btn) {
   const submenu = document.getElementById('billing-submenu');
