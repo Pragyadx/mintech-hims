@@ -30234,101 +30234,97 @@ function tpain(u0 = dunits()[0]) {
     const hprDone = ct.filter(x => x.hprId).length;
 
     p.innerHTML = `
-      <div style="background:#faf8f5;border:1px solid #e7e5e4;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="background:#134e4a;color:#faf8f5;border-radius:10px;padding:14px 18px;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
         <div>
-          <div style="font-size:16px;font-weight:800;color:#134e4a;">ABDM Registry Overview (Milestone 4)</div>
-          <div style="font-size:12px;color:#78350f;">Unified command view for HFR onboarding, gateway M2/M3 linkage, and clinician HPR status.</div>
+          <div style="font-size:16px;font-weight:800;letter-spacing:.2px;">Arvion ABDM Command Hub</div>
+          <div style="font-size:12px;color:#fef3c7;">Gateway: <strong>ARV_GW_802614</strong> • ${mgr ? `Manager Active: ${mgr.id}` : 'Manager Session Not Active'}</div>
         </div>
-        <span style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;">Gateway: ARV_GW_802614</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700;">
+          <span style="background:#fef3c7;color:#78350f;padding:5px 10px;border-radius:6px;">${gw.length} Gateway Units</span>
+          <span style="background:#faf8f5;color:#134e4a;padding:5px 10px;border-radius:6px;">${fac.length} HFR Drafts</span>
+          <span style="background:#78350f;color:#fef3c7;padding:5px 10px;border-radius:6px;">${hprDone}/${ct.length} Care Team HPR</span>
+        </div>
       </div>
 
-      <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px;align-items:start;">
+        <div style="background:#faf8f5;border:1px solid #e7e5e4;border-left:4px solid #78350f;border-radius:10px;padding:14px;">
+          <div style="font-weight:800;color:#78350f;font-size:13.5px;margin-bottom:10px;">Quick Registry Actions</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" data-ov-go="abdm-gateway" style="display:flex;justify-content:space-between;align-items:center;background:#134e4a;color:#fff;border:none;padding:9px 12px;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <span>Gateway Linking</span><span style="font-size:11px;color:#fef3c7;">M2 / M3 →</span>
+            </button>
+            <button type="button" data-ov-go="abdm-facility" style="display:flex;justify-content:space-between;align-items:center;background:#fff;color:#134e4a;border:1px solid #134e4a;padding:9px 12px;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <span>Register Facility Onboarding</span><span style="font-size:11px;color:#78350f;">HFR →</span>
+            </button>
+            <button type="button" data-ov-go="abdm-care-team" style="display:flex;justify-content:space-between;align-items:center;background:#fff;color:#134e4a;border:1px solid #d6d3d1;padding:9px 12px;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <span>Care Team Roster</span><span style="font-size:11px;color:#78350f;">${hprDone}/${ct.length} HPR →</span>
+            </button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;">
+              <button type="button" data-ov-go="abdm-signin" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:8px 9px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;">ID Sign-In &amp; Manager ID</button>
+              <button type="button" id="ov-new-mgr" style="background:#78350f;color:#fef3c7;border:none;padding:8px 9px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;">New Manager ID</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;overflow-x:auto;">
+            <div style="font-weight:800;color:#134e4a;font-size:13.5px;margin-bottom:8px;">Connected Gateway &amp; Branch HIP IDs</div>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;">
+              <thead><tr style="background:#faf8f5;color:#78350f;text-align:left;"><th style="padding:6px 8px;">Handle</th><th style="padding:6px 8px;">HFR ID</th><th style="padding:6px 8px;">Modes</th><th style="padding:6px 8px;">State</th></tr></thead>
+              <tbody>
+                ${gw.length ? gw.map(g => `<tr style="border-top:1px solid #e7e5e4;"><td style="padding:6px 8px;font-weight:700;color:#78350f;">${g.hipName}</td><td style="padding:6px 8px;color:#134e4a;">${g.fid}</td><td style="padding:6px 8px;">${[g.hip?'M2':'',g.hiu?'M3':''].filter(Boolean).join(' + ')||'—'}</td><td style="padding:6px 8px;color:#134e4a;font-weight:700;">Active</td></tr>`).join('') : `<tr><td colspan="4" style="padding:10px;text-align:center;color:#78350f;background:#faf8f5;">No facility linked to gateway yet.</td></tr>`}
+              </tbody>
+            </table>
+            <div style="font-size:11.5px;color:#78350f;">
+              <strong>Branch HIP Tags:</strong> ${gw.length ? gw.map(g => `<span style="background:#fef3c7;border:1px solid #f59e0b;padding:1px 7px;border-radius:4px;margin-right:4px;">${g.fid} • ${g.fname}</span>`).join('') : 'None yet'}
+            </div>
+          </div>
+
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="color:#78350f;font-size:13px;">ABDM Gateway Heartbeat Log</strong>
+              <button type="button" id="ov-add-log" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:3px 9px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;">+ Test Ping</button>
+            </div>
+            ${logs.length ? logs.slice(0, 3).map(l => `<div style="font-size:11.5px;padding:4px 0;border-bottom:1px solid #e7e5e4;display:flex;justify-content:space-between;"><span style="color:#134e4a;font-weight:600;">${l.ev}</span><span style="color:#78350f;">${l.ts}</span></div>`).join('') : '<div style="font-size:11.5px;color:#78716c;">No gateway calls recorded yet.</div>'}
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #78350f;border-radius:10px;padding:14px;overflow-x:auto;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="color:#134e4a;font-size:14px;">HFR Enrollment Tracker</strong>
-          <span style="font-size:11.5px;color:#78350f;background:#fef3c7;padding:2px 8px;border-radius:10px;">${fac.length} Application${fac.length===1?'':'s'}</span>
+          <span style="background:#fef3c7;color:#78350f;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:700;">${fac.length} Record${fac.length===1?'':'s'}</span>
         </div>
-        <div style="overflow-x:auto;margin-bottom:10px;">
-          <table style="width:100%;border-collapse:collapse;font-size:12px;">
-            <thead>
-              <tr style="background:#134e4a;color:#fff;text-align:left;">
-                <th style="padding:7px 9px;">Stage</th>
-                <th style="padding:7px 9px;">Tracking Ref</th>
-                <th style="padding:7px 9px;">Hospital Unit</th>
-                <th style="padding:7px 9px;">HFR ID</th>
-                <th style="padding:7px 9px;">Updated</th>
-                <th style="padding:7px 9px;">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${fac.length ? fac.map((f, i) => `
-                <tr style="border-bottom:1px solid #e7e5e4;background:${i%2?'#faf8f5':'#fff'};">
-                  <td style="padding:7px 9px;"><span style="background:#ccfbf1;color:#134e4a;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">Core Profile</span></td>
-                  <td style="padding:7px 9px;font-weight:700;color:#78350f;">ARV-${100822 + i}</td>
-                  <td style="padding:7px 9px;font-weight:600;color:#134e4a;">${f.name}</td>
-                  <td style="padding:7px 9px;">${gw[i]?.fid || 'Pending HFR'}</td>
-                  <td style="padding:7px 9px;color:#78716c;">${f.dt}</td>
-                  <td style="padding:7px 9px;"><button type="button" data-ov-go="abdm-facility" style="background:#134e4a;color:#fff;border:none;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;">Resume</button></td>
-                </tr>`).join('') : `<tr><td colspan="6" style="padding:10px;text-align:center;color:#78350f;background:#faf8f5;">No HFR registration drafts started yet.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-        <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;font-size:11.5px;color:#78350f;">
-          <strong>Branch HIP IDs (M2/M3 Active):</strong>
-          ${gw.length ? gw.map(g => `<span style="display:inline-block;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;padding:2px 7px;border-radius:5px;margin:2px 4px 0 0;font-weight:600;">${g.fid} • ${g.fname}</span>`).join('') : 'None linked yet — link a facility in Tab 1.'}
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px;">
-        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #f59e0b;border-radius:10px;padding:14px;">
-          <div style="font-weight:800;color:#78350f;font-size:14px;margin-bottom:4px;">ID Sign-In &amp; Manager ID</div>
-          <p style="font-size:11.5px;color:#57534e;margin:0 0 10px;">${mgr ? `Signed in: <strong style="color:#134e4a;">${mgr.id}</strong>` : 'HFR requires a Facility Manager HPR ID (doctor HPR IDs are blocked).'}</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button type="button" data-ov-go="abdm-signin" style="background:#f59e0b;color:#fff;border:none;padding:6px 11px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Sign In with HPR ID</button>
-            <button type="button" id="ov-new-mgr" style="background:#faf8f5;color:#78350f;border:1px solid #d6d3d1;padding:6px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Create Manager HPR ID</button>
-          </div>
-        </div>
-
-        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;">
-          <div style="font-weight:800;color:#134e4a;font-size:14px;margin-bottom:4px;">Facility Onboarding (HFR)</div>
-          <p style="font-size:11.5px;color:#57534e;margin:0 0 10px;">${gw.length} linked unit(s) on branch, ${fac.length} registration(s) recorded.</p>
-          <button type="button" data-ov-go="abdm-facility" style="background:#134e4a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Register a Facility</button>
-        </div>
-
-        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;">
-          <div style="font-weight:800;color:#134e4a;font-size:14px;margin-bottom:4px;">Care Team IDs (HPR)</div>
-          <p style="font-size:11.5px;color:#57534e;margin:0 0 10px;">${hprDone} of ${ct.length} clinician(s) hold an active HPR ID.</p>
-          <button type="button" data-ov-go="abdm-care-team" style="background:#134e4a;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Manage HPR IDs</button>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">
-        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <strong style="color:#134e4a;font-size:14px;">Gateway &amp; Facility Link</strong>
-            <button type="button" data-ov-go="abdm-gateway" style="background:#15803d;color:#fff;border:none;padding:5px 11px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;">Link a Facility</button>
-          </div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;">
-            <thead><tr style="background:#faf8f5;color:#78350f;text-align:left;"><th style="padding:6px 8px;">Facility ID</th><th style="padding:6px 8px;">Handle</th><th style="padding:6px 8px;">Modes</th><th style="padding:6px 8px;">Status</th></tr></thead>
-            <tbody>
-              ${gw.length ? gw.map(g => `<tr style="border-top:1px solid #e7e5e4;"><td style="padding:6px 8px;font-weight:600;color:#134e4a;">${g.fid}</td><td style="padding:6px 8px;">${g.hipName}</td><td style="padding:6px 8px;">${[g.hip?'HIP':'',g.hiu?'HIU':''].filter(Boolean).join('/')||'None'}</td><td style="padding:6px 8px;color:#15803d;font-weight:700;">Linked</td></tr>`).join('') : `<tr><td colspan="4" style="padding:10px;text-align:center;color:#78716c;">Not linked yet.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-
-        <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #f59e0b;border-radius:10px;padding:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <strong style="color:#134e4a;font-size:14px;">Recent ABDM Gateway Calls</strong>
-            <button type="button" id="ov-add-log" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:3px 9px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;">+ Ping</button>
-          </div>
-          ${logs.length ? logs.slice(0, 4).map(l => `<div style="font-size:11.5px;padding:5px 0;border-bottom:1px solid #f5f5f4;display:flex;justify-content:space-between;"><span style="color:#134e4a;font-weight:600;">${l.ev}</span><span style="color:#78350f;">${l.ts}</span></div>`).join('') : '<div style="font-size:12px;color:#78716c;">No gateway heartbeat calls logged yet.</div>'}
-        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#134e4a;color:#fff;text-align:left;">
+              <th style="padding:7px 9px;">Tracking Ref</th>
+              <th style="padding:7px 9px;">Hospital Unit</th>
+              <th style="padding:7px 9px;">HFR ID</th>
+              <th style="padding:7px 9px;">Stage</th>
+              <th style="padding:7px 9px;">Updated</th>
+              <th style="padding:7px 9px;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${fac.length ? fac.map((f, i) => `
+              <tr style="border-bottom:1px solid #e7e5e4;background:${i%2?'#faf8f5':'#fff'};">
+                <td style="padding:7px 9px;font-weight:700;color:#78350f;">ARV-${100822 + i}</td>
+                <td style="padding:7px 9px;font-weight:600;color:#134e4a;">${f.name}</td>
+                <td style="padding:7px 9px;">${gw[i]?.fid || 'Pending HFR'}</td>
+                <td style="padding:7px 9px;"><span style="background:#fef3c7;color:#78350f;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">Core Profile</span></td>
+                <td style="padding:7px 9px;color:#78716c;">${f.dt}</td>
+                <td style="padding:7px 9px;"><button type="button" data-ov-go="abdm-facility" style="background:#134e4a;color:#fff;border:none;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;">Resume</button></td>
+              </tr>`).join('') : `<tr><td colspan="6" style="padding:11px;text-align:center;color:#78350f;background:#faf8f5;">No HFR enrollment applications started yet.</td></tr>`}
+          </tbody>
+        </table>
       </div>`;
 
     p.querySelectorAll('[data-ov-go]').forEach(b => b.onclick = () => goTab(b.dataset.ovGo));
     document.getElementById('ov-new-mgr').onclick = () => goTab('abdm-signin', () => document.getElementById('si-sw')?.click());
     document.getElementById('ov-add-log').onclick = () => {
       const cur = JSON.parse(localStorage.getItem(LKEY) || '[]');
-      cur.unshift({ ev: 'HFR / Gateway Heartbeat OK (200)', ts: new Date().toLocaleTimeString('en-IN') });
+      cur.unshift({ ev: 'Gateway & HFR Sync OK (200)', ts: new Date().toLocaleTimeString('en-IN') });
       localStorage.setItem(LKEY, JSON.stringify(cur));
       renderAbdmOverview();
     };
