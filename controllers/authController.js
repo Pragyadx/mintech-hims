@@ -35,6 +35,29 @@ exports.login = async (req, res) => {
                 }
             });
         }
+        // Dedicated Reception Login
+    if (email.toLowerCase() === "reception@arvion.com" && password === "reception123") {
+      const token = generateToken("RECEPTION-STAFF-01");
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 8 * 60 * 60 * 1000
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Reception authenticated",
+        token,
+        user: {
+          id: "RECEPTION-STAFF-01",
+          name: "Reception Department",
+          email: "reception@arvion.com",
+          role: "Reception",
+          department: "Reception",
+          hospitalId: req.body.hospitalId || "HOSP01"
+        }
+      });
+    }
 
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
