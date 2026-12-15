@@ -30551,6 +30551,151 @@ function tpain(u0 = dunits()[0]) {
   });
   if (document.readyState !== 'loading') setTimeout(bootAll, 50);
 })();
+(() => {
+  const CKEY = 'arvion_rep_care_infusion';
+  const read = () => { try { return JSON.parse(localStorage.getItem(CKEY) || '[]'); } catch { return []; } };
+  const save = d => localStorage.setItem(CKEY, JSON.stringify(d));
+  let stream = 'all', q = '', from = '', to = '', addOpen = false;
+
+  const STREAMS = {
+    all: {
+      label: 'All Care Streams',
+      cols: ['Logged Date', 'Stream', 'Patient Name', 'Device / Group / Vaccine', 'Site / Window / Batch', 'Outcome & Notes'],
+      row: r => [r.date, r.type, r.name, r.spec, r.detail, r.notes || '—']
+    },
+    Cannula: {
+      label: 'IV Cannula',
+      cols: ['Patient Name', 'Gauge Size', 'Insertion Site', 'Placed Date', 'Removed Date', 'Notes'],
+      row: r => [r.name, r.size || '—', r.site || '—', r.date, r.endDate || 'In-Situ', r.notes || '—']
+    },
+    Catheter: {
+      label: 'Urinary Catheter',
+      cols: ['Patient Name', 'Catheter Site', 'Insertion Point', 'French Size', 'Placed Date', 'Removed Date', 'Notes'],
+      row: r => [r.name, r.catSite || '—', r.site || '—', r.size || '—', r.date, r.endDate || 'In-Situ', r.notes || '—']
+    },
+    Transfusion: {
+      label: 'Blood Transfusion',
+      cols: ['Patient Name', 'Ward', 'Blood Group & Bag No.', 'Issue Date', 'Start – End Time', 'Reaction', 'Status & Notes'],
+      row: r => [r.name, r.ward || '—', `${r.bg || '-'} (${r.unitNo || '-'})`, r.issueDate || r.date, `${r.start || '-'} – ${r.end || '-'}`, r.reaction || 'None', `${r.status || 'Completed'} ${r.notes || ''}`]
+    },
+    Vaccine: {
+      label: 'Immunization / Vaccine',
+      cols: ['Patient Name', 'Vaccine & Dose', 'Batch & Expiry', 'Administered Date', 'Given By', 'Notes'],
+      row: r => [r.name, `${r.vaccine || '-'} (${r.dose || '-'})`, `${r.batch || '-'} / Exp: ${r.expiry || '-'}`, r.date, r.by || '—', r.notes || '—']
+    }
+  };
+
+  window.renderCareInfusion = () => {
+    const p = document.getElementById('pane-rep-care-infusion');
+    if (!p) return;
+    const all = read(), cfg = STREAMS[stream];
+    const rows = all.filter(r => {
+      if (stream !== 'all' && r.type !== stream) return false;
+      if (q && !JSON.stringify(r).toLowerCase().includes(q.toLowerCase())) return false;
+      if (from && r.date && r.date < from) return false;
+      if (to && r.date && r.date > to) return false;
+      return true;
+    });
+
+    const inp = 'width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;';
+    const lbl = 'display:block;font-size:11px;font-weight:700;color:#78350f;margin-bottom:3px;';
+
+    p.innerHTML = `
+      <div style="background:#134e4a;color:#faf8f5;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:15.5px;font-weight:800;">Care &amp; Infusion Logs (Unified Superadmin Feed)</div>
+          <div style="font-size:11.5px;color:#fef3c7;">Live ward tracking across IV Cannula, Urinary Catheter, Blood Transfusion &amp; Immunization.</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${Object.entries(STREAMS).map(([k, v]) => {
+            const cnt = k === 'all' ? all.length : all.filter(x => x.type === k).length;
+            return `<button type="button" data-ci-st="${k}" style="padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid ${stream===k?'#f59e0b':'rgba(255,255,255,.25)'};background:${stream===k?'#fef3c7':'rgba(255,255,255,.1)'};color:${stream===k?'#78350f':'#faf8f5'};">${v.label} (${cnt})</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:12px;overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#134e4a;color:#fff;text-align:left;">
+              ${cfg.cols.map(h => `<th style="padding:8px 9px;white-space:nowrap;">${h}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.length ? rows.map((r, i) => `
+              <tr style="border-bottom:1px solid #e7e5e4;background:${i%2?'#faf8f5':'#fff'};">
+                ${cfg.row(r).map((v, ci) => `<td style="padding:7px 9px;${ci===0?'font-weight:700;color:#134e4a;':ci===1?'font-weight:600;color:#78350f;':''}">${v}</td>`).join('')}
+              </tr>`).join('') : `<tr><td colspan="${cfg.cols.length}" style="padding:16px;text-align:center;color:#78350f;background:#faf8f5;">No ${cfg.label.toLowerCase()} entries recorded yet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:12px 14px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+            <div><label style="${lbl}">From Date</label><input type="date" id="ci-from" value="${from}" style="${inp}"></div>
+            <div><label style="${lbl}">To Date</label><input type="date" id="ci-to" value="${to}" style="${inp}"></div>
+            <div><label style="${lbl}">Search Patient / Site / Batch</label><input id="ci-q" value="${q}" placeholder="Filter logs..." style="${inp}min-width:190px;"></div>
+            <button type="button" id="ci-go" style="background:#134e4a;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Filter</button>
+            <button type="button" id="ci-clr" style="background:#fff;color:#78350f;border:1px solid #d6d3d1;padding:7px 10px;border-radius:6px;font-size:12px;cursor:pointer;">Reset</button>
+          </div>
+          <button type="button" id="ci-tog-add" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:7px 13px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">${addOpen ? 'Close Entry Form' : '+ Record Care / Infusion Log'}</button>
+        </div>
+
+        ${addOpen ? `
+          <form id="ci-add-form" style="margin-top:12px;padding-top:12px;border-top:1px solid #fde68a;display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:9px;">
+            <div>
+              <label style="${lbl}">Care Stream *</label>
+              <select id="ca-type" style="${inp}">
+                <option value="Cannula">IV Cannula</option>
+                <option value="Catheter">Urinary Catheter</option>
+                <option value="Transfusion">Blood Transfusion</option>
+                <option value="Vaccine">Immunization / Vaccine</option>
+              </select>
+            </div>
+            <div><label style="${lbl}">Patient Name *</label><input id="ca-name" required style="${inp}"></div>
+            <div><label style="${lbl}">Date (Inserted / Given) *</label><input id="ca-date" type="date" required value="${new Date().toISOString().slice(0,10)}" style="${inp}"></div>
+            <div><label style="${lbl}">Removed / Issue / Expiry Date</label><input id="ca-end" type="date" style="${inp}"></div>
+            <div><label style="${lbl}">Size / Blood Group / Vaccine *</label><input id="ca-spec" required placeholder="e.g. 20G / O+ / Tetanus 0.5ml" style="${inp}"></div>
+            <div><label style="${lbl}">Site / Ward &amp; Bag / Batch No. *</label><input id="ca-det" required placeholder="e.g. Left Forearm / ICU Bag#42" style="${inp}"></div>
+            <div><label style="${lbl}">Start–End Time / Given By</label><input id="ca-extra" placeholder="10:00–13:30 or Nurse Name" style="${inp}"></div>
+            <div><label style="${lbl}">Reaction / Status / Notes</label><input id="ca-notes" placeholder="No reaction / Completed" style="${inp}"></div>
+            <div style="grid-column:1/-1;display:flex;justify-content:flex-end;">
+              <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:7px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Save to Care &amp; Infusion Log</button>
+            </div>
+          </form>` : ''}
+      </div>`;
+
+    p.querySelectorAll('[data-ci-st]').forEach(b => b.onclick = () => { stream = b.dataset.ciSt; renderCareInfusion(); });
+    document.getElementById('ci-go').onclick = () => {
+      from = document.getElementById('ci-from').value;
+      to = document.getElementById('ci-to').value;
+      q = document.getElementById('ci-q').value.trim();
+      renderCareInfusion();
+    };
+    document.getElementById('ci-clr').onclick = () => { q = from = to = ''; renderCareInfusion(); };
+    document.getElementById('ci-tog-add').onclick = () => { addOpen = !addOpen; renderCareInfusion(); };
+
+    const af = document.getElementById('ci-add-form');
+    if (af) af.onsubmit = e => {
+      e.preventDefault();
+      const t = document.getElementById('ca-type').value, sp = document.getElementById('ca-spec').value.trim(), dt = document.getElementById('ca-det').value.trim(), ex = document.getElementById('ca-extra').value.trim();
+      const list = read();
+      list.unshift({
+        type: t, name: document.getElementById('ca-name').value.trim(), date: document.getElementById('ca-date').value,
+        endDate: document.getElementById('ca-end').value, expiry: document.getElementById('ca-end').value,
+        spec: sp, detail: dt, size: sp, site: dt, catSite: dt, bg: sp, unitNo: dt, ward: dt, vaccine: sp, dose: sp, batch: dt,
+        start: ex, by: ex, status: 'Recorded', notes: document.getElementById('ca-notes').value.trim()
+      });
+      save(list); addOpen = false; renderCareInfusion();
+    };
+  };
+
+  const boot = () => setTimeout(renderCareInfusion, 50);
+  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('click', e => { if (e.target.closest('[data-rep-tab="rep-care-infusion"], #sa-sidebar-menu button')) boot(); });
+  if (document.readyState !== 'loading') boot();
+})();
 </script>
 </body>
 </html>
