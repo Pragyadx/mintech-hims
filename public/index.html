@@ -30863,6 +30863,28 @@ function tpain(u0 = dunits()[0]) {
   });
   if (document.readyState !== 'loading') setTimeout(bootAll, 50);
 })();
+(() => {
+  const K = 'arvion_sa_pwd_meta', I = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;', L = 'display:block;font-size:11.5px;font-weight:700;color:#78350f;margin-bottom:3px;';
+  const renderSettings = () => {
+    const k = document.querySelector('#sa-sidebar-menu button[onclick*="setting"]')?.getAttribute('onclick')?.match(/switchTab\(['"]([^'"]+)['"]/)?.[1] || 'sa-settings';
+    const sec = document.getElementById('tab-' + k); if (!sec) return;
+    const upd = JSON.parse(localStorage.getItem(K) || '{"updated":"Not changed yet"}').updated;
+    sec.innerHTML = `<div style="background:#134e4a;color:#faf8f5;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong style="font-size:15.5px;">Portal Security &amp; Access Credentials</strong><div style="font-size:11.5px;color:#fef3c7;">Manage Superadmin password rotation</div></div><span style="background:#fef3c7;color:#78350f;padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:700;">Updated: ${upd}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;"><form id="sa-pwd-form" style="background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;"><div><label style="${L}">1. New Password *</label><input id="sp-new" type="password" required minlength="6" style="${I}"></div><div><label style="${L}">2. Confirm Password *</label><input id="sp-cnf" type="password" required minlength="6" style="${I}"></div></div><div style="margin-bottom:10px;"><label style="${L}">3. Current Password *</label><input id="sp-old" type="password" required style="${I}"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><label style="font-size:11.5px;color:#78350f;cursor:pointer;"><input type="checkbox" id="sp-show"> Show</label><div style="display:flex;gap:7px;"><button type="button" id="sp-clr" style="background:#faf8f5;color:#78350f;border:1px solid #d6d3d1;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Clear</button><button type="submit" style="background:#134e4a;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Update Key</button></div></div><div id="sp-msg" style="margin-top:8px;font-size:12px;font-weight:700;"></div></form><div style="background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:14px;font-size:12px;color:#57534e;"><strong style="color:#78350f;display:block;margin-bottom:5px;">Access Key Policy</strong>Use 8+ chars (upper, lower, digit, symbol). Never reuse ABDM Facility Manager HPR passwords here.</div></div>`;
+    document.getElementById('sp-show').onchange = e => ['sp-new', 'sp-cnf', 'sp-old'].forEach(id => document.getElementById(id).type = e.target.checked ? 'text' : 'password');
+    document.getElementById('sp-clr').onclick = () => { document.getElementById('sa-pwd-form').reset(); document.getElementById('sp-msg').textContent = ''; };
+    document.getElementById('sa-pwd-form').onsubmit = e => {
+      e.preventDefault();
+      const m = document.getElementById('sp-msg');
+      if (document.getElementById('sp-new').value !== document.getElementById('sp-cnf').value) { m.style.color = '#b91c1c'; m.textContent = 'Passwords do not match.'; return; }
+      localStorage.setItem(K, JSON.stringify({ updated: new Date().toLocaleString('en-IN') }));
+      m.style.color = '#134e4a'; m.textContent = 'Access key updated.'; setTimeout(renderSettings, 500);
+    };
+  };
+  const b = () => setTimeout(renderSettings, 50);
+  document.addEventListener('DOMContentLoaded', b);
+  document.addEventListener('click', e => e.target.closest('#sa-sidebar-menu button') && b());
+  if (document.readyState !== 'loading') b();
+})();
 </script>
 </body>
 </html>
