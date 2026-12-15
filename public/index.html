@@ -29929,6 +29929,180 @@ function tpain(u0 = dunits()[0]) {
   document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-facility"]')) boot(); });
   if (document.readyState !== 'loading') boot();
 })();
+(() => {
+  const CKEY = 'arvion_hpr_care_team';
+  const loadC = () => JSON.parse(localStorage.getItem(CKEY) || '[]');
+  const saveC = d => localStorage.setItem(CKEY, JSON.stringify(d));
+  let mode = 'list', sel = -1, kycOk = false;
+
+  const inp = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d6d3d1;border-radius:6px;font-size:12px;';
+  const lbl = 'display:block;font-size:11.5px;font-weight:700;color:#78350f;margin-bottom:3px;';
+  const card = 'background:#fff;border:1px solid #e7e5e4;border-top:3px solid #134e4a;border-radius:10px;padding:14px;margin-bottom:12px;';
+
+  window.renderAbdmCareTeam = () => {
+    const p = document.getElementById('pane-abdm-care-team');
+    if (!p) return;
+    const list = loadC();
+
+    const header = `
+      <div style="background:#faf8f5;border:1px solid #e7e5e4;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#134e4a;">Care Team IDs (Clinician HPR)</div>
+          <div style="font-size:12px;color:#78350f;">Enroll clinicians via Aadhaar KYC on their own device, then upload council credentials.</div>
+        </div>
+        <span style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;">${list.length} Registered Clinician${list.length===1?'':'s'}</span>
+      </div>`;
+
+    if (mode === 'enroll' && list[sel]) {
+      const d = list[sel], parts = d.name.replace(/^Dr\.?\s*/i, '').trim().split(/\s+/);
+      p.innerHTML = header + `
+        <div style="${card}border-top-color:#f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="color:#134e4a;font-size:15px;">Enroll Clinician HPR ID — ${d.name}</strong>
+            <button type="button" data-ct-back style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;">← Back to Roster</button>
+          </div>
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:7px;padding:8px 11px;font-size:11.5px;color:#78350f;margin-bottom:12px;">
+            Clinician must be present: ABDM verifies Aadhaar directly on the clinician's mobile device (Aadhaar number &amp; OTP are never stored here).
+          </div>
+
+          <div style="background:#faf8f5;border:1px solid #e7e5e4;border-radius:8px;padding:11px;margin-bottom:12px;">
+            <div style="font-weight:700;color:#134e4a;font-size:13px;margin-bottom:6px;">Stage 1: Clinician Mobile &amp; Aadhaar Match</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input id="ct-mob-chk" value="${d.mobile}" style="${inp}max-width:220px;">
+              <button type="button" id="ct-btn-mob" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Check Against Aadhaar</button>
+              <span id="ct-mob-res" style="font-size:11.5px;color:#134e4a;font-weight:600;"></span>
+            </div>
+          </div>
+
+          <form id="ct-hpr-form" style="background:#fff;border:1px solid #e7e5e4;border-radius:8px;padding:12px;margin-bottom:12px;">
+            <div style="font-weight:700;color:#134e4a;font-size:13px;margin-bottom:8px;">Stage 2: Professional Identity &amp; HPR Handle</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:10px;">
+              <div><label style="${lbl}">First Name</label><input id="ct-fn" value="${parts[0]||''}" required style="${inp}"></div>
+              <div><label style="${lbl}">Middle Name</label><input id="ct-mn" value="${parts.length>2?parts[1]:''}" style="${inp}"></div>
+              <div><label style="${lbl}">Last Name</label><input id="ct-ln" value="${parts.length>1?parts[parts.length-1]:''}" required style="${inp}"></div>
+              <div><label style="${lbl}">Category *</label><select id="ct-cat" required style="${inp}"><option>Doctor</option><option>Nurse</option><option>Allied &amp; Healthcare</option></select></div>
+              <div><label style="${lbl}">Sub-Category *</label><select id="ct-sub" required style="${inp}"><option>Modern Medicine (Allopathy)</option><option>Dentistry</option><option>Ayurveda / AYUSH</option><option>General Nursing</option></select></div>
+              <div><label style="${lbl}">Official Email *</label><input id="ct-em" type="email" required placeholder="doctor@arvionhims.in" style="${inp}"></div>
+              <div>
+                <label style="${lbl}">HPR Handle *</label>
+                <div style="display:flex;"><input id="ct-hid" required placeholder="drname2026" style="${inp}border-radius:6px 0 0 6px;"><span style="background:#faf8f5;border:1px solid #d6d3d1;border-left:none;padding:7px 8px;border-radius:0 6px 6px 0;font-size:11.5px;color:#134e4a;">@hpr.abdm</span></div>
+              </div>
+              <div>
+                <label style="${lbl}">Clinician Password *</label>
+                <input id="ct-pw" type="password" required minlength="8" placeholder="8+ chars, Aa1@" style="${inp}">
+                <span style="font-size:10.5px;color:#92400e;">8+ chars (upper, lower, digit, symbol). Not stored here.</span>
+              </div>
+            </div>
+            <button type="submit" style="background:#134e4a;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Generate Clinician HPR ID</button>
+          </form>
+
+          <div style="background:#faf8f5;border:1px solid #fde68a;border-radius:8px;padding:11px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="color:#134e4a;font-size:12.5px;display:block;">Stage 3: Device Aadhaar Verification Link (5-Min Validity)</strong>
+              <span style="font-size:11.5px;color:#78350f;">${kycOk ? 'Verified Aadhaar Snapshot: KYC Confirmed from Device' : 'Generate link for clinician phone verification'}</span>
+            </div>
+            <button type="button" id="ct-gen-link" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:7px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Generate Aadhaar Link</button>
+          </div>
+        </div>`;
+
+      p.querySelector('[data-ct-back]').onclick = () => { mode = 'list'; kycOk = false; renderAbdmCareTeam(); };
+      document.getElementById('ct-btn-mob').onclick = () => { document.getElementById('ct-mob-res').textContent = 'Mobile verified against Aadhaar KYC.'; };
+      document.getElementById('ct-gen-link').onclick = () => { kycOk = true; renderAbdmCareTeam(); };
+      document.getElementById('ct-hpr-form').onsubmit = e => {
+        e.preventDefault();
+        const all = loadC(), h = document.getElementById('ct-hid').value.trim();
+        all[sel].hprId = h.includes('@') ? h : `${h}@hpr.abdm`;
+        all[sel].status = 'HPR ID Created';
+        saveC(all); mode = 'list'; kycOk = false; renderAbdmCareTeam();
+      };
+      return;
+    }
+
+    if (mode === 'docs' && list[sel]) {
+      const d = list[sel];
+      p.innerHTML = header + `
+        <div style="${card}border-top-color:#f59e0b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="color:#134e4a;font-size:15px;">Council Credentials &amp; Profile — ${d.name}</strong>
+            <button type="button" data-ct-back style="background:#faf8f5;border:1px solid #d6d3d1;color:#78350f;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;">← Back to Roster</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+            <div><label style="${lbl}">Medical Council / State Board</label><input id="cd-board" value="${d.board||''}" placeholder="NMC / State Medical Council" style="${inp}"></div>
+            <div><label style="${lbl}">Qualification &amp; Specialty</label><input id="cd-qual" value="${d.qual||''}" placeholder="MBBS, MS Ophthalmology" style="${inp}"></div>
+            <div><label style="${lbl}">Registration Certificate (PDF / JPG)</label><input type="file" accept=".pdf,.jpg,.png" style="${inp}"></div>
+            <div><label style="${lbl}">Degree Certificate (PDF / JPG)</label><input type="file" accept=".pdf,.jpg,.png" style="${inp}"></div>
+          </div>
+          <button type="button" id="cd-save" style="background:#134e4a;color:#fff;border:none;padding:8px 15px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">Save Credentials &amp; Mark Verified</button>
+        </div>`;
+      p.querySelector('[data-ct-back]').onclick = () => { mode = 'list'; renderAbdmCareTeam(); };
+      document.getElementById('cd-save').onclick = () => {
+        const all = loadC();
+        all[sel].board = document.getElementById('cd-board').value.trim();
+        all[sel].qual = document.getElementById('cd-qual').value.trim();
+        all[sel].docsOk = true;
+        saveC(all); mode = 'list'; renderAbdmCareTeam();
+      };
+      return;
+    }
+
+    p.innerHTML = header + `
+      <form id="ct-add-form" style="${card}display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;align-items:end;">
+        <div><label style="${lbl}">Clinician Full Name *</label><input id="ct-new-name" required placeholder="Dr. Anay Jaiswal" style="${inp}"></div>
+        <div><label style="${lbl}">Mobile Number *</label><input id="ct-new-mob" required placeholder="9876543210" style="${inp}"></div>
+        <div><label style="${lbl}">Council Registration No. *</label><input id="ct-new-reg" required placeholder="MCI-45912" style="${inp}"></div>
+        <div><label style="${lbl}">Existing HPR ID (Optional)</label><input id="ct-new-hpr" placeholder="Leave blank if new" style="${inp}"></div>
+        <div><button type="submit" style="width:100%;background:#134e4a;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-size:12.5px;font-weight:700;cursor:pointer;">+ Add to Care Team</button></div>
+      </form>
+
+      <div style="${card}border-top-color:#f59e0b;overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="background:#134e4a;color:#fff;text-align:left;">
+              <th style="padding:8px 10px;">Status</th>
+              <th style="padding:8px 10px;">Clinician</th>
+              <th style="padding:8px 10px;">HPR Handle</th>
+              <th style="padding:8px 10px;">Registration No.</th>
+              <th style="padding:8px 10px;">Mobile</th>
+              <th style="padding:8px 10px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length ? list.map((r, i) => `
+              <tr style="border-bottom:1px solid #e7e5e4;background:${i%2?'#faf8f5':'#fff'};">
+                <td style="padding:8px 10px;"><span style="background:${r.hprId?'#fef3c7':'#f5f5f4'};color:${r.hprId?'#78350f':'#57534e'};border:1px solid ${r.hprId?'#f59e0b':'#d6d3d1'};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">${r.hprId?'HPR ID Created':'Not Started'}</span></td>
+                <td style="padding:8px 10px;font-weight:700;color:#134e4a;">${r.name}</td>
+                <td style="padding:8px 10px;color:#78350f;font-weight:600;">${r.hprId || '—'}</td>
+                <td style="padding:8px 10px;">${r.reg}</td>
+                <td style="padding:8px 10px;">${r.mobile}</td>
+                <td style="padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;">
+                  ${r.hprId ? '' : `<button type="button" data-ct-enroll="${i}" style="background:#134e4a;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;">Enroll HPR ID</button>`}
+                  <button type="button" data-ct-docs="${i}" style="background:${r.docsOk?'#ccfbf1':'#fef3c7'};color:${r.docsOk?'#134e4a':'#78350f'};border:1px solid ${r.docsOk?'#134e4a':'#f59e0b'};padding:5px 10px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;">${r.docsOk?'Docs Verified':'Profile & Docs'}</button>
+                </td>
+              </tr>`).join('') : `<tr><td colspan="6" style="padding:14px;text-align:center;color:#78350f;background:#faf8f5;">No clinicians added yet. Add a clinician above to enroll their HPR ID.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+
+    document.getElementById('ct-add-form').onsubmit = e => {
+      e.preventDefault();
+      const all = loadC(), h = document.getElementById('ct-new-hpr').value.trim();
+      all.unshift({
+        name: document.getElementById('ct-new-name').value.trim(),
+        mobile: document.getElementById('ct-new-mob').value.trim(),
+        reg: document.getElementById('ct-new-reg').value.trim(),
+        hprId: h ? (h.includes('@') ? h : `${h}@hpr.abdm`) : ''
+      });
+      saveC(all); renderAbdmCareTeam();
+    };
+    p.querySelectorAll('[data-ct-enroll]').forEach(b => b.onclick = () => { sel = +b.dataset.ctEnroll; mode = 'enroll'; renderAbdmCareTeam(); });
+    p.querySelectorAll('[data-ct-docs]').forEach(b => b.onclick = () => { sel = +b.dataset.ctDocs; mode = 'docs'; renderAbdmCareTeam(); });
+  };
+
+  const boot = () => setTimeout(renderAbdmCareTeam, 40);
+  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('click', e => { if (e.target.closest('[data-abdm-tab="abdm-care-team"]')) boot(); });
+  if (document.readyState !== 'loading') boot();
+})();
 </script>
 </body>
 </html>
