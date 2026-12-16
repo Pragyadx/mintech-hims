@@ -40,6 +40,19 @@ mongoose
   .connect(mongoURI)
   .then(() => {
     console.log("Connected to MongoDB Atlas successfully!");
+        User.findOne({ email: "pharma@arvion.com" }).then((u) => {
+      if (!u) {
+        User.create({
+          email: "pharma@arvion.com",
+          password: "pharma236",
+          role: "pharmacy",
+          department: "pharmacy",
+          hospitalId: "arvion_central",
+          phone: ""
+        }).catch((e) => console.error("Pharmacy seed err:", e.message));
+      }
+    }).catch((e) => console.error("Pharmacy lookup err:", e.message));
+
   })
   .catch((err) => {
     console.error("MongoDB connection error:", err);

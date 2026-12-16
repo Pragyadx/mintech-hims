@@ -58,6 +58,31 @@ exports.login = async (req, res) => {
         }
       });
     }
+        // Dedicated Pharmacy Login (future phone OTP ready)
+    if (email.toLowerCase() === "pharma@arvion.com" && password === "pharma236") {
+      const token = generateToken("PHARMA-STAFF-01");
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 8 * 60 * 60 * 1000
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Pharmacy authenticated",
+        token,
+        user: {
+          id: "PHARMA-STAFF-01",
+          name: "Pharmacy Department",
+          email: "pharma@arvion.com",
+          phone: req.body.phone || "",
+          role: "Pharmacist",
+          department: "Pharmacy",
+          hospitalId: req.body.hospitalId || "arvion_central"
+        }
+      });
+    }
+
 
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
@@ -124,6 +149,7 @@ exports.seedUsers = async (req, res) => {
             },
       { name: "Vikram (Pharmacist)", email: "pharmacy@hospital.com", password: "pharma123", role: "Pharmacist", department: "Dispensary" },
       { name: "Super Administrator", email: "admin@hospital.com", password: "admin123", role: "Admin", department: "Management" },
+      { name: "Pharmacy Department", email: "pharma@arvion.com", password: "pharma236", role: "Pharmacist", department: "Pharmacy", hospitalId: "arvion_central", phone: "" },
     ];
 
     for (const u of defaultUsers) {
