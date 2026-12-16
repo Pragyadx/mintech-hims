@@ -122,9 +122,11 @@ const PH_STATE = {
   medicines: [],
   sales: [],
   posOpen: false,
+  medSubTab: 0,
   rows: [{ med: "", batch: "", exp: "", qty: 1, rate: 0, gst: 12, disc: 0 }]
 };
 
+const PH_MED_TABS = ["1. New Medicine", "2. Medicine List", "3. Batch and Expiry"];
 const phInp = 'width:100%;padding:7px 9px;border:1px solid #fde68a;border-radius:6px;background:#fff;color:#78350f;font-size:13px;';
 const phCard = 'background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:14px 16px;margin-bottom:12px;';
 const phBtn = (bg, fg) => `padding:7px 12px;border:1px solid #f59e0b;border-radius:7px;background:${bg};color:${fg};font-weight:600;font-size:12px;cursor:pointer;`;
@@ -143,34 +145,29 @@ function renderPosDrawer() {
       <strong style="color:#134e4a;font-size:15px;">Quick Counter Sale</strong>
       <button type="button" onclick="PH_STATE.posOpen=false;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button>
     </div>
-
     <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
       <select id="pos-lookup-type" style="${phInp}"><option>Mobile</option><option>UHID</option></select>
       <input id="pos-lookup-val" placeholder="Search by Mobile or UHID" style="${phInp}">
       <input id="pos-bill-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${phInp}">
       <input id="pos-token-no" placeholder="Slip / Token No." style="${phInp}">
     </div>
-
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px;">
       <select id="pos-care-type" style="${phInp}"><option>OPD</option><option>IPD</option></select>
       <input id="pos-patient-ref" placeholder="Patient Name / UHID / Phone" style="${phInp}">
       <input id="pos-visit-rx" placeholder="OPD Visit / IPD Rx" style="${phInp}">
       <input id="pos-rx-items" placeholder="Prescribed Medicines" style="${phInp}">
     </div>
-
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
       <input id="pos-buyer" placeholder="Buyer Name" style="${phInp}">
       <input id="pos-phone" placeholder="Mobile" style="${phInp}">
       <input id="pos-address" placeholder="Address" style="${phInp}">
     </div>
-
     <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:8px;margin-bottom:10px;">
       <input id="pos-doctor" placeholder="Doctor Name" style="${phInp}">
       <select id="pos-rx-mode" style="${phInp}"><option>Rx Slip</option><option>Patient Stated</option></select>
       <select id="pos-visit-cat" style="${phInp}"><option>Walk-in</option><option>OPD</option><option>IPD</option></select>
       <input id="pos-remarks" placeholder="Remarks / Notes" style="${phInp}">
     </div>
-
     ${PH_STATE.rows.map((r, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr .8fr 1fr .8fr .8fr auto;gap:6px;margin-bottom:6px;">
       <input value="${r.med}" oninput="PH_STATE.rows[${i}].med=this.value" placeholder="Medicine" style="${phInp}">
       <input value="${r.batch}" oninput="PH_STATE.rows[${i}].batch=this.value" placeholder="Batch" style="${phInp}">
@@ -181,14 +178,12 @@ function renderPosDrawer() {
       <input type="number" value="${r.disc}" oninput="PH_STATE.rows[${i}].disc=this.value;openPharmaSection(1)" placeholder="Disc%" style="${phInp}">
       <button type="button" onclick="PH_STATE.rows.splice(${i},1);if(!PH_STATE.rows.length)PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">x</button>
     </div>`).join("")}
-
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:8px;margin-top:8px;">
       <select id="pos-pay" style="${phInp}"><option>Cash</option><option>UPI</option><option>Card</option><option>Due</option></select>
       <input id="pos-paid-amt" type="number" step="0.01" placeholder="Paid Amount" style="${phInp}">
       <input id="pos-pay-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${phInp}">
       <input id="pos-txn-ref" placeholder="Ref / Txn No." style="${phInp}">
     </div>
-
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#78350f;font-size:13px;">
       <button type="button" onclick="PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#134e4a")}">+ Line</button>
       <div>Taxable: <b>${sum.net.toFixed(2)}</b> | GST: <b>${sum.tax.toFixed(2)}</b> | Total: <b>${sum.grand.toFixed(2)}</b></div>
@@ -196,7 +191,6 @@ function renderPosDrawer() {
     </div>
   </div>`;
 }
-
 
 window.savePharmaSale = function (total) {
   PH_STATE.sales.unshift({
@@ -226,29 +220,8 @@ window.saveMedicineEntry = function (e) {
   openPharmaSection(1);
 };
 
-window.openPharmaSection = function (idx) {
-  document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
-    const active = i === idx;
-    btn.style.background = active ? "rgba(255,255,255,0.14)" : "transparent";
-    btn.style.color = "#faf8f5";
-    btn.style.borderLeft = active ? "3px solid #f59e0b" : "3px solid transparent";
-  });
-
-  const stage = document.getElementById("pharma-stage");
-  if (!stage) return;
-  stage.style.background = "#faf8f5";
-
-  if (idx !== 1) {
-    stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PH_SECTIONS[idx]}</h2></div>`;
-    return;
-  }
-
-  stage.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h2 style="margin:0;color:#134e4a;font-size:18px;">2. All Medicines</h2>
-      <button type="button" onclick="PH_STATE.posOpen=!PH_STATE.posOpen;openPharmaSection(1)" style="${phBtn("#fef3c7","#78350f")}">Counter Sale</button>
-    </div>
-    ${renderPosDrawer()}
+function renderNewMedicineSubTab() {
+  return `${renderPosDrawer()}
     <form onsubmit="saveMedicineEntry(event)" style="${phCard}">
       <div style="font-weight:700;color:#134e4a;margin-bottom:10px;">Medicine Basics</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
@@ -271,11 +244,42 @@ window.openPharmaSection = function (idx) {
         <label style="color:#78350f;font-size:13px;"><input type="checkbox" name="rx"> Prescription Only</label>
         <button type="submit" style="${phBtn("#134e4a","#faf8f5")}">Save Medicine</button>
       </div>
-    </form>
-    <div style="${phCard}">
-      <div style="font-weight:700;color:#134e4a;margin-bottom:8px;">Saved Medicines (${PH_STATE.medicines.length})</div>
-      ${PH_STATE.medicines.length ? PH_STATE.medicines.map((m) => `<div style="padding:7px 0;border-bottom:1px solid #fde68a;color:#78350f;font-size:13px;display:flex;justify-content:space-between;"><span><b>${m.name}</b> · ${m.form} · ${m.pack || "-"}</span><span>MRP ${m.mrp} · GST ${m.gst}% · Qty ${m.stock} · ${m.rx}</span></div>`).join("") : `<div style="color:#78350f;font-size:13px;">No medicines added yet.</div>`}
+    </form>`;
+}
+
+window.openPharmaSection = function (idx) {
+  document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
+    const active = i === idx;
+    btn.style.background = active ? "rgba(255,255,255,0.14)" : "transparent";
+    btn.style.color = "#faf8f5";
+    btn.style.borderLeft = active ? "3px solid #f59e0b" : "3px solid transparent";
+  });
+
+  const stage = document.getElementById("pharma-stage");
+  if (!stage) return;
+  stage.style.background = "#faf8f5";
+
+  if (idx !== 1) {
+    stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PH_SECTIONS[idx]}</h2></div>`;
+    return;
+  }
+
+  const topTabs = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">${PH_MED_TABS.map((t, i) => {
+    const isSel = PH_STATE.medSubTab === i;
+    return `<button type="button" onclick="PH_STATE.medSubTab=${i};openPharmaSection(1)" style="padding:8px 14px;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid ${isSel ? "#134e4a" : "#fde68a"};background:${isSel ? "#134e4a" : "#faf8f5"};color:${isSel ? "#faf8f5" : "#78350f"};">${t}</button>`;
+  }).join("")}</div>`;
+
+  const body = PH_STATE.medSubTab === 0
+    ? renderNewMedicineSubTab()
+    : `<div style="${phCard}min-height:340px;"><h3 style="margin:0;color:#134e4a;font-size:16px;">${PH_MED_TABS[PH_STATE.medSubTab]}</h3></div>`;
+
+  stage.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;color:#134e4a;font-size:18px;">2. All Medicines</h2>
+      <button type="button" onclick="PH_STATE.medSubTab=0;PH_STATE.posOpen=!PH_STATE.posOpen;openPharmaSection(1)" style="${phBtn("#fef3c7","#78350f")}">Counter Sale</button>
     </div>
+    ${topTabs}
+    ${body}
   `;
 };
 
