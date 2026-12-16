@@ -343,6 +343,74 @@ function renderMedicineListSubTab() {
       </div>
     </div>`;
 }
+PH_STATE.batches = PH_STATE.batches || []; PH_STATE.bOpen = PH_STATE.bOpen || false;
+PH_STATE.bQ = PH_STATE.bQ || ""; PH_STATE.bFrom = PH_STATE.bFrom || ""; PH_STATE.bTo = PH_STATE.bTo || "";
+PH_STATE.bScope = PH_STATE.bScope || "All"; PH_STATE.bPer = PH_STATE.bPer || 10; PH_STATE.bPage = PH_STATE.bPage || 1;
+
+window.saveBatchEntry = (e) => {
+  e.preventDefault(); const f = e.target;
+  PH_STATE.batches.unshift({ med: f.bMed.value.trim(), batch: f.bNo.value.trim(), exp: f.bExp.value, qty: +f.bQty.value || 0, mrp: +f.bMrp.value || 0, buy: +f.bBuy.value || 0, sell: +f.bSell.value || 0, added: new Date().toISOString().slice(0,10) });
+  PH_STATE.bOpen = false; f.reset(); openPharmaSection(1);
+};
+
+function renderBatchExpirySubTab() {
+  const q = PH_STATE.bQ.toLowerCase().trim(), now = new Date().toISOString().slice(0,10);
+  const all = PH_STATE.batches.map((b, i) => ({ ...b, i })).filter(b => {
+    const mOk = !q || [b.med, b.batch].some(v => String(v||"").toLowerCase().includes(q));
+    const fOk = !PH_STATE.bFrom || (b.added && b.added >= PH_STATE.bFrom), tOk = !PH_STATE.bTo || (b.added && b.added <= PH_STATE.bTo);
+    const sOk = PH_STATE.bScope === "All" || (PH_STATE.bScope === "Today" && b.added === now) || (PH_STATE.bScope === "Expired" && b.exp && b.exp < now);
+    return mOk && fOk && tOk && sOk;
+  });
+  const pages = Math.max(1, Math.ceil(all.length / PH_STATE.bPer));
+  PH_STATE.bPage = Math.min(PH_STATE.bPage, pages);
+  const st = (PH_STATE.bPage - 1) * PH_STATE.bPer, list = all.slice(st, st + PH_STATE.bPer);
+
+  return `
+    ${PH_STATE.bOpen ? `<form onsubmit="saveBatchEntry(event)" style="${phCard}background:#fef3c7;border-left-color:#134e4a;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong style="color:#134e4a;">New Batch Entry</strong><button type="button" onclick="PH_STATE.bOpen=false;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+        <input name="bMed" list="ph-med-opts" required placeholder="Medicine" style="${phInp}"><datalist id="ph-med-opts">${PH_STATE.medicines.map(m=>`<option value="${m.name}">`).join("")}</datalist>
+        <input name="bNo" required placeholder="Batch Code" style="${phInp}"><input name="bExp" type="date" required style="${phInp}"><input name="bQty" type="number" placeholder="Stock Qty" style="${phInp}">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center;">
+        <input name="bMrp" type="number" step="0.01" placeholder="MRP" style="${phInp}"><input name="bBuy" type="number" step="0.01" placeholder="Cost Rate" style="${phInp}"><input name="bSell" type="number" step="0.01" placeholder="Counter Rate" style="${phInp}">
+        <button type="submit" style="${phBtn("#134e4a","#faf8f5")}">Save Batch</button>
+      </div>
+    </form>` : ""}
+    <div style="${phCard}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="date" value="${PH_STATE.bFrom}" onchange="PH_STATE.bFrom=this.value;openPharmaSection(1)" style="${phInp}width:auto;">
+          <input type="date" value="${PH_STATE.bTo}" onchange="PH_STATE.bTo=this.value;openPharmaSection(1)" style="${phInp}width:auto;">
+          <select onchange="PH_STATE.bScope=this.value;openPharmaSection(1)" style="${phInp}width:auto;">${["All","Today","Expired"].map(o=>`<option ${PH_STATE.bScope===o?"selected":""}>${o}</option>`).join("")}</select>
+          <button type="button" onclick="PH_STATE.bFrom='';PH_STATE.bTo='';PH_STATE.bScope='All';openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Filter</button>
+        </div>
+        <button type="button" onclick="PH_STATE.bOpen=!PH_STATE.bOpen;openPharmaSection(1)" style="${phBtn("#134e4a","#faf8f5")}">+ Add Batch</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;">
+        <select onchange="PH_STATE.bPer=+this.value;PH_STATE.bPage=1;openPharmaSection(1)" style="${phInp}width:auto;">${[10,25,50].map(n=>`<option value="${n}" ${PH_STATE.bPer===n?"selected":""}>${n} / page</option>`).join("")}</select>
+        <input value="${PH_STATE.bQ}" oninput="PH_STATE.bQ=this.value;PH_STATE.bPage=1;openPharmaSection(1)" placeholder="Search medicine or batch..." style="${phInp}max-width:260px;">
+      </div>
+      ${list.length ? list.map(b => `<div style="padding:10px 12px;border:1px solid #fde68a;border-radius:8px;background:#fff;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="color:#134e4a;font-weight:700;font-size:14px;">Batch #${b.i+1} · ${b.med} (${b.batch})</div>
+          <div style="color:#78350f;font-size:12px;">Expiry: <b>${b.exp||"-"}</b> · Qty: <b>${b.qty}</b> · Added: <b>${b.added}</b></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="color:#78350f;font-weight:700;font-size:13px;">MRP ₹${b.mrp} · Cost ₹${b.buy} · Sell ₹${b.sell}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" onclick="const q=prompt('Edit stock qty',PH_STATE.batches[${b.i}].qty);if(q!==null){PH_STATE.batches[${b.i}].qty=+q||0;openPharmaSection(1)}" style="${phBtn("#fef3c7","#78350f")}">Edit</button>
+            <button type="button" onclick="PH_STATE.batches.splice(${b.i},1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Remove</button>
+          </div>
+        </div>
+      </div>`).join("") : `<div style="padding:18px;text-align:center;color:#78350f;font-size:13px;">No batch records found.</div>`}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#78350f;font-size:12px;">
+        <span>Showing ${all.length ? st+1 : 0} to ${Math.min(st+PH_STATE.bPer, all.length)} of ${all.length}</span>
+        <div style="display:flex;gap:6px;"><button type="button" onclick="PH_STATE.bPage=Math.max(1,PH_STATE.bPage-1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Prev</button><span>${PH_STATE.bPage}/${pages}</span><button type="button" onclick="PH_STATE.bPage=Math.min(${pages},PH_STATE.bPage+1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Next</button></div>
+      </div>
+    </div>`;
+}
+
 
 
 window.openPharmaSection = function (idx) {
@@ -367,14 +435,13 @@ window.openPharmaSection = function (idx) {
     return `<button type="button" onclick="PH_STATE.medSubTab=${i};openPharmaSection(1)" style="padding:8px 14px;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid ${isSel ? "#134e4a" : "#fde68a"};background:${isSel ? "#134e4a" : "#faf8f5"};color:${isSel ? "#faf8f5" : "#78350f"};">${t}</button>`;
   }).join("")}</div>`;
 
-    const body = PH_STATE.medSubTab === 0
+      const body = PH_STATE.medSubTab === 0
     ? renderNewMedicineSubTab()
     : PH_STATE.medSubTab === 1
       ? renderMedicineListSubTab()
-      : `<div style="${phCard}min-height:340px;"><h3 style="margin:0;color:#134e4a;font-size:16px;">${PH_MED_TABS[PH_STATE.medSubTab]}</h3></div>`;
+      : renderBatchExpirySubTab();
 
-
-  stage.innerHTML = `
+      stage.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h2 style="margin:0;color:#134e4a;font-size:18px;">2. All Medicines</h2>
       <button type="button" onclick="PH_STATE.medSubTab=0;PH_STATE.posOpen=!PH_STATE.posOpen;openPharmaSection(1)" style="${phBtn("#fef3c7","#78350f")}">Counter Sale</button>
