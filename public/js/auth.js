@@ -114,8 +114,13 @@ const API = "/api";
         currentUser = data.user;
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
-
-        closeLoginModal();
+        window.currentUser = data.user;
+const loggedEmail = (data.user?.email || "").toLowerCase();
+const loggedRole = (data.user?.role || "").toLowerCase();
+if ((loggedEmail === "pharma@arvion.com" || loggedRole.includes("pharmac")) && typeof window.enterPharmacyWorkspace === "function") {
+  setTimeout(() => window.enterPharmacyWorkspace(), 50);
+}
+ closeLoginModal();
         launchDashboard();
       } catch (err) {
         showToast(err.message, true);
