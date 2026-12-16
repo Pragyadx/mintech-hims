@@ -11830,12 +11830,16 @@
   };
 
     function showToast(msg, isError = false) {
-      const toast = document.getElementById("toast");
-      toast.className = isError ? "toast-error" : "toast-success";
-      toast.innerText = msg;
-      toast.style.display = "block";
-      setTimeout(() => { toast.style.display = "none"; }, 3500);
-    }
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  if (isError) {
+    console.error("Toast error trace:", new Error(String(msg || "")), msg);
+  }
+  toast.className = isError ? "toast-error" : "toast-success";
+  toast.innerText = msg;
+  toast.style.display = "block";
+  setTimeout(() => { toast.style.display = "none"; }, 3500);
+}
 function openPrintPrescription(uhid, name, doctor, complaints, vitals, rx) {
   document.getElementById("print-date").innerText = new Date().toLocaleDateString('en-IN');
   document.getElementById("print-uhid").innerText = uhid || "UHID-HOSP01-000001";
