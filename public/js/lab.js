@@ -2244,22 +2244,30 @@ if (cleanId === 'dashboard') {
     }
 
     async function loadPharmacyStock() {
-      try {
-        const res = await fetch(`${API}/pharmacy/inventory/HOSP01`);
-        const data = await res.json();
-        const list = document.getElementById("ph-inventory-list");
-        if (data.inventory.length === 0) {
-          list.innerHTML = `<p style="color:var(--text-muted);">No stock recorded.</p>`;
-          return;
-        }
-        let html = `<table><tr><th>Medicine</th><th>Batch</th><th>Stock</th><th>Unit Price</th></tr>`;
-        data.inventory.forEach(i => {
-          html += `<tr><td><strong>${i.medicineName}</strong></td><td>${i.batchNumber}</td><td>${i.quantityInStock} units</td><td>₹${i.unitPrice}</td></tr>`;
-        });
-        html += `</table>`;
-        list.innerHTML = html;
-      } catch (err) { showToast(err.message, true); }
+  const list = document.getElementById("ph-inventory-list");
+  try {
+    const res = await fetch(`${API}/pharmacy/inventory/HOSP01`);
+    if (!res.ok) {
+      if (list) list.innerHTML = `<p style="color:var(--text-muted);">No stock recorded.</p>`;
+      return;
     }
+    const data = await res.json();
+    const inventory = Array.isArray(data)
+      ? data
+      : (Array.isArray(data?.inventory) ? data.inventory : (Array.isArray(data?.data) ? data.data : []));
+
+    if (!list) return;
+    if (inventory.length === 0) {
+      list.innerHTML = `<p style="color:var(--text-muted);">No stock recorded.</p>`;
+      return;
+    }
+
+    
+  } catch (err) {
+    console.error("loadPharmacyStock error:", err);
+    if (list) list.innerHTML = `<p style="color:var(--text-muted);">No stock recorded.</p>`;
+  }
+}
 
     async function verifyAbha() {
       const addr = document.getElementById("abdm-address").value;
