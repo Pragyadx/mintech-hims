@@ -82,7 +82,7 @@ window.bootPharmacyWorkspace = function () {
     app.style.display = "block";
     app.style.gridTemplateColumns = "1fr";
   }
-  
+
   if (app && !document.getElementById("ph-top-sale-btn")) {
   const bar = document.createElement("div");
   bar.style.cssText = "display:flex;justify-content:flex-end;padding:10px 20px 0;background:#faf8f5;";
@@ -106,33 +106,6 @@ window.bootPharmacyWorkspace = function () {
       } else {
         sidebar.appendChild(nav);
       }
-    }
-
-    nav.innerHTML = PHARMA_SECTIONS.map(
-      (name, i) =>
-        `<button type="button" onclick="openPharmaSection(${i})" class="ph-nav-btn" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 14px;border:none;border-radius:8px;background:transparent;color:#fdfaf5;font-weight:600;cursor:pointer;"><span>${i + 1}.</span><span>${name}</span></button>`
-    ).join("");
-  }
-
-  toggleNonPharmacyMenus(true);
-  openPharmaSection(0);
-};
-
-window.bootPharmacyWorkspace = function () {
-  const authBox = document.getElementById("pharma-auth");
-  const app = document.getElementById("pharma-app");
-  if (authBox) authBox.style.display = "none";
-  if (app) app.style.display = "block";
-
-  const sidebar = document.querySelector(".sidebar, aside, #sidebar");
-  if (sidebar) {
-    let nav = document.getElementById("pharma-sidebar-8");
-    if (!nav) {
-      nav = document.createElement("nav");
-      nav.id = "pharma-sidebar-8";
-      nav.style.cssText = "display:flex;flex-direction:column;gap:6px;padding:10px 12px;";
-      const firstNavItem = sidebar.querySelector("ul, nav > div, .nav-list") || sidebar;
-      firstNavItem.appendChild(nav);
     }
 
     nav.innerHTML = PHARMA_SECTIONS.map(
@@ -274,8 +247,6 @@ window.openPharmaSection = function (idx) {
     </div>
   `;
 };
-
-
 
 window.logoutPharmacy = function () {
   sessionStorage.removeItem("arvion_pharmacy_session");
