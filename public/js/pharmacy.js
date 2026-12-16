@@ -137,18 +137,25 @@ window.bootPharmacyWorkspace = function () {
   openPharmaSection(0);
 };
 
-
 window.openPharmaSection = function (idx) {
   document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
-    btn.style.background = i === idx ? "#eab308" : "transparent";
-    btn.style.color = i === idx ? "#3e2723" : "#fdfaf5";
+    const isActive = i === idx;
+    btn.style.background = isActive ? "rgba(255, 255, 255, 0.14)" : "transparent";
+    btn.style.color = "#faf8f5";
+    btn.style.borderLeft = isActive ? "3px solid #f59e0b" : "3px solid transparent";
   });
 
   const stage = document.getElementById("pharma-stage");
-  if (stage) {
-    stage.innerHTML = `<div style="background:#fdfaf5;border:1px solid #e6dccb;border-radius:12px;padding:24px;min-height:320px;color:#3e2723;"><h3 style="margin:0;color:#0f766e;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h3></div>`;
-  }
+  if (!stage) return;
+  const title = `${idx + 1}. ${PHARMA_SECTIONS[idx]}`;
+  stage.style.background = "#faf8f5";
+  stage.innerHTML = `
+    <div style="background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:18px 20px;min-height:420px;">
+      <h2 style="margin:0;color:#134e4a;font-size:18px;">${title}</h2>
+    </div>
+  `;
 };
+
 
 window.logoutPharmacy = function () {
   sessionStorage.removeItem("arvion_pharmacy_session");
