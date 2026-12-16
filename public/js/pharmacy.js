@@ -143,12 +143,34 @@ function renderPosDrawer() {
       <strong style="color:#134e4a;font-size:15px;">Quick Counter Sale</strong>
       <button type="button" onclick="PH_STATE.posOpen=false;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
+
+    <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+      <select id="pos-lookup-type" style="${phInp}"><option>Mobile</option><option>UHID</option></select>
+      <input id="pos-lookup-val" placeholder="Search by Mobile or UHID" style="${phInp}">
+      <input id="pos-bill-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${phInp}">
+      <input id="pos-token-no" placeholder="Slip / Token No." style="${phInp}">
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px;">
+      <select id="pos-care-type" style="${phInp}"><option>OPD</option><option>IPD</option></select>
+      <input id="pos-patient-ref" placeholder="Patient Name / UHID / Phone" style="${phInp}">
+      <input id="pos-visit-rx" placeholder="OPD Visit / IPD Rx" style="${phInp}">
+      <input id="pos-rx-items" placeholder="Prescribed Medicines" style="${phInp}">
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
       <input id="pos-buyer" placeholder="Buyer Name" style="${phInp}">
       <input id="pos-phone" placeholder="Mobile" style="${phInp}">
-      <input id="pos-doctor" placeholder="Doctor Name" style="${phInp}">
-      <select id="pos-pay" style="${phInp}"><option>Cash</option><option>UPI</option><option>Card</option><option>Due</option></select>
+      <input id="pos-address" placeholder="Address" style="${phInp}">
     </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;gap:8px;margin-bottom:10px;">
+      <input id="pos-doctor" placeholder="Doctor Name" style="${phInp}">
+      <select id="pos-rx-mode" style="${phInp}"><option>Rx Slip</option><option>Patient Stated</option></select>
+      <select id="pos-visit-cat" style="${phInp}"><option>Walk-in</option><option>OPD</option><option>IPD</option></select>
+      <input id="pos-remarks" placeholder="Remarks / Notes" style="${phInp}">
+    </div>
+
     ${PH_STATE.rows.map((r, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr .8fr 1fr .8fr .8fr auto;gap:6px;margin-bottom:6px;">
       <input value="${r.med}" oninput="PH_STATE.rows[${i}].med=this.value" placeholder="Medicine" style="${phInp}">
       <input value="${r.batch}" oninput="PH_STATE.rows[${i}].batch=this.value" placeholder="Batch" style="${phInp}">
@@ -159,13 +181,22 @@ function renderPosDrawer() {
       <input type="number" value="${r.disc}" oninput="PH_STATE.rows[${i}].disc=this.value;openPharmaSection(1)" placeholder="Disc%" style="${phInp}">
       <button type="button" onclick="PH_STATE.rows.splice(${i},1);if(!PH_STATE.rows.length)PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">x</button>
     </div>`).join("")}
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#78350f;font-size:13px;">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:8px;margin-top:8px;">
+      <select id="pos-pay" style="${phInp}"><option>Cash</option><option>UPI</option><option>Card</option><option>Due</option></select>
+      <input id="pos-paid-amt" type="number" step="0.01" placeholder="Paid Amount" style="${phInp}">
+      <input id="pos-pay-date" type="date" value="${new Date().toISOString().slice(0,10)}" style="${phInp}">
+      <input id="pos-txn-ref" placeholder="Ref / Txn No." style="${phInp}">
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#78350f;font-size:13px;">
       <button type="button" onclick="PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#134e4a")}">+ Line</button>
       <div>Taxable: <b>${sum.net.toFixed(2)}</b> | GST: <b>${sum.tax.toFixed(2)}</b> | Total: <b>${sum.grand.toFixed(2)}</b></div>
       <button type="button" onclick="savePharmaSale(${sum.grand.toFixed(2)})" style="${phBtn("#134e4a","#faf8f5")}">Save Sale</button>
     </div>
   </div>`;
 }
+
 
 window.savePharmaSale = function (total) {
   PH_STATE.sales.unshift({
