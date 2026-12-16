@@ -11106,23 +11106,6 @@
 <!-- PHARMACY DEPARTMENT -->
 
 <section id="tab-pharmacy" class="tab-content" style="display:none;background:#fdfbf7;min-height:100vh;color:#3e2723;">
-  <div id="pharma-auth" style="max-width:360px;margin:40px auto;background:#fff;border:1px solid #d7ccc8;border-top:4px solid #0f766e;border-radius:10px;padding:20px;">
-    <h3 style="margin:0 0 12px;color:#0f766e;">Pharmacy Access</h3>
-    <div style="display:flex;gap:6px;margin-bottom:12px;">
-      <button type="button" id="ph-tab-id" onclick="setPharmaAuthMode('id')" style="flex:1;padding:7px;border:none;border-radius:6px;background:#0f766e;color:#fff;font-weight:600;">ID & Password</button>
-      <button type="button" id="ph-tab-ph" onclick="setPharmaAuthMode('phone')" style="flex:1;padding:7px;border:1px solid #d7ccc8;border-radius:6px;background:#fdfbf7;color:#5d4037;font-weight:600;">Phone OTP</button>
-    </div>
-    <form id="ph-form-id" onsubmit="loginPharmacy(event)">
-      <input id="ph-id" value="pharma@arvion.com" placeholder="Staff ID" required style="width:100%;padding:9px;margin-bottom:8px;border:1px solid #d7ccc8;border-radius:6px;box-sizing:border-box;">
-      <input id="ph-pass" type="password" value="pharma236" placeholder="Password" required style="width:100%;padding:9px;margin-bottom:12px;border:1px solid #d7ccc8;border-radius:6px;box-sizing:border-box;">
-      <button type="submit" style="width:100%;padding:9px;border:none;border-radius:6px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">Enter Pharmacy</button>
-    </form>
-    <div id="ph-form-phone" style="display:none;">
-      <input id="ph-phone" placeholder="Mobile Number (+91)" style="width:100%;padding:9px;margin-bottom:8px;border:1px solid #d7ccc8;border-radius:6px;box-sizing:border-box;">
-      <button type="button" onclick="initPharmaPhoneOtp()" style="width:100%;padding:9px;border:none;border-radius:6px;background:#eab308;color:#3e2723;font-weight:700;cursor:pointer;">Send OTP (Future Ready)</button>
-    </div>
-  </div>
-
   <div id="pharma-app" style="display:none;grid-template-columns:210px 1fr;min-height:100vh;">
     <aside id="pharma-nav" style="background:#0f766e;padding:14px 10px;display:flex;flex-direction:column;gap:6px;"></aside>
     <main id="pharma-stage" style="padding:20px;background:#fdfbf7;"></main>
