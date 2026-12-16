@@ -82,6 +82,14 @@ window.bootPharmacyWorkspace = function () {
     app.style.display = "block";
     app.style.gridTemplateColumns = "1fr";
   }
+  
+  if (app && !document.getElementById("ph-top-sale-btn")) {
+  const bar = document.createElement("div");
+  bar.style.cssText = "display:flex;justify-content:flex-end;padding:10px 20px 0;background:#faf8f5;";
+  bar.innerHTML = `<button id="ph-top-sale-btn" type="button" onclick="window.enterPharmacyWorkspace();PH_STATE.posOpen=true;openPharmaSection(1);" style="padding:7px 14px;border:1px solid #f59e0b;border-radius:7px;background:#fef3c7;color:#78350f;font-weight:700;cursor:pointer;">Counter Sale</button>`;
+  app.prepend(bar);
+}
+
 
   const sidebar = document.querySelector(".sidebar, aside, #sidebar");
   if (sidebar) {
@@ -137,24 +145,136 @@ window.bootPharmacyWorkspace = function () {
   openPharmaSection(0);
 };
 
+const PH_STATE = {
+  medicines: [],
+  sales: [],
+  posOpen: false,
+  rows: [{ med: "", batch: "", exp: "", qty: 1, rate: 0, gst: 12, disc: 0 }]
+};
+
+const phInp = 'width:100%;padding:7px 9px;border:1px solid #fde68a;border-radius:6px;background:#fff;color:#78350f;font-size:13px;';
+const phCard = 'background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:14px 16px;margin-bottom:12px;';
+const phBtn = (bg, fg) => `padding:7px 12px;border:1px solid #f59e0b;border-radius:7px;background:${bg};color:${fg};font-weight:600;font-size:12px;cursor:pointer;`;
+
+function renderPosDrawer() {
+  if (!PH_STATE.posOpen) return "";
+  const sum = PH_STATE.rows.reduce((a, r) => {
+    const sub = (Number(r.qty) || 0) * (Number(r.rate) || 0);
+    const net = sub - (sub * (Number(r.disc) || 0)) / 100;
+    const tax = (net * (Number(r.gst) || 0)) / 100;
+    return { net: a.net + net, tax: a.tax + tax, grand: a.grand + net + tax };
+  }, { net: 0, tax: 0, grand: 0 });
+
+  return `<div style="${phCard}background:#fef3c7;border-left-color:#134e4a;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:#134e4a;font-size:15px;">Quick Counter Sale</strong>
+      <button type="button" onclick="PH_STATE.posOpen=false;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
+      <input id="pos-buyer" placeholder="Buyer Name" style="${phInp}">
+      <input id="pos-phone" placeholder="Mobile" style="${phInp}">
+      <input id="pos-doctor" placeholder="Doctor Name" style="${phInp}">
+      <select id="pos-pay" style="${phInp}"><option>Cash</option><option>UPI</option><option>Card</option><option>Due</option></select>
+    </div>
+    ${PH_STATE.rows.map((r, i) => `<div style="display:grid;grid-template-columns:2fr 1fr 1fr .8fr 1fr .8fr .8fr auto;gap:6px;margin-bottom:6px;">
+      <input value="${r.med}" oninput="PH_STATE.rows[${i}].med=this.value" placeholder="Medicine" style="${phInp}">
+      <input value="${r.batch}" oninput="PH_STATE.rows[${i}].batch=this.value" placeholder="Batch" style="${phInp}">
+      <input type="date" value="${r.exp}" oninput="PH_STATE.rows[${i}].exp=this.value" style="${phInp}">
+      <input type="number" min="1" value="${r.qty}" oninput="PH_STATE.rows[${i}].qty=this.value;openPharmaSection(1)" style="${phInp}">
+      <input type="number" step="0.01" value="${r.rate}" oninput="PH_STATE.rows[${i}].rate=this.value;openPharmaSection(1)" placeholder="Rate" style="${phInp}">
+      <input type="number" value="${r.gst}" oninput="PH_STATE.rows[${i}].gst=this.value;openPharmaSection(1)" placeholder="GST%" style="${phInp}">
+      <input type="number" value="${r.disc}" oninput="PH_STATE.rows[${i}].disc=this.value;openPharmaSection(1)" placeholder="Disc%" style="${phInp}">
+      <button type="button" onclick="PH_STATE.rows.splice(${i},1);if(!PH_STATE.rows.length)PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">x</button>
+    </div>`).join("")}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#78350f;font-size:13px;">
+      <button type="button" onclick="PH_STATE.rows.push({med:'',batch:'',exp:'',qty:1,rate:0,gst:12,disc:0});openPharmaSection(1)" style="${phBtn("#faf8f5","#134e4a")}">+ Line</button>
+      <div>Taxable: <b>${sum.net.toFixed(2)}</b> | GST: <b>${sum.tax.toFixed(2)}</b> | Total: <b>${sum.grand.toFixed(2)}</b></div>
+      <button type="button" onclick="savePharmaSale(${sum.grand.toFixed(2)})" style="${phBtn("#134e4a","#faf8f5")}">Save Sale</button>
+    </div>
+  </div>`;
+}
+
+window.savePharmaSale = function (total) {
+  PH_STATE.sales.unshift({
+    buyer: document.getElementById("pos-buyer")?.value || "Walk-in",
+    pay: document.getElementById("pos-pay")?.value || "Cash",
+    total
+  });
+  PH_STATE.posOpen = false;
+  openPharmaSection(1);
+};
+
+window.saveMedicineEntry = function (e) {
+  e.preventDefault();
+  const f = e.target;
+  PH_STATE.medicines.unshift({
+    name: f.medName.value.trim(),
+    form: f.medForm.value,
+    pack: f.packSize.value.trim(),
+    mrp: Number(f.mrp.value || 0).toFixed(2),
+    cost: Number(f.cost.value || 0).toFixed(2),
+    gst: f.gst.value,
+    stock: f.stock.value || 0,
+    salt: f.salt.value.trim(),
+    rx: f.rx.checked ? "Rx" : "OTC"
+  });
+  f.reset();
+  openPharmaSection(1);
+};
+
 window.openPharmaSection = function (idx) {
   document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
-    const isActive = i === idx;
-    btn.style.background = isActive ? "rgba(255, 255, 255, 0.14)" : "transparent";
+    const active = i === idx;
+    btn.style.background = active ? "rgba(255,255,255,0.14)" : "transparent";
     btn.style.color = "#faf8f5";
-    btn.style.borderLeft = isActive ? "3px solid #f59e0b" : "3px solid transparent";
+    btn.style.borderLeft = active ? "3px solid #f59e0b" : "3px solid transparent";
   });
 
   const stage = document.getElementById("pharma-stage");
   if (!stage) return;
-  const title = `${idx + 1}. ${PHARMA_SECTIONS[idx]}`;
   stage.style.background = "#faf8f5";
+
+  if (idx !== 1) {
+    stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PH_SECTIONS[idx]}</h2></div>`;
+    return;
+  }
+
   stage.innerHTML = `
-    <div style="background:#faf8f5;border:1px solid #fde68a;border-left:4px solid #78350f;border-radius:10px;padding:18px 20px;min-height:420px;">
-      <h2 style="margin:0;color:#134e4a;font-size:18px;">${title}</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;color:#134e4a;font-size:18px;">2. All Medicines</h2>
+      <button type="button" onclick="PH_STATE.posOpen=!PH_STATE.posOpen;openPharmaSection(1)" style="${phBtn("#fef3c7","#78350f")}">Counter Sale</button>
+    </div>
+    ${renderPosDrawer()}
+    <form onsubmit="saveMedicineEntry(event)" style="${phCard}">
+      <div style="font-weight:700;color:#134e4a;margin-bottom:10px;">Medicine Basics</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+        <input name="medName" required placeholder="Medicine Name" style="${phInp}">
+        <select name="medForm" style="${phInp}"><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Ointment</option><option>Drops</option></select>
+        <input name="packSize" placeholder="Pack (e.g. 10 Tabs)" style="${phInp}">
+        <input name="maker" placeholder="Manufacturer" style="${phInp}">
+        <input name="shelf" placeholder="Rack / Shelf" style="${phInp}">
+        <input name="unit" placeholder="Unit (Strip / Bottle)" style="${phInp}">
+      </div>
+      <div style="font-weight:700;color:#134e4a;margin-bottom:10px;">Pricing, Tax & Stock</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
+        <input name="mrp" type="number" step="0.01" placeholder="MRP" style="${phInp}">
+        <input name="cost" type="number" step="0.01" placeholder="Buy Rate" style="${phInp}">
+        <input name="gst" type="number" value="12" placeholder="GST %" style="${phInp}">
+        <input name="stock" type="number" placeholder="Opening Qty" style="${phInp}">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <input name="salt" placeholder="Composition / Salt" style="${phInp}max-width:340px;">
+        <label style="color:#78350f;font-size:13px;"><input type="checkbox" name="rx"> Prescription Only</label>
+        <button type="submit" style="${phBtn("#134e4a","#faf8f5")}">Save Medicine</button>
+      </div>
+    </form>
+    <div style="${phCard}">
+      <div style="font-weight:700;color:#134e4a;margin-bottom:8px;">Saved Medicines (${PH_STATE.medicines.length})</div>
+      ${PH_STATE.medicines.length ? PH_STATE.medicines.map((m) => `<div style="padding:7px 0;border-bottom:1px solid #fde68a;color:#78350f;font-size:13px;display:flex;justify-content:space-between;"><span><b>${m.name}</b> · ${m.form} · ${m.pack || "-"}</span><span>MRP ${m.mrp} · GST ${m.gst}% · Qty ${m.stock} · ${m.rx}</span></div>`).join("") : `<div style="color:#78350f;font-size:13px;">No medicines added yet.</div>`}
     </div>
   `;
 };
+
 
 
 window.logoutPharmacy = function () {
