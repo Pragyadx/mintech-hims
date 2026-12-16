@@ -246,6 +246,104 @@ function renderNewMedicineSubTab() {
       </div>
     </form>`;
 }
+PH_STATE.q = PH_STATE.q || ""; PH_STATE.per = PH_STATE.per || 10; PH_STATE.page = PH_STATE.page || 1;
+PH_STATE.modal = PH_STATE.modal || null; PH_STATE.dupQ = PH_STATE.dupQ || ""; PH_STATE.dupSel = PH_STATE.dupSel || [];
+
+const phRows = () => {
+  const q = (PH_STATE.q || "").toLowerCase().trim();
+  const list = PH_STATE.medicines.map((m, idx) => ({ ...m, idx }));
+  return q ? list.filter(m => [m.name, m.maker, m.form, m.pack].some(v => String(v || "").toLowerCase().includes(q))) : list;
+};
+
+window.exportMedCsv = () => {
+  const h = ["Code","Medicine","Maker","Qty","Pack","Case","MRP","Sell Rate","Added"];
+  const rows = PH_STATE.medicines.map((m, i) => [i+1, m.name, m.maker||"-", m.stock||0, m.pack||0, m.caseQty||0, m.mrp||0, m.sellRate||m.mrp||0, m.added||""]);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[h, ...rows].map(r => r.join(",")).join("\n")], { type: "text/csv" }));
+  a.download = "arvion-medicines.csv"; a.click();
+};
+
+window.downloadMedTemplate = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["name,maker,form,pack,caseQty,mrp,sellRate,gst,stock\nParacetamol 500,Cipla,Tablet,10,50,30,28,12,100"], { type: "text/csv" }));
+  a.download = "medicine-template.csv"; a.click();
+};
+
+window.importMedCsv = (e) => {
+  const file = e.target.files?.[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    r.result.split(/\r?\n/).slice(1).filter(Boolean).forEach(line => {
+      const [name, maker, form, pack, caseQty, mrp, sellRate, gst, stock] = line.split(",").map(x => (x || "").trim());
+      if (name) PH_STATE.medicines.unshift({ name, maker, form: form||"Tablet", pack: pack||0, caseQty: caseQty||0, mrp: mrp||0, sellRate: sellRate||mrp||0, gst: gst||12, stock: stock||0, added: new Date().toISOString().slice(0,10) });
+    });
+    PH_STATE.modal = null; openPharmaSection(1);
+  };
+  r.readAsText(file);
+};
+
+function renderMedModal() {
+  if (PH_STATE.modal === "import") {
+    return `<div style="${phCard}background:#fef3c7;border-left-color:#134e4a;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong style="color:#134e4a;">Bulk Upload Medicines</strong><button type="button" onclick="PH_STATE.modal=null;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px;"><input id="csv-file" type="file" onchange="importMedCsv(event)" style="${phInp}"><button type="button" onclick="downloadMedTemplate()" style="${phBtn("#faf8f5","#134e4a")}">Sample CSV</button></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" onclick="PH_STATE.modal=null;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Cancel</button></div>
+    </div>`;
+  }
+  if (PH_STATE.modal === "dup") {
+    const dq = (PH_STATE.dupQ || "").toLowerCase().trim();
+    const map = {};
+    PH_STATE.medicines.forEach((m, i) => { const k = (m.name || "").trim().toLowerCase().replace(/\s+/g, " "); (map[k] = map[k] || []).push({ ...m, i }); });
+    const dups = Object.values(map).filter(g => g.length > 1).flat().filter(m => !dq || [m.name, m.maker].some(v => String(v || "").toLowerCase().includes(dq)));
+    return `<div style="${phCard}background:#fef3c7;border-left-color:#78350f;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong style="color:#134e4a;">Same-Name Check</strong><button type="button" onclick="PH_STATE.modal=null;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><select style="${phInp}"><option>Active Store</option></select><input value="${PH_STATE.dupQ}" oninput="PH_STATE.dupQ=this.value;openPharmaSection(1)" placeholder="Filter name or maker" style="${phInp}"></div>
+      <div style="color:#78350f;font-size:12px;margin-bottom:8px;">Extra copies with the same medicine name are listed below. Removing duplicates hides extra entries without erasing history.</div>
+      ${dups.length ? dups.map(d => `<div style="padding:6px 0;border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;font-size:12px;color:#78350f;"><span><input type="checkbox" ${PH_STATE.dupSel.includes(d.i)?"checked":""} onchange="PH_STATE.dupSel=this.checked?[...new Set([...PH_STATE.dupSel,${d.i}])]:PH_STATE.dupSel.filter(x=>x!==${d.i})"> #${d.i+1} <b>${d.name}</b> · ${d.maker||"-"}</span><span>Stock ${d.stock||0} · MRP ${d.mrp||0}</span></div>`).join("") : `<div style="padding:10px;text-align:center;color:#78350f;font-size:13px;">No duplicate medicines found. Your list is clean.</div>`}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <button type="button" onclick="PH_STATE.dupSel=dups.filter(x=>!(Number(x.stock)>0)).map(x=>x.i);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Select zero-stock copies</button>
+        <div style="display:flex;gap:8px;"><button type="button" onclick="PH_STATE.modal=null;openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Close</button><button type="button" onclick="PH_STATE.medicines=PH_STATE.medicines.filter((_,i)=>!PH_STATE.dupSel.includes(i));PH_STATE.dupSel=[];openPharmaSection(1)" style="${phBtn("#78350f","#faf8f5")}">Remove Selected (${PH_STATE.dupSel.length})</button></div>
+      </div>
+    </div>`;
+  }
+  return "";
+}
+
+function renderMedicineListSubTab() {
+  const all = phRows(), pages = Math.max(1, Math.ceil(all.length / PH_STATE.per));
+  PH_STATE.page = Math.min(PH_STATE.page, pages);
+  const start = (PH_STATE.page - 1) * PH_STATE.per, slice = all.slice(start, start + PH_STATE.per);
+  return `${renderMedModal()}
+    <div style="${phCard}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;align-items:center;"><span style="color:#78350f;font-size:12px;">Rows</span><select onchange="PH_STATE.per=+this.value;PH_STATE.page=1;openPharmaSection(1)" style="${phInp}width:auto;">${[10,25,50].map(n => `<option value="${n}" ${PH_STATE.per===n?"selected":""}>${n}</option>`).join("")}</select></div>
+        <input value="${PH_STATE.q}" oninput="PH_STATE.q=this.value;PH_STATE.page=1;openPharmaSection(1)" placeholder="Search medicine, maker, form..." style="${phInp}max-width:260px;">
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="PH_STATE.modal=PH_STATE.modal==='dup'?null:'dup';openPharmaSection(1)" style="${phBtn("#fef3c7","#78350f")}">Check Duplicates</button>
+          <button type="button" onclick="exportMedCsv()" style="${phBtn("#faf8f5","#134e4a")}">Download CSV</button>
+          <button type="button" onclick="PH_STATE.modal=PH_STATE.modal==='import'?null:'import';openPharmaSection(1)" style="${phBtn("#134e4a","#faf8f5")}">Upload CSV</button>
+        </div>
+      </div>
+      ${slice.length ? slice.map(m => `<div style="padding:10px 12px;border:1px solid #fde68a;border-radius:8px;background:#fff;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="color:#134e4a;font-weight:700;font-size:14px;">#${m.idx+1} · ${m.name}</div>
+          <div style="color:#78350f;font-size:12px;">Maker: <b>${m.maker||"-"}</b> · Qty: <b>${m.stock||0}</b> · Pack: <b>${m.pack||0}</b> · Case: <b>${m.caseQty||0}</b> · Added: <b>${m.added||"-"}</b></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="color:#78350f;font-weight:700;font-size:13px;">MRP ₹${m.mrp||0} · Sell ₹${m.sellRate||m.mrp||0}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" onclick="const n=prompt('Edit medicine name',PH_STATE.medicines[${m.idx}].name);if(n!==null&&n.trim()){PH_STATE.medicines[${m.idx}].name=n.trim();openPharmaSection(1)}" style="${phBtn("#fef3c7","#78350f")}">Edit</button>
+            <button type="button" onclick="PH_STATE.medicines.splice(${m.idx},1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Delete</button>
+          </div>
+        </div>
+      </div>`).join("") : `<div style="padding:18px;text-align:center;color:#78350f;font-size:13px;">No matching medicines in list.</div>`}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:#78350f;font-size:12px;">
+        <span>Showing ${all.length ? start + 1 : 0} to ${Math.min(start + PH_STATE.per, all.length)} of ${all.length}</span>
+        <div style="display:flex;gap:6px;"><button type="button" onclick="PH_STATE.page=Math.max(1,PH_STATE.page-1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Prev</button><span>${PH_STATE.page}/${pages}</span><button type="button" onclick="PH_STATE.page=Math.min(${pages},PH_STATE.page+1);openPharmaSection(1)" style="${phBtn("#faf8f5","#78350f")}">Next</button></div>
+      </div>
+    </div>`;
+}
+
 
 window.openPharmaSection = function (idx) {
   document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
@@ -269,9 +367,12 @@ window.openPharmaSection = function (idx) {
     return `<button type="button" onclick="PH_STATE.medSubTab=${i};openPharmaSection(1)" style="padding:8px 14px;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid ${isSel ? "#134e4a" : "#fde68a"};background:${isSel ? "#134e4a" : "#faf8f5"};color:${isSel ? "#faf8f5" : "#78350f"};">${t}</button>`;
   }).join("")}</div>`;
 
-  const body = PH_STATE.medSubTab === 0
+    const body = PH_STATE.medSubTab === 0
     ? renderNewMedicineSubTab()
-    : `<div style="${phCard}min-height:340px;"><h3 style="margin:0;color:#134e4a;font-size:16px;">${PH_MED_TABS[PH_STATE.medSubTab]}</h3></div>`;
+    : PH_STATE.medSubTab === 1
+      ? renderMedicineListSubTab()
+      : `<div style="${phCard}min-height:340px;"><h3 style="margin:0;color:#134e4a;font-size:16px;">${PH_MED_TABS[PH_STATE.medSubTab]}</h3></div>`;
+
 
   stage.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
