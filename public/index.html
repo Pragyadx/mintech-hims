@@ -14882,10 +14882,19 @@ function getLabHospitalKey() {
 }
 
 function getStoredLabOrders() {
-    try {
-        const data = localStorage.getItem(`arvion_lab_orders_${getLabHospitalKey()}`); return data ? JSON.parse(data) : []; } catch (e) { return []; } }  function saveStoredLabOrders(orders) { localStorage.setItem(`arvion_lab_orders_${getLabHospitalKey()}`, JSON.stringify(orders));
+  try {
+    const key = `arvion_lab_orders_${getLabHospitalKey()}`;
+    const raw = localStorage.getItem(key) || localStorage.getItem('arvion_lab_orders');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed?.orders)) return parsed.orders;
+    if (Array.isArray(parsed?.data)) return parsed.data;
+    return [];
+  } catch (err) {
+    return [];
+  }
 }
-
 function handleCreateAbha(e) {
     e.preventDefault();
     const idVal = document.getElementById("input-abha-identifier").value.trim();
