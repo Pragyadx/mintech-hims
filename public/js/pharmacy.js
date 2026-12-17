@@ -473,83 +473,226 @@ const CB_STATE = {
   view: "daily",
   mode: "All",
   q: "",
+  editId: null,
   cashRows: [
-    { id: 1, date: "2026-12-17", inv: "1001", cust: "Patient A", mode: "Cash", amt: 150, status: "Active" },
-    { id: 2, date: "2026-12-17", inv: "1002", cust: "Patient B", mode: "UPI", amt: 420, status: "Active" }
+    { id: 1, date: "2026-12-17", inv: "B-101", cust: "Patient A", mode: "Cash", amt: 150, status: "Active" },
+    { id: 2, date: "2026-12-17", inv: "B-102", cust: "Patient B", mode: "UPI", amt: 420, status: "Active" }
   ],
   dues: [
-    { id: 11, date: "2026-12-15", inv: "1003", cust: "Patient C", total: 900, paid: 300, due: 600 },
-    { id: 12, date: "2026-12-16", inv: "1004", cust: "Patient D", total: 500, paid: 0, due: 500 }
+    { id: 11, date: "2026-12-15", inv: "D-201", cust: "Patient C", total: 900, paid: 300, due: 600, status: "Partial" },
+    { id: 12, date: "2026-12-16", inv: "D-202", cust: "Patient D", total: 500, paid: 0, due: 500, status: "Pending" }
   ],
   ipd: [
-    { id: 21, name: "IPD Case 1", ipd: "IP-101", adv: 4000, billDue: 0, status: "Admitted" },
-    { id: 22, name: "IPD Case 2", ipd: "IP-102", adv: 2500, billDue: 800, status: "Admitted" }
+    { id: 21, date: "2026-12-14", name: "IPD Case 1", ipd: "IP-101", adv: 4000, billDue: 0, status: "Admitted" },
+    { id: 22, date: "2026-12-16", name: "IPD Case 2", ipd: "IP-102", adv: 2500, billDue: 800, status: "Admitted" }
   ]
 };
 
 const CB_OPTS = [
-  ["daily", "Daily Cash & Modes"],
+  ["daily", "Day Cash & Modes"],
   ["dues", "Pending Dues"],
   ["ipd", "IPD Bills & Advances"]
 ];
 
-function cbAct(fn) { fn(CB_STATE); renderCashBills(); }
+const CB_MODES = ["Cash", "UPI", "Card", "Bank/Cheque", "Advance"];
+const cbAct = (fn) => { fn(CB_STATE); renderCashBills(); };
+const cbVal = (id) => (document.getElementById(id)?.value || "").trim();
+const cbNum = (id) => Number(cbVal(id)) || 0;
+
+function cbAddDaily() {
+  const amt = cbNum("cb-d-amt");
+  if (amt <= 0) return;
+  CB_STATE.cashRows.unshift({
+    id: Date.now(),
+    date: cbVal("cb-d-date") || "2026-12-17",
+    inv: cbVal("cb-d-inv") || `B-${Math.floor(100 + Math.random() * 900)}`,
+    cust: cbVal("cb-d-cust") || "Walk-in",
+    mode: cbVal("cb-d-mode") || "Cash",
+    amt,
+    status: "Active"
+  });
+  renderCashBills();
+}
+
+function cbSaveDaily(id) {
+  const it = CB_STATE.cashRows.find(r => r.id === id);
+  if (!it) return;
+  it.cust = cbVal(`ed-c-${id}`) || it.cust;
+  it.mode = cbVal(`ed-m-${id}`) || it.mode;
+  it.amt = Math.max(0, cbNum(`ed-a-${id}`));
+  it.status = cbVal(`ed-s-${id}`) || it.status;
+  CB_STATE.editId = null;
+  renderCashBills();
+}
+
+function cbAddDue() {
+  const total = cbNum("cb-u-total");
+  const paid = cbNum("cb-u-paid");
+  if (total <= 0) return;
+  const due = Math.max(0, total - paid);
+  CB_STATE.dues.unshift({
+    id: Date.now(),
+    date: "2026-12-17",
+    inv: cbVal("cb-u-inv") || `D-${Math.floor(200 + Math.random() * 700)}`,
+    cust: cbVal("cb-u-cust") || "Patient",
+    total,
+    paid,
+    due,
+    status: due === 0 ? "Settled" : paid > 0 ? "Partial" : "Pending"
+  });
+  renderCashBills();
+}
+
+function cbCollectDue(id) {
+  const it = CB_STATE.dues.find(r => r.id === id);
+  const pay = cbNum(`pay-d-${id}`);
+  if (!it || pay <= 0) return;
+  const actual = Math.min(pay, it.due);
+  it.paid += actual;
+  it.due = Math.max(0, it.total - it.paid);
+  it.status = it.due === 0 ? "Settled" : "Partial";
+  CB_STATE.cashRows.unshift({
+    id: Date.now(),
+    date: "2026-12-17",
+    inv: it.inv,
+    cust: it.cust,
+    mode: cbVal(`pay-m-${id}`) || "Cash",
+    amt: actual,
+    status: "Active"
+  });
+  renderCashBills();
+}
+
+function cbAddIpd() {
+  const adv = Math.max(0, cbNum("cb-i-adv"));
+  const billDue = Math.max(0, cbNum("cb-i-due"));
+  CB_STATE.ipd.unshift({
+    id: Date.now(),
+    date: "2026-12-17",
+    name: cbVal("cb-i-name") || "IPD Case",
+    ipd: cbVal("cb-i-no") || `IP-${Math.floor(100 + Math.random() * 900)}`,
+    adv,
+    billDue,
+    status: "Admitted"
+  });
+  renderCashBills();
+}
+
+function cbUpdateIpd(id, kind) {
+  const it = CB_STATE.ipd.find(r => r.id === id);
+  if (!it) return;
+  const amt = cbNum(`ipd-a-${id}`);
+  if (kind === "add" && amt > 0) it.adv += amt;
+  if (kind === "refund" && amt > 0) it.adv = Math.max(0, it.adv - amt);
+  if (kind === "settle") {
+    const use = Math.min(it.adv, it.billDue);
+    it.adv -= use;
+    it.billDue -= use;
+    if (it.billDue === 0) it.status = "Settled";
+  }
+  renderCashBills();
+}
 
 function renderCashBills() {
   const host = document.getElementById("pharma-stage") || document.body;
   const s = CB_STATE, q = s.q.toLowerCase().trim();
-  const collected = s.cashRows.filter(r => r.status === "Active" && (s.mode === "All" || r.mode === s.mode)).reduce((a, b) => a + b.amt, 0);
+  const activeCash = s.cashRows.filter(r => r.status === "Active");
+  const collected = activeCash.filter(r => s.mode === "All" || r.mode === s.mode).reduce((a, b) => a + b.amt, 0);
   const dueSum = s.dues.reduce((a, b) => a + b.due, 0);
   const advSum = s.ipd.reduce((a, b) => a + b.adv, 0);
+  const ipdDueSum = s.ipd.reduce((a, b) => a + b.billDue, 0);
+
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d1d5db;font-size:12px;background:#fff;";
+  const btn = (bg, fg) => `padding:5px 9px;border-radius:6px;border:0;background:${bg};color:${fg};font-size:12px;font-weight:600;cursor:pointer;`;
 
   const tabs = ["1. Cash & Bills", "2. Sales & Stock", "3. Tax & GST"].map((t, i) =>
-    `<button onclick="cbAct(x=>{x.sub=${i}})" style="padding:7px 12px;border-radius:8px;border:1px solid #134e4a;cursor:pointer;background:${s.sub===i?"#134e4a":"#faf8f5"};color:${s.sub===i?"#faf8f5":"#134e4a"};font-weight:600">${t}</button>`
+    `<button type="button" onclick="cbAct(x=>{x.sub=${i};x.editId=null})" style="padding:7px 12px;border-radius:8px;border:1px solid #134e4a;cursor:pointer;background:${s.sub===i?"#134e4a":"#faf8f5"};color:${s.sub===i?"#faf8f5":"#134e4a"};font-weight:600">${t}</button>`
   ).join("");
 
   const opts = CB_OPTS.map(([v, l]) => `<option value="${v}" ${s.view===v?"selected":""}>${l}</option>`).join("");
-  const modes = ["All", "Cash", "UPI", "Card", "Bank/Cheque", "Advance"].map(m => `<option ${s.mode===m?"selected":""}>${m}</option>`).join("");
-
   const navBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:12px">
     <div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <select onchange="cbAct(x=>{x.view=this.value})" style="padding:6px 10px;border-radius:8px;border:1px solid #134e4a;background:#fff">${opts}</select>
-      <input value="${s.q}" oninput="CB_STATE.q=this.value;renderCashBills()" placeholder="Search..." style="padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:#fff">
+      <select onchange="cbAct(x=>{x.view=this.value;x.editId=null})" style="${inp}border-color:#134e4a">${opts}</select>
+      <input value="${s.q}" oninput="CB_STATE.q=this.value;renderCashBills()" placeholder="Search bill / patient..." style="${inp}border-color:#f59e0b">
     </div>
   </div>`;
 
   if (s.sub !== 0) {
-    host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif"><div style="background:#fef3c7;color:#78350f;padding:12px;border-radius:8px">Pending next tab setup.</div>${navBar}</div>`;
+    host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif"><div style="background:#fef3c7;color:#78350f;padding:12px;border-radius:8px">Ready for next tab setup.</div>${navBar}</div>`;
     return;
   }
+
+  const modeSplit = CB_MODES.map(m => {
+    const sum = activeCash.filter(r => r.mode === m).reduce((a, b) => a + b.amt, 0);
+    return `<span style="padding:4px 8px;border-radius:6px;background:#faf8f5;border:1px solid #fde68a;font-size:11px;color:#78350f"><b>${m}:</b> ₹${sum}</span>`;
+  }).join("");
 
   const kpis = [
     ["Collected", `₹${collected}`, "#134e4a", "#faf8f5"],
     ["Pending Due", `₹${dueSum}`, "#fef3c7", "#78350f"],
-    ["IPD Advance", `₹${advSum}`, "#fde68a", "#78350f"]
-  ].map(([k, v, bg, fg]) => `<div style="flex:1;min-width:140px;background:${bg};color:${fg};padding:10px 12px;border-radius:10px;border:1px solid #f59e0b"><div style="font-size:12px;opacity:.85">${k}</div><div style="font-size:18px;font-weight:700">${v}</div></div>`).join("");
+    ["IPD Advance", `₹${advSum}`, "#fde68a", "#78350f"],
+    ["IPD Bill Due", `₹${ipdDueSum}`, "#faf8f5", "#134e4a"]
+  ].map(([k, v, bg, fg]) => `<div style="flex:1;min-width:130px;background:${bg};color:${fg};padding:10px 12px;border-radius:10px;border:1px solid #f59e0b"><div style="font-size:11px;opacity:.85">${k}</div><div style="font-size:18px;font-weight:700">${v}</div></div>`).join("");
 
   let body = "";
   if (s.view === "daily") {
-    const rows = s.cashRows.filter(r => (s.mode === "All" || r.mode === s.mode) && (!q || `${r.inv} ${r.cust} ${r.mode}`.toLowerCase().includes(q)))
-      .map(r => `<tr><td>${r.date}</td><td>#${r.inv}</td><td>${r.cust}</td><td>${r.mode}</td><td>₹${r.amt}</td><td>${r.status}</td><td><button onclick="cbAct(x=>{const it=x.cashRows.find(z=>z.id===${r.id});if(it)it.status=it.status==='Active'?'Void':'Active'})">Toggle</button></td></tr>`).join("");
-    body = `<select onchange="cbAct(x=>{x.mode=this.value})" style="padding:6px;border-radius:6px">${modes}</select>
-      <table width="100%" style="margin-top:10px;border-collapse:collapse;font-size:13px"><thead><tr><th>Date</th><th>Bill</th><th>Patient</th><th>Mode</th><th>Amt</th><th>State</th><th>Edit</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No match</td></tr>`}</tbody></table>`;
+    const modeOpts = ["All", ...CB_MODES].map(m => `<option ${s.mode===m?"selected":""}>${m}</option>`).join("");
+    const addModeOpts = CB_MODES.map(m => `<option>${m}</option>`).join("");
+    const rows = s.cashRows.filter(r => (s.mode === "All" || r.mode === s.mode) && (!q || `${r.inv} ${r.cust} ${r.mode} ${r.status}`.toLowerCase().includes(q)))
+      .map(r => s.editId === r.id
+        ? `<tr><td>${r.date}</td><td>#${r.inv}</td><td><input id="ed-c-${r.id}" value="${r.cust}" style="${inp}width:110px"></td><td><select id="ed-m-${r.id}" style="${inp}">${CB_MODES.map(m => `<option ${r.mode===m?"selected":""}>${m}</option>`).join("")}</select></td><td><input id="ed-a-${r.id}" type="number" value="${r.amt}" style="${inp}width:75px"></td><td><select id="ed-s-${r.id}" style="${inp}"><option ${r.status==="Active"?"selected":""}>Active</option><option ${r.status==="Void"?"selected":""}>Void</option></select></td><td><button type="button" onclick="cbSaveDaily(${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button> <button type="button" onclick="cbAct(x=>{x.editId=null})" style="${btn("#e5e7eb","#374151")}">Cancel</button></td></tr>`
+        : `<tr style="border-top:1px solid #f3f4f6"><td>${r.date}</td><td>#${r.inv}</td><td>${r.cust}</td><td>${r.mode}</td><td><b>₹${r.amt}</b></td><td>${r.status}</td><td><button type="button" onclick="cbAct(x=>{x.editId=${r.id}})" style="${btn("#fef3c7","#78350f")}">Edit</button> <button type="button" onclick="cbAct(x=>{const it=x.cashRows.find(z=>z.id===${r.id});if(it)it.status=it.status==='Active'?'Void':'Active'})" style="${btn("#faf8f5","#134e4a")}border:1px solid #134e4a">Toggle</button></td></tr>`
+      ).join("");
+
+    body = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding:8px;background:#faf8f5;border-radius:8px;border:1px solid #fde68a">
+        <input id="cb-d-date" type="date" value="2026-12-17" style="${inp}">
+        <input id="cb-d-inv" placeholder="Bill #" style="${inp}width:80px">
+        <input id="cb-d-cust" placeholder="Patient / Customer" style="${inp}width:140px">
+        <select id="cb-d-mode" style="${inp}">${addModeOpts}</select>
+        <input id="cb-d-amt" type="number" placeholder="₹ Amount" style="${inp}width:95px">
+        <button type="button" onclick="cbAddDaily()" style="${btn("#134e4a","#faf8f5")}">+ Add Entry</button>
+        <select onchange="cbAct(x=>{x.mode=this.value})" style="${inp}margin-left:auto;border-color:#134e4a">${modeOpts}</select>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${modeSplit}</div>
+      <table width="100%" cellpadding="7" style="border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#faf8f5"><th>Date</th><th>Bill</th><th>Patient</th><th>Mode</th><th>Amount</th><th>State</th><th>Actions</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No matching entries</td></tr>`}</tbody></table>`;
   } else if (s.view === "dues") {
-    const rows = s.dues.filter(r => !q || `${r.inv} ${r.cust}`.toLowerCase().includes(q))
-      .map(r => `<tr><td>#${r.inv}</td><td>${r.cust}</td><td>₹${r.total}</td><td>₹${r.paid}</td><td><b>₹${r.due}</b></td><td><button onclick="cbAct(x=>{const pay=Number(prompt('Collect amount:',${r.due})||0);const it=x.dues.find(z=>z.id===${r.id});if(it&&pay>0){it.paid+=pay;it.due=Math.max(0,it.due-pay);x.cashRows.unshift({id:Date.now(),date:'2026-12-17',inv:it.inv,cust:it.cust,mode:'Cash',amt:pay,status:'Active'})}})" style="background:#f59e0b;color:#78350f;border:0;padding:4px 8px;border-radius:6px;cursor:pointer">Collect</button></td></tr>`).join("");
-    body = `<table width="100%" style="border-collapse:collapse;font-size:13px"><thead><tr><th>Bill</th><th>Patient</th><th>Total</th><th>Paid</th><th>Due</th><th>Action</th></tr></thead><tbody>${rows || `<tr><td colspan="6">No dues</td></tr>`}</tbody></table>`;
-  } else {
-    const rows = s.ipd.filter(r => !q || `${r.name} ${r.ipd}`.toLowerCase().includes(q))
-      .map(r => `<tr><td>${r.name} (${r.ipd})</td><td>₹${r.adv}</td><td>₹${r.billDue}</td><td>
-        <button onclick="cbAct(x=>{const a=Number(prompt('Add/Refund (+/-):',500)||0);const it=x.ipd.find(z=>z.id===${r.id});if(it)it.adv=Math.max(0,it.adv+a)})" style="background:#134e4a;color:#faf8f5;border:0;padding:4px 8px;border-radius:6px;cursor:pointer">±Adv</button>
-        <button onclick="cbAct(x=>{const it=x.ipd.find(z=>z.id===${r.id});if(it){const use=Math.min(it.adv,it.billDue);it.adv-=use;it.billDue-=use}})" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:4px 8px;border-radius:6px;cursor:pointer">Settle</button>
+    const rows = s.dues.filter(r => !q || `${r.inv} ${r.cust} ${r.status}`.toLowerCase().includes(q))
+      .map(r => `<tr style="border-top:1px solid #f3f4f6"><td>#${r.inv}</td><td>${r.cust}</td><td>₹${r.total}</td><td>₹${r.paid}</td><td><b>₹${r.due}</b></td><td>${r.status}</td><td>
+        ${r.due > 0 ? `<input id="pay-d-${r.id}" type="number" placeholder="₹" value="${r.due}" style="${inp}width:70px"> <select id="pay-m-${r.id}" style="${inp}">${CB_MODES.map(m => `<option>${m}</option>`).join("")}</select> <button type="button" onclick="cbCollectDue(${r.id})" style="${btn("#f59e0b","#78350f")}">Collect</button>` : `<span style="font-size:12px;color:#134e4a;font-weight:600">Cleared</span>`}
       </td></tr>`).join("");
-    body = `<table width="100%" style="border-collapse:collapse;font-size:13px"><thead><tr><th>IPD Case</th><th>Advance</th><th>Bill Due</th><th>Actions</th></tr></thead><tbody>${rows || `<tr><td colspan="4">No IPD records</td></tr>`}</tbody></table>`;
+
+    body = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding:8px;background:#faf8f5;border-radius:8px;border:1px solid #fde68a">
+        <input id="cb-u-inv" placeholder="Bill #" style="${inp}width:80px">
+        <input id="cb-u-cust" placeholder="Patient / Customer" style="${inp}width:140px">
+        <input id="cb-u-total" type="number" placeholder="₹ Total" style="${inp}width:95px">
+        <input id="cb-u-paid" type="number" placeholder="₹ Paid" style="${inp}width:95px">
+        <button type="button" onclick="cbAddDue()" style="${btn("#134e4a","#faf8f5")}">+ Add Due Bill</button>
+      </div>
+      <table width="100%" cellpadding="7" style="border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#faf8f5"><th>Bill</th><th>Patient</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th>Collect ₹</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No pending dues</td></tr>`}</tbody></table>`;
+  } else {
+    const rows = s.ipd.filter(r => !q || `${r.name} ${r.ipd} ${r.status}`.toLowerCase().includes(q))
+      .map(r => `<tr style="border-top:1px solid #f3f4f6"><td>${r.name} (${r.ipd})</td><td><b>₹${r.adv}</b></td><td>₹${r.billDue}</td><td>${r.status}</td><td>
+        <input id="ipd-a-${r.id}" type="number" placeholder="₹" style="${inp}width:70px">
+        <button type="button" onclick="cbUpdateIpd(${r.id},'add')" style="${btn("#134e4a","#faf8f5")}">+Adv</button>
+        <button type="button" onclick="cbUpdateIpd(${r.id},'refund')" style="${btn("#faf8f5","#78350f")}border:1px solid #f59e0b">-Ref</button>
+        <button type="button" onclick="cbUpdateIpd(${r.id},'settle')" style="${btn("#fef3c7","#78350f")}">Settle</button>
+      </td></tr>`).join("");
+
+    body = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding:8px;background:#faf8f5;border-radius:8px;border:1px solid #fde68a">
+        <input id="cb-i-name" placeholder="IPD Case Name" style="${inp}width:140px">
+        <input id="cb-i-no" placeholder="IPD #" style="${inp}width:85px">
+        <input id="cb-i-adv" type="number" placeholder="₹ Advance" style="${inp}width:95px">
+        <input id="cb-i-due" type="number" placeholder="₹ Bill Due" style="${inp}width:95px">
+        <button type="button" onclick="cbAddIpd()" style="${btn("#134e4a","#faf8f5")}">+ Add IPD</button>
+      </div>
+      <table width="100%" cellpadding="7" style="border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:#faf8f5"><th>IPD Case</th><th>Advance</th><th>Bill Due</th><th>Status</th><th>Adjust ₹</th></tr></thead><tbody>${rows || `<tr><td colspan="5">No IPD records</td></tr>`}</tbody></table>`;
   }
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
-    <div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">${body}</div>
+    <div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a;overflow-x:auto">${body}</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${kpis}</div>
     ${navBar}
   </div>`;
 }
+
