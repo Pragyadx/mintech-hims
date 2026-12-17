@@ -410,7 +410,6 @@ function renderBatchExpirySubTab() {
       </div>
     </div>`;
 }
-
 window.openPharmaSection = function (idx) {
   document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
     const active = i === idx;
@@ -423,42 +422,38 @@ window.openPharmaSection = function (idx) {
   if (!stage) return;
   stage.style.background = "#faf8f5";
 
+    if (idx === 0) {
+    renderPharmaDashboard();
+    return;
+  }
   if (idx === 2) {
     renderCashBills();
   return;
   }
-
     if (idx === 3) {
     renderCounterBilling();
     return;
   }
-
-    if (idx === 4) {
+   if (idx === 4) {
     renderRefunds();
     return;
   }
-
     if (idx === 5) {
     renderAbhaCards();
     return;
   }
-
     if (idx === 6) {
     renderBuyingStock();
     return;
   }
-
     if (idx === 7) {
     renderSettings();
     return;
   }
-
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
   }
-
-
   const topTabs = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">${PH_MED_TABS.map((t, i) => {
     const isSel = PH_STATE.medSubTab === i;
     return `<button type="button" onclick="PH_STATE.medSubTab=${i};openPharmaSection(1)" style="padding:8px 14px;border-radius:7px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid ${isSel ? "#134e4a" : "#fde68a"};background:${isSel ? "#134e4a" : "#faf8f5"};color:${isSel ? "#faf8f5" : "#78350f"};">${t}</button>`;
@@ -2463,6 +2458,132 @@ function renderSettings() {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
+}
+const PD_STATE = {
+  range: "7d",
+  kpi: { catalog: 0, billsToday: 0, stockIn: 0, openPos: 0, mrpVal: 0, saleVal: 0, units: 0, netMargin: 0, grossSales: 0 },
+  trend: [0, 0, 0, 0, 0, 0, 0],
+  split: { counter: 55, returnAdj: 15, stockBuy: 30 }
+};
+const pdRs = (n) => "₹" + (Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const pdV = (id) => Number(document.getElementById(id)?.value) || 0;
+
+function pdApplyMetrics() {
+  const s = pdV("pd-in-sale"), p = pdV("pd-in-pur"), u = pdV("pd-in-units"), c = pdV("pd-in-cat");
+  if (c) PD_STATE.kpi.catalog = c;
+  if (u) { PD_STATE.kpi.units = u; PD_STATE.kpi.mrpVal = +(u * 125).toFixed(2); PD_STATE.kpi.saleVal = +(u * 104).toFixed(2); }
+  if (s) {
+    PD_STATE.kpi.grossSales += s;
+    PD_STATE.kpi.billsToday += 1;
+    PD_STATE.kpi.netMargin = +(PD_STATE.kpi.grossSales * 0.18).toFixed(2);
+    PD_STATE.trend[PD_STATE.trend.length - 1] = +(PD_STATE.trend[PD_STATE.trend.length - 1] + s).toFixed(2);
+  }
+  if (p) { PD_STATE.kpi.stockIn = +(PD_STATE.kpi.stockIn + p).toFixed(2); PD_STATE.kpi.openPos += 1; }
+  renderPharmaDashboard();
+}
+
+function renderPharmaDashboard() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const k = PD_STATE.kpi, tr = PD_STATE.trend, sp = PD_STATE.split;
+  const maxV = Math.max(100, ...tr), w = 420, h = 130;
+  const pts = tr.map((v, i) => {
+    const x = 28 + (i * (w - 44)) / Math.max(1, tr.length - 1);
+    const y = h - 22 - ((v / maxV) * (h - 38));
+    return `${x},${y}`;
+  }).join(" ");
+  const labels = PD_STATE.range === "7d" ? ["M", "T", "W", "T", "F", "S", "S"] : ["W1", "W2", "W3", "W4", "W5", "W6", "W7"];
+  const xTicks = labels.map((lb, i) => {
+    const x = 28 + (i * (w - 44)) / Math.max(1, labels.length - 1);
+    return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="10" fill="#78350f">${lb}</text>`;
+  }).join("");
+
+  const r = 42, cx = 56, cy = 56, circ = 2 * Math.PI * r;
+  const totSp = Math.max(1, sp.counter + sp.returnAdj + sp.stockBuy);
+  const seg1 = (sp.counter / totSp) * circ, seg2 = (sp.returnAdj / totSp) * circ, seg3 = (sp.stockBuy / totSp) * circ;
+
+  const card = (title, val, sub, dark = false) =>
+    `<div style="background:${dark ? "#134e4a" : "#fff"};color:${dark ? "#faf8f5" : "#134e4a"};border:1px solid ${dark ? "#134e4a" : "#fde68a"};border-radius:10px;padding:12px">
+      <div style="font-size:11px;font-weight:700;opacity:0.8">${title}</div>
+      <div style="font-size:18px;font-weight:800;margin:4px 0">${val}</div>
+      <div style="font-size:11px;color:${dark ? "#fef3c7" : "#78350f"}">${sub}</div>
+    </div>`;
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;width:110px;color:#134e4a;background:#fff;";
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+      <div><b style="font-size:16px">Pharmacy Live Pulse</b><div style="font-size:11px;color:#78350f">Arvion Dispensary Telemetry</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input id="pd-in-cat" type="number" placeholder="Catalog SKUs" style="${inp}">
+        <input id="pd-in-units" type="number" placeholder="Stock Units" style="${inp}">
+        <input id="pd-in-sale" type="number" placeholder="Add Sale ₹" style="${inp}">
+        <input id="pd-in-pur" type="number" placeholder="Add Stock ₹" style="${inp}">
+        <button type="button" onclick="pdApplyMetrics()" style="padding:6px 12px;border-radius:6px;border:0;background:#134e4a;color:#faf8f5;font-size:12px;font-weight:700;cursor:pointer">Update</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:10px">
+      ${card("Catalog Items", k.catalog, "Active formulations")}
+      ${card("Counter Bills", k.billsToday, "Invoices generated")}
+      ${card("Stock Purchases", pdRs(k.stockIn), "Inward supply value")}
+      ${card("Active Orders", k.openPos, "Pending inward")}
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px">
+      ${card("Valuation @ MRP", pdRs(k.mrpVal), "Shelf ceiling value", true)}
+      ${card("Valuation @ Sale Rate", pdRs(k.saleVal), "Projected counter realization")}
+      ${card("Available Units", k.units.toLocaleString("en-IN"), "Countable pack units")}
+    </div>
+
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:10px;margin-bottom:12px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${card("Estimated Margin", pdRs(k.netMargin), "Current session")}
+        ${card("Counter Revenue", pdRs(k.grossSales), "Billed total")}
+      </div>
+      <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <b style="font-size:13px">Dispensing Trend</b>
+          <select onchange="PD_STATE.range=this.value;renderPharmaDashboard()" style="padding:4px 8px;border-radius:6px;border:1px solid #f59e0b;font-size:11px;color:#134e4a;background:#fef3c7">
+            <option value="7d" ${PD_STATE.range==="7d"?"selected":""}>Last 7 Days</option>
+            <option value="7w" ${PD_STATE.range==="7w"?"selected":""}>Last 7 Weeks</option>
+          </select>
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">
+          <line x1="28" y1="${h-22}" x2="${w-12}" y2="${h-22}" stroke="#fde68a"/>
+          <polyline fill="none" stroke="#134e4a" stroke-width="2.5" points="${pts}"/>
+          ${xTicks}
+        </svg>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px">
+      <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px">
+        <b style="font-size:13px">Monthly Activity Bars</b>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px;padding-top:8px;border-bottom:1px solid #fde68a">
+          ${["Oct","Nov","Dec","Jan","Feb","Mar"].map((m,i)=>{
+            const barH = 18 + ((tr[i] || 0) / maxV) * 72;
+            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div style="width:100%;max-width:34px;height:${barH}px;background:${i%2===0?"#134e4a":"#f59e0b"};border-radius:5px 5px 0 0"></div>
+              <span style="font-size:10px;color:#78350f">${m}</span>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #fde68a;border-radius:10px;padding:12px;display:flex;align-items:center;gap:14px">
+        <svg width="112" height="112" viewBox="0 0 112 112">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#134e4a" stroke-width="14" stroke-dasharray="${seg1} ${circ}" transform="rotate(-90 ${cx} ${cy})"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f59e0b" stroke-width="14" stroke-dasharray="${seg2} ${circ}" stroke-dashoffset="${-seg1}" transform="rotate(-90 ${cx} ${cy})"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#78350f" stroke-width="14" stroke-dasharray="${seg3} ${circ}" stroke-dashoffset="${-(seg1+seg2)}" transform="rotate(-90 ${cx} ${cy})"/>
+        </svg>
+        <div style="font-size:12px;line-height:1.7">
+          <b style="display:block;font-size:13px;margin-bottom:4px">Flow Share</b>
+          <div><span style="color:#134e4a;font-weight:700">■</span> Counter (${sp.counter}%)</div>
+          <div><span style="color:#f59e0b;font-weight:700">■</span> Returns (${sp.returnAdj}%)</div>
+          <div><span style="color:#78350f;font-weight:700">■</span> Stock In (${sp.stockBuy}%)</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
 }
 
 
