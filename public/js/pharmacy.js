@@ -433,6 +433,11 @@ window.openPharmaSection = function (idx) {
     return;
   }
 
+    if (idx === 4) {
+    renderRefunds();
+    return;
+  }
+
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
@@ -1614,5 +1619,257 @@ function renderCounterBilling() {
     ${viewHtml}
   </div>`;
 }
+const RF_STATE = {
+  tab: "patient", // "patient" | "toSupplier" | "supplierList" | "history"
+  q: "",
+  editId: null,
+  patientRefunds: [],
+  supplierRefunds: []
+};
+
+const rfAct = (fn) => { fn(RF_STATE); renderRefunds(); };
+
+function rfAddPatientRefund() {
+  const med = cbVal("rf-p-med");
+  const qty = Math.max(0, cbNum("rf-p-qty"));
+  const rate = Math.max(0, cbNum("rf-p-rate"));
+  const disc = Math.max(0, cbNum("rf-p-disc"));
+  const gstPct = Math.max(0, cbNum("rf-p-gst"));
+  if (!med || qty <= 0) return;
+
+  const gross = qty * rate;
+  const taxable = Math.max(0, gross - disc);
+  const gstAmt = taxable * (gstPct / 100);
+  const net = taxable + gstAmt;
+  const refNo = cbVal("rf-p-ref") || `PRF-${Date.now().toString().slice(-4)}`;
+  const patient = cbVal("rf-p-cust") || "Walk-in Patient";
+  const billNo = cbVal("rf-p-bill") || "-";
+  const batch = cbVal("rf-p-batch") || "B-01";
+  const rDate = cbVal("rf-p-date") || new Date().toISOString().slice(0, 10);
+  const mode = cbVal("rf-p-mode") || "Cash";
+
+  RF_STATE.patientRefunds.unshift({
+    id: Date.now(), refNo, date: rDate, patient,
+    contact: cbVal("rf-p-mob") || "-", billNo,
+    remarks: cbVal("rf-p-rem") || "Patient Refund",
+    mode, med, batch, expiry: cbVal("rf-p-exp") || "-",
+    pack: cbVal("rf-p-pack") || "1", qty, gstPct, gstAmt,
+    mrp: Math.max(rate, cbNum("rf-p-mrp")), rate, disc, net,
+    by: cbStaff(), status: "Active"
+  });
+
+  if (typeof SS_STATE !== "undefined") {
+    SS_STATE.custReturns.unshift({
+      id: Date.now() + 1, date: rDate, med, batch, qty, amt: net, gstAmt, party: patient, refNo
+    });
+  }
+  if (typeof CB_STATE !== "undefined") {
+    cbSyncBill(refNo, patient, -net, mode, billNo, `Refund: ${med} x${qty}`, rDate);
+  }
+  renderRefunds();
+}
+
+function rfAddSupplierRefund() {
+  const med = cbVal("rf-s-med");
+  const qty = Math.max(0, cbNum("rf-s-qty"));
+  const rate = Math.max(0, cbNum("rf-s-rate"));
+  const gstPct = Math.max(0, cbNum("rf-s-gst"));
+  if (!med || qty <= 0) return;
+
+  const amt = qty * rate * (1 + gstPct / 100);
+  const gstAmt = Math.max(0, amt - (qty * rate));
+  const refNo = cbVal("rf-s-ref") || `SRF-${Date.now().toString().slice(-4)}`;
+  const supplier = cbVal("rf-s-supp") || "Supplier";
+  const batch = cbVal("rf-s-batch") || "B-01";
+  const rDate = cbVal("rf-s-date") || new Date().toISOString().slice(0, 10);
+
+  RF_STATE.supplierRefunds.unshift({
+    id: Date.now(), refNo, date: rDate, supplier,
+    phone: cbVal("rf-s-mob") || "-",
+    voucherType: cbVal("rf-s-vtype") || "Credit",
+    billType: cbVal("rf-s-btype") || "Standard",
+    remarks: cbVal("rf-s-rem") || "Stock Refund",
+    med, batch, expiry: cbVal("rf-s-exp") || "-",
+    boughtQty: cbNum("rf-s-bqty"), availQty: cbNum("rf-s-aqty"),
+    mrp: Math.max(rate, cbNum("rf-s-mrp")), rate,
+    billRef: cbVal("rf-s-bref") || "-", qty, amt, gstAmt, status: "Completed"
+  });
+
+  if (typeof SS_STATE !== "undefined") {
+    SS_STATE.suppReturns.unshift({
+      id: Date.now() + 1, date: rDate, med, batch, qty, amt, gstAmt, party: supplier, refNo
+    });
+  }
+  renderRefunds();
+}
+
+function rfSaveEdit(listKey, id) {
+  const row = RF_STATE[listKey].find((x) => x.id === id);
+  if (!row) return;
+  row.remarks = cbVal(`rfe-rem-${id}`) || row.remarks;
+  row.status = cbVal(`rfe-st-${id}`) || row.status;
+  if (listKey === "patientRefunds") {
+    row.patient = cbVal(`rfe-p-${id}`) || row.patient;
+    row.net = Math.max(0, cbNum(`rfe-n-${id}`));
+  } else {
+    row.supplier = cbVal(`rfe-s-${id}`) || row.supplier;
+    row.amt = Math.max(0, cbNum(`rfe-a-${id}`));
+  }
+  RF_STATE.editId = null;
+  renderRefunds();
+}
+
+function renderRefunds() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const rf = RF_STATE, q = rf.q.toLowerCase().trim();
+  const match = (...v) => !q || v.join(" ").toLowerCase().includes(q);
+
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;background:#fff;color:#134e4a;";
+  const btn = (bg, fg, extra = "") => `padding:6px 11px;border-radius:6px;border:0;background:${bg};color:${fg};font-size:12px;font-weight:700;cursor:pointer;${extra}`;
+
+  const tabs = [
+    ["patient", "1. Patient Refund"],
+    ["toSupplier", "2. Refund to Supplier"],
+    ["supplierList", "3. Supplier Refunds"],
+    ["history", "4. History"]
+  ].map(([k, lbl]) =>
+    `<button type="button" onclick="rfAct(x=>{x.tab='${k}';x.editId=null})" style="${btn(rf.tab===k?"#134e4a":"#fff", rf.tab===k?"#faf8f5":"#134e4a", "border:1px solid #134e4a")}">${lbl}</button>`
+  ).join("");
+
+  const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${tabs}</div>
+    <input value="${rf.q}" oninput="RF_STATE.q=this.value;renderRefunds()" placeholder="Search ref / party / item / batch..." style="${inp}border-color:#f59e0b;min-width:205px">
+  </div>`;
+
+  const fPat = rf.patientRefunds.filter((r) => match(r.refNo, r.patient, r.contact, r.billNo, r.med, r.batch, r.remarks, r.status));
+  const fSup = rf.supplierRefunds.filter((r) => match(r.refNo, r.supplier, r.phone, r.billRef, r.med, r.batch, r.remarks, r.status));
+  const patSum = fPat.filter((r) => r.status !== "Void").reduce((a, b) => a + b.net, 0);
+  const supSum = fSup.filter((r) => r.status !== "Void").reduce((a, b) => a + b.amt, 0);
+
+  let bodyHtml = "";
+  if (rf.tab === "patient") {
+    bodyHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <b style="font-size:13px;display:block;margin-bottom:8px">New Patient Refund Entry</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <input id="rf-p-cust" placeholder="Patient Name" style="${inp}width:140px">
+        <input id="rf-p-mob" placeholder="Mobile / Address" style="${inp}width:125px">
+        <input id="rf-p-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <input id="rf-p-bill" placeholder="Bill #" style="${inp}width:85px">
+        <input id="rf-p-ref" placeholder="Refund #" style="${inp}width:95px">
+        <input id="rf-p-rem" placeholder="Remarks" style="${inp}width:125px">
+        <select id="rf-p-mode" style="${inp}">${CB_MODES.map((m) => `<option>${m}</option>`).join("")}</select>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input id="rf-p-med" placeholder="Medicine / Item" style="${inp}width:145px">
+        <input id="rf-p-batch" placeholder="Batch" style="${inp}width:72px">
+        <input id="rf-p-exp" placeholder="Expiry" style="${inp}width:70px">
+        <input id="rf-p-pack" placeholder="Pack" style="${inp}width:58px">
+        <input id="rf-p-qty" type="number" placeholder="Refund Qty" style="${inp}width:82px">
+        <input id="rf-p-mrp" type="number" step="0.01" placeholder="MRP ₹" style="${inp}width:75px">
+        <input id="rf-p-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:78px">
+        <input id="rf-p-disc" type="number" step="0.01" placeholder="Disc ₹" style="${inp}width:72px">
+        <input id="rf-p-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:68px">
+        <button type="button" onclick="rfAddPatientRefund()" style="${btn("#134e4a","#faf8f5")}">Save Refund</button>
+      </div>
+    </div>`;
+  } else if (rf.tab === "toSupplier") {
+    bodyHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <b style="font-size:13px;display:block;margin-bottom:8px">Refund Stock to Supplier</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <input id="rf-s-ref" placeholder="Refund #" style="${inp}width:95px">
+        <input id="rf-s-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <input id="rf-s-supp" placeholder="Supplier Name" style="${inp}width:140px">
+        <input id="rf-s-mob" placeholder="Supplier Mobile" style="${inp}width:115px">
+        <select id="rf-s-vtype" style="${inp}"><option>Credit</option><option>Cash</option><option>Regular</option></select>
+        <select id="rf-s-btype" style="${inp}"><option>Standard</option><option>Tax Bill</option><option>Non-Tax</option></select>
+        <input id="rf-s-rem" placeholder="Remark" style="${inp}width:130px">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input id="rf-s-med" placeholder="Medicine" style="${inp}width:135px">
+        <input id="rf-s-batch" placeholder="Batch" style="${inp}width:70px">
+        <input id="rf-s-exp" placeholder="Expiry" style="${inp}width:70px">
+        <input id="rf-s-bqty" type="number" placeholder="Bought" style="${inp}width:72px">
+        <input id="rf-s-aqty" type="number" placeholder="Avail" style="${inp}width:68px">
+        <input id="rf-s-mrp" type="number" step="0.01" placeholder="MRP ₹" style="${inp}width:72px">
+        <input id="rf-s-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:75px">
+        <input id="rf-s-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:65px">
+        <input id="rf-s-bref" placeholder="Bill / Date" style="${inp}width:95px">
+        <input id="rf-s-qty" type="number" placeholder="Refund Qty" style="${inp}width:82px">
+        <button type="button" onclick="rfAddSupplierRefund()" style="${btn("#134e4a","#faf8f5")}">Save Supplier Refund</button>
+      </div>
+    </div>`;
+  } else if (rf.tab === "supplierList") {
+    const supRows = fSup.map((r) => rf.editId === r.id
+      ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7">
+          <td><b>${r.refNo}</b></td><td>${r.date}</td>
+          <td><input id="rfe-s-${r.id}" value="${r.supplier}" style="${inp}width:110px"></td>
+          <td>${r.phone}</td><td>${r.billRef}</td><td>${r.voucherType}</td><td>${r.billType}</td><td>${r.qty}</td>
+          <td><input id="rfe-a-${r.id}" type="number" step="0.01" value="${r.amt}" style="${inp}width:80px"></td>
+          <td><input id="rfe-rem-${r.id}" value="${r.remarks}" style="${inp}width:95px"></td>
+          <td><select id="rfe-st-${r.id}" style="${inp}"><option ${r.status==="Completed"?"selected":""}>Completed</option><option ${r.status==="Void"?"selected":""}>Void</option></select></td>
+          <td><button type="button" onclick="rfSaveEdit('supplierRefunds',${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td>
+        </tr>`
+      : `<tr style="border-top:1px solid #f3f4f6">
+          <td><b>${r.refNo}</b></td><td>${r.date}</td><td>${r.supplier}</td><td>${r.phone}</td><td>${r.billRef}</td>
+          <td>${r.voucherType}</td><td>${r.billType}</td><td>${r.qty}</td><td><b>${cbRs(r.amt)}</b></td><td>${r.remarks}</td>
+          <td><span style="padding:2px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700">${r.status}</span></td>
+          <td>
+            <button type="button" onclick="rfAct(x=>{x.editId=${r.id}})" style="${btn("#fef3c7","#78350f")}">Edit</button>
+            <button type="button" onclick="window.print()" style="${btn("#faf8f5","#134e4a","border:1px solid #134e4a")}">Print</button>
+          </td>
+        </tr>`
+    ).join("");
+
+    bodyHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a;overflow-x:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b style="font-size:13px">Supplier Refunds (${fSup.length})</b>
+        <span style="font-size:12px;color:#78350f">Total: <b>${cbRs(supSum)}</b></span>
+      </div>
+      <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Refund #</th><th>Date</th><th>Supplier</th><th>Mobile</th><th>Bill Ref</th><th>Voucher</th><th>Bill Type</th><th>Qty</th><th>Amount</th><th>Remark</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${supRows || `<tr><td colspan="12" style="text-align:center;color:#6b7280">No supplier refunds yet</td></tr>`}</tbody>
+      </table>
+    </div>`;
+  } else {
+    const histRows = fPat.map((r) => rf.editId === r.id
+      ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7">
+          <td><b>${r.refNo}</b></td><td>${r.date}</td>
+          <td><input id="rfe-p-${r.id}" value="${r.patient}" style="${inp}width:110px"></td>
+          <td>${r.billNo}</td><td>${r.med} (${r.qty})</td><td>${cbRs(r.disc)}</td>
+          <td><input id="rfe-n-${r.id}" type="number" step="0.01" value="${r.net}" style="${inp}width:80px"></td>
+          <td>${r.mode}</td><td>${r.by}</td>
+          <td><input id="rfe-rem-${r.id}" value="${r.remarks}" style="${inp}width:95px"></td>
+          <td><select id="rfe-st-${r.id}" style="${inp}"><option ${r.status==="Active"?"selected":""}>Active</option><option ${r.status==="Void"?"selected":""}>Void</option></select></td>
+          <td><button type="button" onclick="rfSaveEdit('patientRefunds',${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td>
+        </tr>`
+      : `<tr style="border-top:1px solid #f3f4f6">
+          <td><b>${r.refNo}</b></td><td>${r.date}</td><td>${r.patient}</td><td>${r.billNo}</td><td>${r.med} (${r.qty})</td>
+          <td>${cbRs(r.disc)}</td><td><b>${cbRs(r.net)}</b></td><td>${r.mode}</td><td>${r.by}</td><td>${r.remarks}</td>
+          <td><span style="padding:2px 7px;border-radius:999px;background:${r.status==="Active"?"#dcfce7":"#fee2e2"};color:${r.status==="Active"?"#166534":"#991b1b"};font-size:11px;font-weight:700">${r.status}</span></td>
+          <td>
+            <button type="button" onclick="rfAct(x=>{x.editId=${r.id}})" style="${btn("#fef3c7","#78350f")}">Edit</button>
+            <button type="button" onclick="window.print()" style="${btn("#faf8f5","#134e4a","border:1px solid #134e4a")}">Print</button>
+          </td>
+        </tr>`
+    ).join("");
+
+    bodyHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a;overflow-x:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b style="font-size:13px">Refund History (${fPat.length})</b>
+        <span style="font-size:12px;color:#78350f">Total Refunded: <b>${cbRs(patSum)}</b></span>
+      </div>
+      <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Refund #</th><th>Date</th><th>Patient</th><th>Bill #</th><th>Item</th><th>Disc</th><th>Net</th><th>Mode</th><th>Staff</th><th>Remark</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${histRows || `<tr><td colspan="12" style="text-align:center;color:#6b7280">No patient refunds recorded yet</td></tr>`}</tbody>
+      </table>
+    </div>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+    ${topBar}
+    ${bodyHtml}
+  </div>`;
+}
+
 
 
