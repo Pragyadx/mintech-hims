@@ -2176,7 +2176,7 @@ function renderBuyingStock() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
-const ST_STATE = { tab: "mail", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" }, email: { current: "", updated: "", verify: true } };
+const ST_STATE = { tab: "pass", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" }, email: { current: "", updated: "", verify: true }, pass: { updated: "", show: false } };
 const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
 const stV = (id) => (document.getElementById(id)?.value || "").trim();
 const stC = (id) => !!document.getElementById(id)?.checked;
@@ -2238,6 +2238,15 @@ function stSaveEmail() {
   ST_STATE.email.verify = stC("st-em-ver");
   ST_STATE.email.updated = new Date().toISOString().slice(0, 10);
   ST_STATE.msg = "Email updated";
+  renderSettings();
+}
+function stSavePassword() {
+  const cur = stV("st-pw-cur"), p1 = stV("st-pw-new"), p2 = stV("st-pw-con");
+  if (!cur) { ST_STATE.msg = "Enter your current password"; renderSettings(); return; }
+  if (p1.length < 6) { ST_STATE.msg = "New password must be at least 6 characters"; renderSettings(); return; }
+  if (p1 !== p2) { ST_STATE.msg = "New passwords do not match"; renderSettings(); return; }
+  ST_STATE.pass.updated = new Date().toISOString().slice(0, 10);
+  ST_STATE.msg = "Password updated";
   renderSettings();
 }
 function renderSettings() {
@@ -2370,7 +2379,23 @@ function renderSettings() {
         </div>
       </div>
     </div>`;
-     } else {
+       } else if (s.tab === "pass") {
+    const t = s.pass.show ? "text" : "password";
+    body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:460px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Reset Account Password</div>
+      ${s.pass.updated ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Last updated: <b>${s.pass.updated}</b></div>` : ""}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${lbl("Current Password*", `<input id="st-pw-cur" type="${t}" placeholder="Enter current password" style="${inp}">`)}
+        ${lbl("New Password* (6+ chars)", `<input id="st-pw-new" type="${t}" placeholder="Create new password" style="${inp}">`)}
+        ${lbl("Confirm New Password*", `<input id="st-pw-con" type="${t}" placeholder="Re-enter new password" style="${inp}">`)}
+        <label style="font-size:12px"><input type="checkbox" ${s.pass.show?"checked":""} onchange="stAct(x=>{x.pass.show=this.checked})"> Show passwords</label>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" onclick="stSavePassword()" style="${btn("#134e4a","#faf8f5")}">Update Password</button>
+          <button type="button" onclick="stAct(x=>{x.msg=''})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Clear</button>
+        </div>
+      </div>
+    </div>`;
+       } else {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
 
