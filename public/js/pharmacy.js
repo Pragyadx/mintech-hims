@@ -684,6 +684,57 @@ function ssAddReturn(kind) {
   else SS_STATE.suppReturns.unshift(row);
   renderCashBills();
 }
+const TX_STATE = {
+  subView: "all", // "all" | "outward" | "inward" | "retTax" | "summary" | "monthly" | "hsn" | "audit"
+  mode: "All",
+  q: "",
+  manualRows: []
+};
+
+const txAct = (fn) => { fn(TX_STATE); renderCashBills(); };
+
+function txAddManual() {
+  const kind = cbVal("tx-m-kind") || "Outward";
+  const item = cbVal("tx-m-item");
+  const qty = Math.max(0, cbNum("tx-m-qty"));
+  const rate = Math.max(0, cbNum("tx-m-rate"));
+  const disc = Math.max(0, cbNum("tx-m-disc"));
+  const ratePct = Math.max(0, cbNum("tx-m-pct"));
+  const supply = cbVal("tx-m-supply") || "Intra";
+  if (!item || qty <= 0) return;
+
+  const gross = qty * rate;
+  const taxable = Math.max(0, gross - disc);
+  const taxAmt = taxable * (ratePct / 100);
+  const cgst = kind === "Outward" && supply === "Intra" ? taxAmt / 2 : 0;
+  const sgst = kind === "Outward" && supply === "Intra" ? taxAmt / 2 : 0;
+  const igst = kind === "Outward" && supply === "Inter" ? taxAmt : 0;
+
+  TX_STATE.manualRows.unshift({
+    id: Date.now(),
+    date: cbVal("tx-m-date") || new Date().toISOString().slice(0, 10),
+    docNo: cbVal("tx-m-doc") || `TX-${Date.now().toString().slice(-4)}`,
+    party: cbVal("tx-m-party") || "Counter",
+    gstin: cbVal("tx-m-gstin"),
+    hsn: cbVal("tx-m-hsn"),
+    item,
+    qty,
+    rate,
+    gross,
+    disc,
+    taxable,
+    ratePct,
+    cgst,
+    sgst,
+    igst,
+    taxAmt,
+    total: taxable + taxAmt,
+    mode: cbVal("tx-m-mode") || "Cash",
+    status: cbVal("tx-m-status") || "Paid",
+    kind
+  });
+  renderCashBills();
+}
 
 
 function renderCashBills() {
@@ -889,6 +940,210 @@ function renderCashBills() {
       ${retBlock}
       ${docBlock}
       ${expiryBlock}
+    </div>`;
+    return;
+  }
+  if (s.sub === 2) {
+    const tx = TX_STATE, tq = tx.q.toLowerCase().trim();
+    const matchT = (...vals) => !tq || vals.join(" ").toLowerCase().includes(tq);
+    const modeOk = (m) => tx.mode === "All" || !m || m === tx.mode;
+
+    // Interconnected with SS_STATE (Sales, Purchases, Patient Returns) + manual tax entries
+    const outRows = [
+      ...SS_STATE.sales.map(r => {
+        const tax = r.gstAmt || 0, half = tax / 2;
+        return {
+          id: `sl-${r.id}`, date: r.date, docNo: r.billNo, party: r.customer, gstin: "",
+          hsn: r.hsn || "", item: r.med, qty: r.units, rate: r.mrp, gross: r.units * r.mrp,
+          disc: r.disc || 0, taxable: r.taxable || r.net, ratePct: r.taxable ? (tax / r.taxable) * 100 : 0,
+          cgst: half, sgst: half, igst: 0, taxAmt: tax, total: r.net, mode: s.mode === "All" ? "Cash" : s.mode, status: "Recorded"
+        };
+      }),
+      ...tx.manualRows.filter(r => r.kind === "Outward")
+    ].filter(r => modeOk(r.mode) && matchT(r.docNo, r.party, r.hsn, r.item, r.status));
+
+    const inRows = [
+      ...SS_STATE.purchases.map(r => ({
+        id: `pr-${r.id}`, date: r.date, docNo: r.billNo, party: r.supplier, gstin: "",
+        hsn: "", item: r.med, qty: r.qty, rate: r.rate, gross: r.qty * r.rate,
+        disc: 0, taxable: Math.max(0, r.total - r.gstAmt), ratePct: (r.total - r.gstAmt) > 0 ? (r.gstAmt / (r.total - r.gstAmt)) * 100 : 0,
+        cgst: 0, sgst: 0, igst: 0, taxAmt: r.gstAmt || 0, total: r.total, mode: "All", status: "Billed"
+      })),
+      ...tx.manualRows.filter(r => r.kind === "Inward")
+    ].filter(r => matchT(r.docNo, r.party, r.gstin, r.hsn, r.item));
+
+    const retTaxRows = [
+      ...SS_STATE.custReturns.map(r => {
+        const tax = r.gstAmt || 0, half = tax / 2, taxable = Math.max(0, r.amt - tax);
+        return {
+          id: `cr-${r.id}`, date: r.date, docNo: r.refNo, party: r.party, hsn: "",
+          item: r.med, qty: r.qty, gross: r.amt, disc: 0, taxable, cgst: half, sgst: half, igst: 0, taxAmt: tax, total: r.amt
+        };
+      }),
+      ...tx.manualRows.filter(r => r.kind === "Return")
+    ].filter(r => matchT(r.docNo, r.party, r.hsn, r.item));
+
+    const sumBy = (arr, fn) => arr.reduce((a, b) => a + (Number(fn(b)) || 0), 0);
+    const outTaxable = sumBy(outRows, r => r.taxable);
+    const cgstOut = sumBy(outRows, r => r.cgst);
+    const sgstOut = sumBy(outRows, r => r.sgst);
+    const igstOut = sumBy(outRows, r => r.igst);
+    const outGstTotal = cgstOut + sgstOut + igstOut;
+    const inItcTotal = sumBy(inRows, r => r.taxAmt);
+    const retGstCredit = sumBy(retTaxRows, r => r.taxAmt);
+    const outInvoiceSum = sumBy(outRows, r => r.total);
+
+    // Rate-wise, Month-wise, and HSN-wise rollups
+    const rateMap = new Map(), monthMap = new Map(), hsnMap = new Map();
+    outRows.forEach(r => {
+      const rk = `${(r.ratePct || 0).toFixed(1)}%`;
+      const rm = rateMap.get(rk) || { rate: rk, lines: 0, gross: 0, disc: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, gst: 0, total: 0 };
+      rm.lines += 1; rm.gross += r.gross; rm.disc += r.disc; rm.taxable += r.taxable;
+      rm.cgst += r.cgst; rm.sgst += r.sgst; rm.igst += r.igst; rm.gst += r.taxAmt; rm.total += r.total;
+      rateMap.set(rk, rm);
+
+      const mk = (r.date || "").slice(0, 7) || "Current";
+      const mm = monthMap.get(mk) || { month: mk, count: 0, gross: 0, disc: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, gst: 0, total: 0 };
+      mm.count += 1; mm.gross += r.gross; mm.disc += r.disc; mm.taxable += r.taxable;
+      mm.cgst += r.cgst; mm.sgst += r.sgst; mm.igst += r.igst; mm.gst += r.taxAmt; mm.total += r.total;
+      monthMap.set(mk, mm);
+
+      const hk = r.hsn || "Missing";
+      const hm = hsnMap.get(hk) || { hsn: hk, item: r.item, qty: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, gst: 0, total: 0 };
+      hm.qty += r.qty; hm.taxable += r.taxable; hm.cgst += r.cgst; hm.sgst += r.sgst; hm.igst += r.igst; hm.gst += r.taxAmt; hm.total += r.total;
+      hsnMap.set(hk, hm);
+    });
+
+    const missingHsn = outRows.filter(r => !r.hsn);
+    const missingGstin = inRows.filter(r => !r.gstin);
+
+    const taxSubs = [
+      ["all", "All Tax Views"],
+      ["outward", "Sales Tax Log"],
+      ["inward", "Purchase ITC"],
+      ["retTax", "Return Tax"],
+      ["summary", "Rate & Tax Summary"],
+      ["monthly", "Month-wise Tax"],
+      ["hsn", "HSN Rollup"],
+      ["audit", "HSN & GSTIN Check"]
+    ];
+
+    const taxHeader = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${topTabs}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        ${taxSubs.map(([k, l]) => `<button type="button" onclick="txAct(x=>{x.subView='${k}'})" style="${btn(tx.subView===k?"#134e4a":"#fff", tx.subView===k?"#faf8f5":"#134e4a", "border:1px solid #134e4a")}">${l}</button>`).join("")}
+        <select onchange="txAct(x=>{x.mode=this.value})" style="${inp}border-color:#134e4a">
+          ${["All", ...CB_MODES].map(m => `<option ${tx.mode===m?"selected":""}>${m}</option>`).join("")}
+        </select>
+        <input value="${tx.q}" oninput="TX_STATE.q=this.value;renderCashBills()" placeholder="Search bill / HSN / party..." style="${inp}border-color:#f59e0b;width:165px">
+      </div>
+    </div>`;
+
+    const taxKpis = [
+      [cbRs(outTaxable), "Taxable Sales", "#134e4a", "#faf8f5"],
+      [cbRs(cgstOut), "Central Tax", "#fef3c7", "#78350f"],
+      [cbRs(sgstOut), "State Tax", "#fde68a", "#78350f"],
+      [cbRs(igstOut), "Integrated Tax", "#fff", "#134e4a"],
+      [cbRs(outGstTotal), "Total Sales Tax", "#fef3c7", "#78350f"],
+      [cbRs(inItcTotal), "Purchase Tax Credit", "#fff", "#134e4a"],
+      [cbRs(retGstCredit), "Return Tax Credit", "#dcfce7", "#166534"],
+      [cbRs(outInvoiceSum), "Billed Value", "#fde68a", "#78350f"]
+    ].map(([v, l, bg, fg]) => `<div style="flex:1;min-width:125px;background:${bg};color:${fg};padding:9px 11px;border-radius:10px;border:1px solid #f59e0b"><div style="font-size:15px;font-weight:700">${v}</div><div style="font-size:11px;opacity:.88">${l}</div></div>`).join("");
+
+    const manualTaxForm = `<div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #fde68a;margin-bottom:12px">
+      <b style="font-size:12px;display:block;margin-bottom:6px">+ Add Direct Tax Entry (Auto-calculates Taxable & Tax Split)</b>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        <input id="tx-m-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <select id="tx-m-kind" style="${inp}"><option value="Outward">Sales Tax</option><option value="Inward">Purchase ITC</option><option value="Return">Return Tax</option></select>
+        <input id="tx-m-doc" placeholder="Bill / Doc #" style="${inp}width:90px">
+        <input id="tx-m-party" placeholder="Patient / Supplier" style="${inp}width:125px">
+        <input id="tx-m-gstin" placeholder="Party GSTIN" style="${inp}width:110px">
+        <input id="tx-m-hsn" placeholder="HSN" style="${inp}width:70px">
+        <input id="tx-m-item" placeholder="Medicine / Item" style="${inp}width:125px">
+        <input id="tx-m-qty" type="number" placeholder="Qty" style="${inp}width:60px">
+        <input id="tx-m-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:75px">
+        <input id="tx-m-disc" type="number" step="0.01" placeholder="Disc ₹" style="${inp}width:70px">
+        <input id="tx-m-pct" type="number" step="0.1" placeholder="Tax %" style="${inp}width:65px">
+        <select id="tx-m-supply" style="${inp}"><option value="Intra">Local (CGST+SGST)</option><option value="Inter">Inter-state (IGST)</option></select>
+        <select id="tx-m-mode" style="${inp}">${CB_MODES.map(m => `<option>${m}</option>`).join("")}</select>
+        <select id="tx-m-status" style="${inp}"><option>Paid</option><option>Unpaid</option></select>
+        <button type="button" onclick="txAddManual()" style="${btn("#134e4a","#faf8f5")}">+ Save Tax Line</button>
+      </div>
+    </div>`;
+
+    const showT = (k) => tx.subView === "all" || tx.subView === k;
+    const box = (title, thead, rowsHtml, cols, extraStyle = "") => `<div style="background:#fff;padding:11px;border-radius:10px;border:1px solid #fde68a;margin-bottom:10px;overflow-x:auto;${extraStyle}">
+      <b style="font-size:13px;display:block;margin-bottom:6px">${title}</b>
+      <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5">${thead}</tr></thead>
+        <tbody>${rowsHtml || `<tr><td colspan="${cols}" style="text-align:center;color:#6b7280">No tax records yet</td></tr>`}</tbody>
+      </table>
+    </div>`;
+
+    const outBlock = showT("outward") ? box(
+      `Sales Tax Register (${outRows.length})`,
+      "<th>Date</th><th>Bill #</th><th>Party</th><th>HSN</th><th>Item</th><th>Qty</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total</th><th>Status</th>",
+      outRows.map(r => `<tr style="border-top:1px solid #f3f4f6"><td>${r.date}</td><td><b>${r.docNo}</b></td><td>${r.party}</td><td>${r.hsn || "-"}</td><td>${r.item}</td><td>${r.qty}</td><td>${cbRs(r.taxable)}</td><td>${cbRs(r.cgst)}</td><td>${cbRs(r.sgst)}</td><td>${cbRs(r.igst)}</td><td><b>${cbRs(r.total)}</b></td><td>${r.status}</td></tr>`).join(""),
+      12
+    ) : "";
+
+    const inBlock = showT("inward") ? box(
+      `Purchase Tax Credit Register (${inRows.length})`,
+      "<th>Date</th><th>Bill #</th><th>Supplier</th><th>GSTIN</th><th>HSN</th><th>Item</th><th>Qty</th><th>Taxable</th><th>Tax Credit</th><th>Invoice Val</th>",
+      inRows.map(r => `<tr style="border-top:1px solid #f3f4f6"><td>${r.date}</td><td><b>${r.docNo}</b></td><td>${r.party}</td><td>${r.gstin || "-"}</td><td>${r.hsn || "-"}</td><td>${r.item}</td><td>${r.qty}</td><td>${cbRs(r.taxable)}</td><td><b>${cbRs(r.taxAmt)}</b></td><td><b>${cbRs(r.total)}</b></td></tr>`).join(""),
+      10
+    ) : "";
+
+    const retBlock = showT("retTax") ? box(
+      `Return Tax Adjustments (${retTaxRows.length})`,
+      "<th>Date</th><th>Return #</th><th>Party</th><th>HSN</th><th>Item</th><th>Qty</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Return Val</th>",
+      retTaxRows.map(r => `<tr style="border-top:1px solid #f3f4f6;border-left:3px solid #16a34a"><td>${r.date}</td><td><b>${r.docNo}</b></td><td>${r.party}</td><td>${r.hsn || "-"}</td><td>${r.item}</td><td>${r.qty}</td><td>${cbRs(r.taxable)}</td><td>${cbRs(r.cgst)}</td><td>${cbRs(r.sgst)}</td><td>${cbRs(r.igst)}</td><td><b>${cbRs(r.total)}</b></td></tr>`).join(""),
+      11
+    ) : "";
+
+    const sumBlock = showT("summary") ? box(
+      `Rate-wise Tax Summary (${rateMap.size})`,
+      "<th>Slab</th><th>Lines</th><th>Gross</th><th>Discount</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total Tax</th><th>Invoice Val</th>",
+      [...rateMap.values()].map(rm => `<tr style="border-top:1px solid #f3f4f6"><td><b>${rm.rate}</b></td><td>${rm.lines}</td><td>${cbRs(rm.gross)}</td><td>${cbRs(rm.disc)}</td><td>${cbRs(rm.taxable)}</td><td>${cbRs(rm.cgst)}</td><td>${cbRs(rm.sgst)}</td><td>${cbRs(rm.igst)}</td><td><b>${cbRs(rm.gst)}</b></td><td><b>${cbRs(rm.total)}</b></td></tr>`).join(""),
+      10
+    ) : "";
+
+    const monthBlock = showT("monthly") ? box(
+      `Monthly Tax Summary (${monthMap.size})`,
+      "<th>Month</th><th>Entries</th><th>Gross</th><th>Discount</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total Tax</th><th>Invoice Val</th>",
+      [...monthMap.values()].map(mm => `<tr style="border-top:1px solid #f3f4f6"><td><b>${mm.month}</b></td><td>${mm.count}</td><td>${cbRs(mm.gross)}</td><td>${cbRs(mm.disc)}</td><td>${cbRs(mm.taxable)}</td><td>${cbRs(mm.cgst)}</td><td>${cbRs(mm.sgst)}</td><td>${cbRs(mm.igst)}</td><td><b>${cbRs(mm.gst)}</b></td><td><b>${cbRs(mm.total)}</b></td></tr>`).join(""),
+      10
+    ) : "";
+
+    const hsnBlock = showT("hsn") ? box(
+      `HSN Summary (${hsnMap.size})`,
+      "<th>HSN</th><th>Sample Item</th><th>Qty</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total Tax</th><th>Invoice Val</th>",
+      [...hsnMap.values()].map(hm => `<tr style="border-top:1px solid #f3f4f6"><td><b>${hm.hsn}</b></td><td>${hm.item}</td><td>${hm.qty}</td><td>${cbRs(hm.taxable)}</td><td>${cbRs(hm.cgst)}</td><td>${cbRs(hm.sgst)}</td><td>${cbRs(hm.igst)}</td><td><b>${cbRs(hm.gst)}</b></td><td><b>${cbRs(hm.total)}</b></td></tr>`).join(""),
+      9
+    ) : "";
+
+    const auditBlock = showT("audit") ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:10px">
+      <div style="background:#fff;padding:11px;border-radius:10px;border:1px solid #fde68a">
+        <b style="font-size:13px;display:block;margin-bottom:6px">Missing HSN in Sales (${missingHsn.length})</b>
+        <div style="font-size:12px">${missingHsn.length ? missingHsn.map(x => `<div>• <b>${x.docNo}</b> — ${x.item} (${cbRs(x.total)})</div>`).join("") : `<span style="color:#166534">No missing HSN lines</span>`}</div>
+      </div>
+      <div style="background:#fff;padding:11px;border-radius:10px;border:1px solid #fde68a">
+        <b style="font-size:13px;display:block;margin-bottom:6px">Missing Supplier GSTIN (${missingGstin.length})</b>
+        <div style="font-size:12px">${missingGstin.length ? missingGstin.map(x => `<div>• <b>${x.docNo}</b> — ${x.party} (${cbRs(x.total)})</div>`).join("") : `<span style="color:#166534">All supplier entries have GSTIN</span>`}</div>
+      </div>
+    </div>` : "";
+
+    host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+      ${taxHeader}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${taxKpis}</div>
+      ${manualTaxForm}
+      ${outBlock}
+      ${inBlock}
+      ${retBlock}
+      ${sumBlock}
+      ${monthBlock}
+      ${hsnBlock}
+      ${auditBlock}
     </div>`;
     return;
   }
