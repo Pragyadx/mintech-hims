@@ -2176,7 +2176,7 @@ function renderBuyingStock() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
-const ST_STATE = { tab: "mob", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" } };
+const ST_STATE = { tab: "mail", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" }, email: { current: "", updated: "", verify: true } };
 const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
 const stV = (id) => (document.getElementById(id)?.value || "").trim();
 const stC = (id) => !!document.getElementById(id)?.checked;
@@ -2228,6 +2228,16 @@ function stSaveMobile() {
   ST_STATE.mobile.current = num;
   ST_STATE.mobile.updated = new Date().toISOString().slice(0, 10);
   ST_STATE.msg = "Phone number updated";
+  renderSettings();
+}
+function stSaveEmail() {
+  const addr = stV("st-em-new"), pass = stV("st-em-pass");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { ST_STATE.msg = "Enter a valid email address"; renderSettings(); return; }
+  if (!pass) { ST_STATE.msg = "Confirm with your login password"; renderSettings(); return; }
+  ST_STATE.email.current = addr;
+  ST_STATE.email.verify = stC("st-em-ver");
+  ST_STATE.email.updated = new Date().toISOString().slice(0, 10);
+  ST_STATE.msg = "Email updated";
   renderSettings();
 }
 function renderSettings() {
@@ -2346,7 +2356,21 @@ function renderSettings() {
         </div>
       </div>
     </div>`;
-    } else {
+     } else if (s.tab === "mail") {
+    body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:460px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Update Account Email</div>
+      ${s.email.current ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Current: <b>${s.email.current}</b> · Updated: ${s.email.updated}</div>` : ""}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${lbl("New Email Address*", `<input id="st-em-new" type="email" placeholder="name@example.com" style="${inp}">`)}
+        ${lbl("Current Login Password*", `<input id="st-em-pass" type="password" placeholder="Enter password to confirm" style="${inp}">`)}
+        <label style="font-size:12px"><input id="st-em-ver" type="checkbox" ${s.email.verify?"checked":""}> Send verification link to new email</label>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" onclick="stSaveEmail()" style="${btn("#134e4a","#faf8f5")}">Save Email</button>
+          <button type="button" onclick="stAct(x=>{x.msg=''})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Clear</button>
+        </div>
+      </div>
+    </div>`;
+     } else {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
 
