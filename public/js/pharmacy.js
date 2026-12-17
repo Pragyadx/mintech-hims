@@ -426,7 +426,7 @@ window.openPharmaSection = function (idx) {
   stage.style.background = "#faf8f5";
 
   if (idx !== 1) {
-    stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PH_SECTIONS[idx]}</h2></div>`;
+    stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
   }
 
