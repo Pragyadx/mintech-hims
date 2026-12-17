@@ -2262,19 +2262,16 @@ function stSaveSync() {
     ...ST_STATE.sync,
     hospital: stV("st-sy-hosp"),
     branchCode: stV("st-sy-code"),
-    superadminAccess: stC("st-sy-sup"),
     autoSync: stC("st-sy-auto")
   };
   ST_STATE.msg = "Branch & Sync settings saved";
   renderSettings();
 }
-
 function stRunSyncNow() {
   ST_STATE.sync.lastSync = new Date().toLocaleString("en-IN");
-  ST_STATE.msg = "Synced with hospital & superadmin";
+  ST_STATE.msg = "Synced with hospital branch";
   renderSettings();
 }
-
 function stSavePrint() {
   ST_STATE.print = {
     paper: stV("st-pr-paper") || "A4",
@@ -2432,7 +2429,7 @@ function renderSettings() {
         </div>
       </div>
     </div>`;
-         } else if (s.tab === "sync") {
+           } else if (s.tab === "sync") {
     body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:560px">
       <div style="font-size:13px;font-weight:700;margin-bottom:8px">Hospital Branch & Sync</div>
       ${s.sync.lastSync ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Last synced: <b>${s.sync.lastSync}</b></div>` : ""}
@@ -2441,7 +2438,6 @@ function renderSettings() {
         ${lbl("Branch ID / Code", `<input id="st-sy-code" value="${s.sync.branchCode}" placeholder="e.g. BR-01" style="${inp}">`)}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
-        <label><input id="st-sy-sup" type="checkbox" ${s.sync.superadminAccess?"checked":""}> Share data with Hospital Superadmin</label>
         <label><input id="st-sy-auto" type="checkbox" ${s.sync.autoSync?"checked":""}> Auto-sync stock & bills</label>
       </div>
       <div style="display:flex;gap:8px">
