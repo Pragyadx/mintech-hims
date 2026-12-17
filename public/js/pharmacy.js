@@ -438,6 +438,11 @@ window.openPharmaSection = function (idx) {
     return;
   }
 
+    if (idx === 5) {
+    renderAbhaCards();
+    return;
+  }
+
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
@@ -1870,6 +1875,124 @@ function renderRefunds() {
     ${bodyHtml}
   </div>`;
 }
+const AB_STATE = { tab: "reg", q: "", editId: null, patients: [], facilities: [] };
+const abAct = (fn) => { fn(AB_STATE); renderAbhaCards(); };
+const abV = (id) => (document.getElementById(id)?.value || "").trim();
+
+function abAddPatient() {
+  const name = abV("ab-p-name");
+  if (!name) return;
+  AB_STATE.patients.unshift({
+    id: Date.now(),
+    code: abV("ab-p-code") || `PT-${Date.now().toString().slice(-4)}`,
+    name,
+    mobile: abV("ab-p-mob") || "-",
+    gender: abV("ab-p-gen") || "-",
+    abhaId: abV("ab-p-abha") || "-",
+    healthNo: abV("ab-p-hno") || "-",
+    date: abV("ab-p-date") || new Date().toISOString().slice(0, 10)
+  });
+  renderAbhaCards();
+}
+
+function abAddFacility() {
+  const facilityName = abV("ab-f-name");
+  if (!facilityName) return;
+  AB_STATE.facilities.unshift({
+    id: Date.now(),
+    facilityName,
+    facilityId: abV("ab-f-fid") || "-",
+    code: abV("ab-f-code") || "-",
+    serviceType: abV("ab-f-type") || "OPD / Pharmacy",
+    status: abV("ab-f-st") || "Active",
+    qrNote: abV("ab-f-qr") || "Ready",
+    date: abV("ab-f-date") || new Date().toISOString().slice(0, 10)
+  });
+  renderAbhaCards();
+}
+
+function abSaveEdit(key, id) {
+  const row = AB_STATE[key].find((x) => x.id === id);
+  if (!row) return;
+  if (key === "patients") {
+    row.name = abV(`abe-n-${id}`) || row.name;
+    row.abhaId = abV(`abe-a-${id}`) || row.abhaId;
+    row.healthNo = abV(`abe-h-${id}`) || row.healthNo;
+  } else {
+    row.facilityName = abV(`abf-n-${id}`) || row.facilityName;
+    row.serviceType = abV(`abf-t-${id}`) || row.serviceType;
+    row.status = abV(`abf-s-${id}`) || row.status;
+  }
+  AB_STATE.editId = null;
+  renderAbhaCards();
+}
+
+function renderAbhaCards() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const s = AB_STATE, q = s.q.toLowerCase();
+  const hit = (...v) => !q || v.join(" ").toLowerCase().includes(q);
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;background:#fff;color:#134e4a;";
+  const btn = (bg, fg, br = "0") => `padding:6px 11px;border-radius:6px;border:${br};background:${bg};color:${fg};font-size:12px;font-weight:700;cursor:pointer;`;
+
+  const tabs = [["reg", "1. Patient Register"], ["abdm", "2. ABDM"]].map(([k, l]) =>
+    `<button type="button" onclick="abAct(x=>{x.tab='${k}';x.editId=null})" style="${btn(s.tab===k?"#134e4a":"#fff", s.tab===k?"#faf8f5":"#134e4a", "1px solid #134e4a")}">${l}</button>`
+  ).join("");
+
+  const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+    <div style="display:flex;gap:8px">${tabs}</div>
+    <input value="${s.q}" oninput="AB_STATE.q=this.value;renderAbhaCards()" placeholder="Search ID / name / ABHA..." style="${inp}border-color:#f59e0b;min-width:190px">
+  </div>`;
+
+  let body = "";
+  if (s.tab === "reg") {
+    const rows = s.patients.filter((r) => hit(r.code, r.name, r.mobile, r.abhaId, r.healthNo)).map((r) =>
+      s.editId === r.id
+        ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7"><td>${r.code}</td><td><input id="abe-n-${r.id}" value="${r.name}" style="${inp}width:120px"></td><td>${r.mobile}</td><td>${r.gender}</td><td><input id="abe-a-${r.id}" value="${r.abhaId}" style="${inp}width:120px"></td><td><input id="abe-h-${r.id}" value="${r.healthNo}" style="${inp}width:110px"></td><td>${r.date}</td><td><button type="button" onclick="abSaveEdit('patients',${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td></tr>`
+        : `<tr style="border-top:1px solid #f3f4f6"><td>${r.code}</td><td><b>${r.name}</b></td><td>${r.mobile}</td><td>${r.gender}</td><td>${r.abhaId}</td><td>${r.healthNo}</td><td>${r.date}</td><td><button type="button" onclick="abAct(x=>x.editId=${r.id})" style="${btn("#fef3c7","#78350f")}">Edit</button></td></tr>`
+    ).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <input id="ab-p-code" placeholder="Patient ID" style="${inp}width:90px">
+        <input id="ab-p-name" placeholder="Patient Name" style="${inp}width:140px">
+        <input id="ab-p-mob" placeholder="Mobile No." style="${inp}width:110px">
+        <input id="ab-p-gen" placeholder="Gender" style="${inp}width:75px">
+        <input id="ab-p-abha" placeholder="ABHA Address" style="${inp}width:145px">
+        <input id="ab-p-hno" placeholder="Health ID No." style="${inp}width:120px">
+        <input id="ab-p-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <button type="button" onclick="abAddPatient()" style="${btn("#134e4a","#faf8f5")}">Add</button>
+      </div>
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>ID</th><th>Name</th><th>Mobile</th><th>Gender</th><th>ABHA Address</th><th>Health ID</th><th>Entry Date</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="8" style="text-align:center;color:#6b7280">No records yet</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
+  } else {
+    const rows = s.facilities.filter((r) => hit(r.facilityId, r.facilityName, r.code, r.serviceType, r.status)).map((r) =>
+      s.editId === r.id
+        ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7"><td>${r.facilityId}</td><td><input id="abf-n-${r.id}" value="${r.facilityName}" style="${inp}width:125px"></td><td>${r.code}</td><td><input id="abf-t-${r.id}" value="${r.serviceType}" style="${inp}width:105px"></td><td><input id="abf-s-${r.id}" value="${r.status}" style="${inp}width:80px"></td><td>${r.qrNote}</td><td>${r.date}</td><td><button type="button" onclick="abSaveEdit('facilities',${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td></tr>`
+        : `<tr style="border-top:1px solid #f3f4f6"><td>${r.facilityId}</td><td><b>${r.facilityName}</b></td><td>${r.code}</td><td>${r.serviceType}</td><td>${r.status}</td><td>${r.qrNote}</td><td>${r.date}</td><td><button type="button" onclick="abAct(x=>x.editId=${r.id})" style="${btn("#fef3c7","#78350f")}">Edit</button></td></tr>`
+    ).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <input id="ab-f-name" placeholder="Facility Name" style="${inp}width:140px">
+        <input id="ab-f-fid" placeholder="Facility ID" style="${inp}width:105px">
+        <input id="ab-f-code" placeholder="Code" style="${inp}width:80px">
+        <input id="ab-f-type" placeholder="Service Type" style="${inp}width:115px">
+        <input id="ab-f-st" placeholder="Status" style="${inp}width:85px">
+        <input id="ab-f-qr" placeholder="QR / Link" style="${inp}width:95px">
+        <input id="ab-f-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <button type="button" onclick="abAddFacility()" style="${btn("#134e4a","#faf8f5")}">Add</button>
+      </div>
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Facility ID</th><th>Facility Name</th><th>Code</th><th>Service Type</th><th>Status</th><th>QR / Link</th><th>Entry Date</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="8" style="text-align:center;color:#6b7280">No records yet</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
+}
+
 
 
 
