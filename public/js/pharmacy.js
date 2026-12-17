@@ -447,6 +447,11 @@ window.openPharmaSection = function (idx) {
     renderBuyingStock();
     return;
   }
+  
+    if (idx === 7) {
+    renderSettings();
+    return;
+  }
 
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
@@ -2167,6 +2172,105 @@ function renderBuyingStock() {
       </table></div>
       <div style="text-align:right;margin-top:8px;padding-top:8px;border-top:1px solid #fde68a;font-size:12px">Page Total: <b>${bsRs(pageTot)}</b></div>
     </div>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
+}
+const ST_STATE = { tab: "pharma", q: "", editId: null, showForm: false, msg: "", pharmacies: [] };
+const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
+const stV = (id) => (document.getElementById(id)?.value || "").trim();
+const stC = (id) => !!document.getElementById(id)?.checked;
+
+function stSavePharmacy() {
+  const name = stV("st-ph-name");
+  if (!name) return;
+  const id = ST_STATE.editId || Date.now();
+  const rec = {
+    id, code: stV("st-ph-code") || ("PH-" + String(id).slice(-4)),
+    name, owner: stV("st-ph-owner") || "-", phone: stV("st-ph-phone") || "-", email: stV("st-ph-email") || "-",
+    drugLic: stV("st-ph-dl") || "-", foodLic: stV("st-ph-fl") || "-", gst: stV("st-ph-gst") || "-", pan: stV("st-ph-pan") || "-",
+    addr: stV("st-ph-addr") || "-", city: stV("st-ph-city") || "-", state: stV("st-ph-state") || "-", pin: stV("st-ph-pin") || "-",
+    bank: stV("st-ph-bank") || "-", ifsc: stV("st-ph-ifsc") || "-", acct: stV("st-ph-acct") || "-", notes: stV("st-ph-notes") || "-",
+    offDay: stV("st-ph-off") || "None", open: stV("st-ph-open") || "08:00", close: stV("st-ph-close") || "22:00",
+    active: stC("st-ph-act"), superadmin: stC("st-ph-sup")
+  };
+  const i = ST_STATE.pharmacies.findIndex((p) => p.id === id);
+  if (i >= 0) ST_STATE.pharmacies[i] = rec; else ST_STATE.pharmacies.unshift(rec);
+  ST_STATE.editId = null; ST_STATE.showForm = false; ST_STATE.msg = "Pharmacy saved";
+  renderSettings();
+}
+
+function renderSettings() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const s = ST_STATE, q = s.q.toLowerCase();
+  const hit = (...v) => !q || v.join(" ").toLowerCase().includes(q);
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;background:#fff;color:#134e4a;width:100%;box-sizing:border-box;";
+  const btn = (bg, fg, br = "0") => `padding:6px 11px;border-radius:6px;border:${br};background:${bg};color:${fg};font-size:12px;font-weight:700;cursor:pointer;`;
+  const grid = "display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:10px;";
+  const lbl = (t, html) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#78350f">${t}${html}</label>`;
+
+  const tabList = [
+    ["sync", "1. Branch & Sync"], ["pharma", "2. Linked Pharmacies"], ["print", "3. Bill & Print Setup"],
+    ["staff", "4. Staff Access"], ["mob", "5. Update Mobile"], ["mail", "6. Update Email"], ["pass", "7. Reset Password"]
+  ];
+  const tabs = tabList.map(([k, l]) =>
+    `<button type="button" onclick="stAct(x=>{x.tab='${k}';x.editId=null;x.showForm=false;x.msg=''})" style="${btn(s.tab===k?"#134e4a":"#fff", s.tab===k?"#faf8f5":"#134e4a", "1px solid #134e4a")}">${l}</button>`
+  ).join("");
+
+  const topBar = `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${tabs}</div>
+    ${s.tab === "pharma" ? `<input value="${s.q}" oninput="ST_STATE.q=this.value;renderSettings()" placeholder="Search..." style="padding:6px 8px;border-radius:6px;border:1px solid #f59e0b;font-size:12px;min-width:150px">` : ""}
+  </div>${s.msg ? `<div style="background:#fef3c7;color:#78350f;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;font-weight:700">${s.msg}</div>` : ""}`;
+
+  let body = "";
+  if (s.tab === "pharma") {
+    const cur = s.editId ? s.pharmacies.find((p) => p.id === s.editId) : null;
+    const form = s.showForm ? `<div style="background:#faf8f5;padding:12px;border-radius:8px;border:1px solid #fde68a;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">${cur ? "Edit Pharmacy" : "Add New Pharmacy"}</div>
+      <div style="${grid}">
+        ${lbl("Store Name*", `<input id="st-ph-name" value="${cur?.name||""}" placeholder="Pharmacy name" style="${inp}">`)}
+        ${lbl("Contact Person*", `<input id="st-ph-owner" value="${cur?.owner||""}" placeholder="Manager / Contact" style="${inp}">`)}
+        ${lbl("Phone Number*", `<input id="st-ph-phone" value="${cur?.phone||""}" placeholder="Mobile" style="${inp}">`)}
+        ${lbl("Email Address*", `<input id="st-ph-email" value="${cur?.email||""}" placeholder="Email" style="${inp}">`)}
+        ${lbl("Open Time*", `<input id="st-ph-open" type="time" value="${cur?.open||"08:00"}" style="${inp}">`)}
+        ${lbl("Close Time*", `<input id="st-ph-close" type="time" value="${cur?.close||"22:00"}" style="${inp}">`)}
+        ${lbl("Closed Day", `<select id="st-ph-off" style="${inp}">${["None","Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map(d=>`<option ${cur?.offDay===d?"selected":""}>${d}</option>`).join("")}</select>`)}
+        ${lbl("Street Address*", `<input id="st-ph-addr" value="${cur?.addr||""}" placeholder="Address" style="${inp}">`)}
+        ${lbl("City", `<input id="st-ph-city" value="${cur?.city||""}" placeholder="City" style="${inp}">`)}
+        ${lbl("State", `<input id="st-ph-state" value="${cur?.state||""}" placeholder="State" style="${inp}">`)}
+        ${lbl("PIN Code*", `<input id="st-ph-pin" value="${cur?.pin||""}" placeholder="PIN" style="${inp}">`)}
+        ${lbl("Drug Licence*", `<input id="st-ph-dl" value="${cur?.drugLic||""}" placeholder="Licence No." style="${inp}">`)}
+        ${lbl("Food Licence", `<input id="st-ph-fl" value="${cur?.foodLic||""}" placeholder="FSSAI / Food No." style="${inp}">`)}
+        ${lbl("Tax / GST No.*", `<input id="st-ph-gst" value="${cur?.gst||""}" placeholder="GSTIN" style="${inp}">`)}
+        ${lbl("PAN No.*", `<input id="st-ph-pan" value="${cur?.pan||""}" placeholder="PAN" style="${inp}">`)}
+        ${lbl("Bank Name", `<input id="st-ph-bank" value="${cur?.bank||""}" placeholder="Bank" style="${inp}">`)}
+        ${lbl("IFSC Code", `<input id="st-ph-ifsc" value="${cur?.ifsc||""}" placeholder="IFSC" style="${inp}">`)}
+        ${lbl("Account No.", `<input id="st-ph-acct" value="${cur?.acct||""}" placeholder="Account No." style="${inp}">`)}
+        ${lbl("Notes / Terms", `<input id="st-ph-notes" value="${cur?.notes||""}" placeholder="Terms & details" style="${inp}">`)}
+        ${lbl("Pharmacy Code", `<input id="st-ph-code" value="${cur?.code||""}" placeholder="Auto if empty" style="${inp}">`)}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
+        <label><input id="st-ph-act" type="checkbox" ${(cur?cur.active:true)?"checked":""}> Active</label>
+        <label><input id="st-ph-sup" type="checkbox" ${(cur?cur.superadmin:true)?"checked":""}> Visible to Superadmin</label>
+      </div>
+      <button type="button" onclick="stSavePharmacy()" style="${btn("#134e4a","#faf8f5")}">Save Pharmacy</button>
+      <button type="button" onclick="stAct(x=>{x.showForm=false;x.editId=null})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Cancel</button>
+    </div>` : "";
+    const rows = s.pharmacies.filter((p) => hit(p.code, p.name, p.addr, p.city, p.phone)).map((p) =>
+      `<tr style="border-top:1px solid #f3f4f6"><td><b>${p.code}</b></td><td>${p.name}</td><td>${p.addr}, ${p.city}</td><td>${p.open}–${p.close} (${p.offDay})</td><td>${p.phone}</td><td>${p.active?"Active":"Off"} / ${p.superadmin?"Superadmin":"Local"}</td><td><button type="button" onclick="stAct(x=>{x.editId=${p.id};x.showForm=true})" style="${btn("#fef3c7","#78350f")}">Edit</button> <button type="button" onclick="stAct(x=>{x.pharmacies=x.pharmacies.filter(r=>r.id!==${p.id})})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Del</button></td></tr>`
+    ).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b style="font-size:13px">Connected Pharmacies (${s.pharmacies.length})</b>
+        <button type="button" onclick="stAct(x=>{x.editId=null;x.showForm=true})" style="${btn("#134e4a","#faf8f5")}">+ Add New Pharmacy</button>
+      </div>${form}
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Code</th><th>Store Name</th><th>Location</th><th>Hours</th><th>Phone</th><th>Status / Access</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#6b7280">No pharmacies linked yet</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
+  } else {
+    body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
