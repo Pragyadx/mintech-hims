@@ -428,6 +428,11 @@ window.openPharmaSection = function (idx) {
   return;
   }
 
+    if (idx === 3) {
+    renderCounterBilling();
+    return;
+  }
+
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
@@ -1413,4 +1418,201 @@ function renderCashBills() {
     ${billModal}
   </div>`;
 }
+const CBILL_STATE = {
+  tab: "sale", // "sale" | "history" | "rx"
+  q: "",
+  editBillId: null,
+  bills: [],
+  rxOrders: []
+};
+
+const cbillAct = (fn) => { fn(CBILL_STATE); renderCounterBilling(); };
+
+function cbillSaveSale(fromRx = false) {
+  const med = cbVal(fromRx ? "rx-med" : "cbill-med");
+  const qty = Math.max(0, cbNum(fromRx ? "rx-qty" : "cbill-qty"));
+  const rate = Math.max(0, cbNum(fromRx ? "rx-rate" : "cbill-rate"));
+  const disc = Math.max(0, cbNum(fromRx ? "rx-disc" : "cbill-disc"));
+  const gstPct = Math.max(0, cbNum(fromRx ? "rx-gst" : "cbill-gst"));
+  if (!med || qty <= 0) return;
+
+  const gross = qty * rate;
+  const taxable = Math.max(0, gross - disc);
+  const gstAmt = taxable * (gstPct / 100);
+  const grandTotal = taxable + gstAmt;
+  const billNo = cbVal(fromRx ? "rx-bill" : "cbill-bill") || `RXB-${Date.now().toString().slice(-4)}`;
+  const patient = cbVal(fromRx ? "rx-pat" : "cbill-pat") || "Walk-in";
+  const doctor = cbVal(fromRx ? "rx-doc" : "cbill-doc") || (fromRx ? "OPD Doctor" : "Direct Counter");
+  const mode = cbVal(fromRx ? "rx-mode" : "cbill-mode") || "Cash";
+  const batch = cbVal(fromRx ? "rx-batch" : "cbill-batch") || "B-01";
+  const hsn = cbVal(fromRx ? "rx-hsn" : "cbill-hsn") || "3004";
+  const now = new Date().toISOString().slice(0, 10);
+
+  const rec = {
+    id: Date.now(), date: now, billNo, patient,
+    phone: cbVal("cbill-phone") || "-", doctor,
+    rxRef: cbVal(fromRx ? "rx-ref" : "cbill-rx") || (fromRx ? `RX-${Date.now().toString().slice(-4)}` : "-"),
+    abha: cbVal("cbill-abha") || "-", med, batch, hsn, qty, rate, disc, gstAmt, grandTotal,
+    mode, by: cbStaff(), status: "Completed"
+  };
+  CBILL_STATE.bills.unshift(rec);
+
+  if (fromRx) {
+    CBILL_STATE.rxOrders.unshift({
+      id: Date.now() + 1, patient, phone: cbVal("rx-phone") || "-",
+      rxDate: cbVal("rx-date") || now, slot: cbVal("rx-slot") || "-",
+      bookedOn: now, doctor, rxRef: rec.rxRef, med, qty, total: grandTotal, status: "Dispensed"
+    });
+  }
+
+  // Connect to Cash & Bills History and Sales & Stock
+  if (typeof CB_STATE !== "undefined") {
+    cbSyncBill(billNo, patient, grandTotal, mode, rec.rxRef, `${med} x${qty} (${doctor})`, now);
+  }
+  if (typeof SS_STATE !== "undefined") {
+    SS_STATE.sales.unshift({
+      id: Date.now() + 2, date: now, med, pack: "1", hsn, batch, expiry: "12/2028",
+      units: qty, mrp: rate, cost: rate * 0.75, disc, net: taxable, taxable, gstAmt,
+      profit: taxable - (qty * rate * 0.75), doctor, customer: patient, billNo
+    });
+  }
+  renderCounterBilling();
+}
+
+function cbillSaveEdit(id) {
+  const it = CBILL_STATE.bills.find((r) => r.id === id);
+  if (!it) return;
+  it.patient = cbVal(`cbe-p-${id}`) || it.patient;
+  it.doctor = cbVal(`cbe-d-${id}`) || it.doctor;
+  it.grandTotal = Math.max(0, cbNum(`cbe-t-${id}`));
+  it.mode = cbVal(`cbe-m-${id}`) || it.mode;
+  it.status = cbVal(`cbe-s-${id}`) || it.status;
+  CBILL_STATE.editBillId = null;
+  renderCounterBilling();
+}
+
+function renderCounterBilling() {
+  const host = document.getElementById("counter-billing-stage") || document.getElementById("pharma-stage") || document.body;
+  const st = CBILL_STATE, q = st.q.toLowerCase().trim();
+  const match = (...v) => !q || v.join(" ").toLowerCase().includes(q);
+
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;background:#fff;color:#134e4a;";
+  const btn = (bg, fg, extra = "") => `padding:6px 11px;border-radius:6px;border:0;background:${bg};color:${fg};font-size:12px;font-weight:700;cursor:pointer;${extra}`;
+
+  const subTabs = [
+    ["sale", "1. Counter Sale"],
+    ["history", "2. History"],
+    ["rx", "3. Rx & Orders"]
+  ].map(([k, lbl]) =>
+    `<button type="button" onclick="cbillAct(x=>{x.tab='${k}';x.editBillId=null})" style="${btn(st.tab===k?"#134e4a":"#fff", st.tab===k?"#faf8f5":"#134e4a", "border:1px solid #134e4a")}">${lbl}</button>`
+  ).join("");
+
+  const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${subTabs}</div>
+    <input value="${st.q}" oninput="CBILL_STATE.q=this.value;renderCounterBilling()" placeholder="Search bill / patient / doctor / Rx..." style="${inp}border-color:#f59e0b;min-width:210px">
+  </div>`;
+
+  const fBills = st.bills.filter((r) => match(r.billNo, r.patient, r.doctor, r.rxRef, r.med, r.abha, r.mode, r.status));
+  const fRx = st.rxOrders.filter((r) => match(r.patient, r.phone, r.doctor, r.rxRef, r.med, r.status));
+  const totalSales = fBills.filter((r) => r.status !== "Void").reduce((a, b) => a + b.grandTotal, 0);
+  const totalDisc = fBills.filter((r) => r.status !== "Void").reduce((a, b) => a + b.disc, 0);
+
+  let viewHtml = "";
+  if (st.tab === "sale") {
+    viewHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <b style="font-size:13px;display:block;margin-bottom:8px">Counter Sale Billing</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <input id="cbill-bill" placeholder="Bill #" style="${inp}width:95px">
+        <input id="cbill-pat" placeholder="Patient / Customer" style="${inp}width:145px">
+        <input id="cbill-phone" placeholder="Mobile" style="${inp}width:105px">
+        <input id="cbill-doc" placeholder="Prescribing Doctor" style="${inp}width:135px">
+        <input id="cbill-rx" placeholder="Rx / Slip Ref" style="${inp}width:100px">
+        <input id="cbill-abha" placeholder="ABHA / Health ID" style="${inp}width:125px">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input id="cbill-med" placeholder="Medicine Name" style="${inp}width:150px">
+        <input id="cbill-batch" placeholder="Batch" style="${inp}width:75px">
+        <input id="cbill-hsn" placeholder="HSN" style="${inp}width:70px">
+        <input id="cbill-qty" type="number" placeholder="Qty" style="${inp}width:65px">
+        <input id="cbill-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:85px">
+        <input id="cbill-disc" type="number" step="0.01" placeholder="Disc ₹" style="${inp}width:80px">
+        <input id="cbill-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:70px">
+        <select id="cbill-mode" style="${inp}">${CB_MODES.map((m) => `<option>${m}</option>`).join("")}</select>
+        <button type="button" onclick="cbillSaveSale(false)" style="${btn("#134e4a","#faf8f5")}">Generate Counter Bill</button>
+      </div>
+    </div>`;
+  } else if (st.tab === "history") {
+    const rows = fBills.map((r) => st.editBillId === r.id
+      ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7">
+          <td>${r.date}</td><td><b>${r.billNo}</b></td>
+          <td><input id="cbe-p-${r.id}" value="${r.patient}" style="${inp}width:110px"></td>
+          <td><input id="cbe-d-${r.id}" value="${r.doctor}" style="${inp}width:105px"></td>
+          <td>${r.rxRef}</td><td>${cbRs(r.disc)}</td>
+          <td><input id="cbe-t-${r.id}" type="number" step="0.01" value="${r.grandTotal}" style="${inp}width:85px"></td>
+          <td><select id="cbe-m-${r.id}" style="${inp}">${CB_MODES.map((m) => `<option ${r.mode===m?"selected":""}>${m}</option>`).join("")}</select></td>
+          <td>${r.by}</td><td>${r.abha}</td>
+          <td><select id="cbe-s-${r.id}" style="${inp}"><option ${r.status==="Completed"?"selected":""}>Completed</option><option ${r.status==="Void"?"selected":""}>Void</option></select></td>
+          <td><button type="button" onclick="cbillSaveEdit(${r.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td>
+        </tr>`
+      : `<tr style="border-top:1px solid #f3f4f6">
+          <td>${r.date}</td><td><b>${r.billNo}</b></td><td>${r.patient}</td><td>${r.doctor}</td><td>${r.rxRef}</td>
+          <td>${cbRs(r.disc)}</td><td><b>${cbRs(r.grandTotal)}</b></td><td>${r.mode}</td><td>${r.by}</td><td>${r.abha}</td>
+          <td><span style="padding:2px 7px;border-radius:999px;background:${r.status==="Completed"?"#dcfce7":"#fee2e2"};color:${r.status==="Completed"?"#166534":"#991b1b"};font-size:11px;font-weight:700">${r.status}</span></td>
+          <td>
+            <button type="button" onclick="cbillAct(x=>{x.editBillId=${r.id}})" style="${btn("#fef3c7","#78350f")}">Edit</button>
+            <button type="button" onclick="window.print()" style="${btn("#faf8f5","#134e4a","border:1px solid #134e4a")}">Print</button>
+          </td>
+        </tr>`
+    ).join("");
+
+    viewHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a;overflow-x:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <b style="font-size:13px">Counter Billing History (${fBills.length})</b>
+        <span style="font-size:12px;color:#78350f">Discount: <b>${cbRs(totalDisc)}</b> | Net Billed: <b>${cbRs(totalSales)}</b></span>
+      </div>
+      <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Date</th><th>Bill #</th><th>Patient</th><th>Doctor</th><th>Rx Ref</th><th>Disc</th><th>Total</th><th>Mode</th><th>Staff</th><th>Health ID</th><th>State</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="12" style="text-align:center;color:#6b7280">No counter bills recorded yet</td></tr>`}</tbody>
+      </table>
+    </div>`;
+  } else {
+    const rxRows = fRx.map((r) => `<tr style="border-top:1px solid #f3f4f6">
+      <td><b>${r.patient}</b></td><td>${r.phone}</td><td>${r.rxDate}</td><td>${r.slot}</td><td>${r.bookedOn}</td>
+      <td>${r.doctor}</td><td>${r.rxRef}</td><td>${r.med} (${r.qty})</td><td><b>${cbRs(r.total)}</b></td>
+      <td><span style="padding:2px 7px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700">${r.status}</span></td>
+      <td><button type="button" onclick="window.print()" style="${btn("#fef3c7","#78350f")}">Slip</button></td>
+    </tr>`).join("");
+
+    viewHtml = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <b style="font-size:13px;display:block;margin-bottom:8px">Rx & Orders — Prescription Dispensing</b>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px;background:#faf8f5;border-radius:8px">
+        <input id="rx-pat" placeholder="Patient Name" style="${inp}width:130px">
+        <input id="rx-phone" placeholder="Phone" style="${inp}width:95px">
+        <input id="rx-date" type="date" value="${new Date().toISOString().slice(0, 10)}" style="${inp}">
+        <input id="rx-slot" placeholder="Slot / Time" style="${inp}width:90px">
+        <input id="rx-doc" placeholder="Doctor" style="${inp}width:115px">
+        <input id="rx-ref" placeholder="Rx Order #" style="${inp}width:95px">
+        <input id="rx-med" placeholder="Medicine" style="${inp}width:125px">
+        <input id="rx-qty" type="number" placeholder="Qty" style="${inp}width:60px">
+        <input id="rx-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:75px">
+        <input id="rx-disc" type="number" step="0.01" placeholder="Disc ₹" style="${inp}width:70px">
+        <input id="rx-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:65px">
+        <select id="rx-mode" style="${inp}">${CB_MODES.map((m) => `<option>${m}</option>`).join("")}</select>
+        <button type="button" onclick="cbillSaveSale(true)" style="${btn("#134e4a","#faf8f5")}">+ Dispense Rx</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+          <thead><tr style="text-align:left;background:#faf8f5"><th>Patient</th><th>Phone</th><th>Rx Date</th><th>Slot</th><th>Logged</th><th>Doctor</th><th>Rx #</th><th>Items</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${rxRows || `<tr><td colspan="11" style="text-align:center;color:#6b7280">No prescription orders yet</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+    ${topBar}
+    ${viewHtml}
+  </div>`;
+}
+
 
