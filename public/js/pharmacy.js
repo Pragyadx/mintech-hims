@@ -443,6 +443,11 @@ window.openPharmaSection = function (idx) {
     return;
   }
 
+    if (idx === 6) {
+    renderBuyingStock();
+    return;
+  }
+
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
@@ -1992,6 +1997,181 @@ function renderAbhaCards() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
+const BS_STATE = { tab: "add", q: "", st: "all", editId: null, items: [], orders: [], bills: [] };
+const bsAct = (fn) => { fn(BS_STATE); renderBuyingStock(); };
+const bsV = (id) => (document.getElementById(id)?.value || "").trim();
+const bsN = (id) => Number(bsV(id)) || 0;
+const bsRs = (n) => "₹" + (Number(n) || 0).toFixed(2);
+const bsToday = () => new Date().toISOString().slice(0, 10);
+
+function bsAddItem() {
+  const name = bsV("bs-i-name");
+  const qty = bsN("bs-i-qty"), rate = bsN("bs-i-rate");
+  if (!name || qty <= 0) return;
+  const gross = qty * rate, disc = gross * (bsN("bs-i-disc") / 100);
+  const sub = Math.max(0, gross - disc), gst = sub * (bsN("bs-i-gst") / 100);
+  BS_STATE.items.push({
+    id: Date.now(), code: bsV("bs-i-code") || "-", name, batch: bsV("bs-i-batch") || "-",
+    exp: bsV("bs-i-exp") || "-", qty, free: bsN("bs-i-free"), mrp: bsN("bs-i-mrp"),
+    rate, discPct: bsN("bs-i-disc"), gstPct: bsN("bs-i-gst"), gross, disc, gst, total: sub + gst
+  });
+  renderBuyingStock();
+}
+
+function bsSaveBill() {
+  const sup = bsV("bs-b-sup"), billNo = bsV("bs-b-no");
+  if (!sup || !BS_STATE.items.length) return;
+  const tot = BS_STATE.items.reduce((a, r) => a + r.total, 0);
+  BS_STATE.bills.unshift({
+    id: Date.now(), poId: "ST-" + Date.now().toString().slice(-4),
+    billDate: bsV("bs-b-date") || bsToday(), recDate: bsV("bs-b-rec") || bsToday(),
+    billNo: billNo || "-", trn: bsV("bs-b-trn") || "-", sup, total: tot,
+    remarks: bsV("bs-b-rem") || "-", items: [...BS_STATE.items],
+    by: (typeof cbStaff === "function" ? cbStaff() : "Staff"), entry: bsToday()
+  });
+  BS_STATE.items = [];
+  BS_STATE.tab = "hist";
+  renderBuyingStock();
+}
+
+function bsAddOrder() {
+  const sup = bsV("bo-sup"), med = bsV("bo-med"), qty = bsN("bo-qty"), rate = bsN("bo-rate");
+  if (!sup || !med || qty <= 0) return;
+  const sub = Math.max(0, qty * rate * (1 - bsN("bo-disc") / 100));
+  const total = sub * (1 + bsN("bo-gst") / 100);
+  BS_STATE.orders.unshift({
+    id: Date.now(), poNo: "PO-" + Date.now().toString().slice(-4),
+    sup, med, qty, rate, discPct: bsN("bo-disc"), gstPct: bsN("bo-gst"),
+    total, date: bsV("bo-date") || bsToday(), due: bsV("bo-due") || "-", status: "Open"
+  });
+  renderBuyingStock();
+}
+
+function bsSaveOrderEdit(id) {
+  const o = BS_STATE.orders.find((x) => x.id === id);
+  if (!o) return;
+  o.med = bsV(`boe-m-${id}`) || o.med;
+  o.qty = bsN(`boe-q-${id}`) || o.qty;
+  o.rate = bsN(`boe-r-${id}`) || o.rate;
+  o.total = Math.max(0, o.qty * o.rate * (1 - o.discPct / 100)) * (1 + o.gstPct / 100);
+  BS_STATE.editId = null;
+  renderBuyingStock();
+}
+
+function bsReceiveOrder(id) {
+  const o = BS_STATE.orders.find((x) => x.id === id);
+  if (!o) return;
+  o.status = "Closed";
+  BS_STATE.bills.unshift({
+    id: Date.now(), poId: o.poNo, billDate: bsToday(), recDate: bsToday(),
+    billNo: o.poNo, trn: "-", sup: o.sup, total: o.total, remarks: "Received from Order List",
+    by: (typeof cbStaff === "function" ? cbStaff() : "Staff"), entry: bsToday()
+  });
+  renderBuyingStock();
+}
+
+function renderBuyingStock() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const s = BS_STATE, q = s.q.toLowerCase();
+  const hit = (...v) => !q || v.join(" ").toLowerCase().includes(q);
+  const inp = "padding:6px 8px;border-radius:6px;border:1px solid #d6d3d1;font-size:12px;background:#fff;color:#134e4a;";
+  const btn = (bg, fg, br = "0") => `padding:6px 11px;border-radius:6px;border:${br};background:${bg};color:${fg};font-size:12px;font-weight:700;cursor:pointer;`;
+
+  const tabs = [["add", "1. Add Stock"], ["order", "2. Order List"], ["hist", "3. History"]].map(([k, l]) =>
+    `<button type="button" onclick="bsAct(x=>{x.tab='${k}';x.editId=null})" style="${btn(s.tab===k?"#134e4a":"#fff", s.tab===k?"#faf8f5":"#134e4a", "1px solid #134e4a")}">${l}</button>`
+  ).join("");
+
+  const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+    <div style="display:flex;gap:8px">${tabs}</div>
+    <input value="${s.q}" oninput="BS_STATE.q=this.value;renderBuyingStock()" placeholder="Search PO / supplier / item..." style="${inp}border-color:#f59e0b;min-width:190px">
+  </div>`;
+
+  let body = "";
+  if (s.tab === "add") {
+    const sum = s.items.reduce((a, r) => ({ qty: a.qty + r.qty, free: a.free + r.free, gross: a.gross + r.gross, disc: a.disc + r.disc, gst: a.gst + r.gst, tot: a.tot + r.total }), { qty: 0, free: 0, gross: 0, disc: 0, gst: 0, tot: 0 });
+    const rows = s.items.map((r) => `<tr style="border-top:1px solid #f3f4f6"><td>${r.code}</td><td><b>${r.name}</b></td><td>${r.batch}</td><td>${r.exp}</td><td>${r.qty}</td><td>${r.free}</td><td>${r.gstPct}%</td><td>${bsRs(r.mrp)}</td><td>${bsRs(r.rate)}</td><td>${r.discPct}%</td><td>${bsRs(r.total)}</td><td><button type="button" onclick="bsAct(x=>{x.items=x.items.filter(i=>i.id!==${r.id})})" style="${btn("#fef3c7","#78350f")}">X</button></td></tr>`).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <input id="bs-b-date" type="date" value="${bsToday()}" style="${inp}">
+        <input id="bs-b-no" placeholder="Bill No." style="${inp}width:100px">
+        <input id="bs-b-rec" type="date" value="${bsToday()}" style="${inp}">
+        <input id="bs-b-sup" placeholder="Supplier Name" style="${inp}width:150px">
+        <input id="bs-b-trn" placeholder="Trn. No." style="${inp}width:95px">
+        <input id="bs-b-rem" placeholder="Remarks" style="${inp}width:140px">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:8px;background:#faf8f5;border-radius:8px;border:1px solid #fde68a">
+        <input id="bs-i-code" placeholder="Code" style="${inp}width:70px">
+        <input id="bs-i-name" placeholder="Item Name" style="${inp}width:130px">
+        <input id="bs-i-batch" placeholder="Batch" style="${inp}width:80px">
+        <input id="bs-i-exp" placeholder="Expiry" style="${inp}width:75px">
+        <input id="bs-i-qty" type="number" placeholder="Qty" style="${inp}width:60px">
+        <input id="bs-i-free" type="number" placeholder="Free" style="${inp}width:60px">
+        <input id="bs-i-gst" type="number" placeholder="GST%" style="${inp}width:60px">
+        <input id="bs-i-mrp" type="number" placeholder="MRP" style="${inp}width:65px">
+        <input id="bs-i-rate" type="number" placeholder="Rate" style="${inp}width:65px">
+        <input id="bs-i-disc" type="number" placeholder="Dis%" style="${inp}width:60px">
+        <button type="button" onclick="bsAddItem()" style="${btn("#134e4a","#faf8f5")}">+</button>
+      </div>
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Code</th><th>Item</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Free</th><th>GST%</th><th>MRP</th><th>Rate</th><th>Dis%</th><th>Amount</th><th></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="12" style="text-align:center;color:#6b7280">No items added</td></tr>`}</tbody>
+      </table></div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #fde68a;font-size:12px">
+        <div>Qty: <b>${sum.qty}</b> (Free: ${sum.free}) | Gross: <b>${bsRs(sum.gross)}</b> | Disc: <b>${bsRs(sum.disc)}</b> | GST: <b>${bsRs(sum.gst)}</b> | Total: <b>${bsRs(sum.tot)}</b></div>
+        <button type="button" onclick="bsSaveBill()" style="${btn("#134e4a","#faf8f5")}">Save Bill</button>
+      </div>
+    </div>`;
+  } else if (s.tab === "order") {
+    const openCnt = s.orders.filter((o) => o.status === "Open").length;
+    const closedCnt = s.orders.filter((o) => o.status === "Closed").length;
+    const openAmt = s.orders.filter((o) => o.status === "Open").reduce((a, o) => a + o.total, 0);
+    const list = s.orders.filter((o) => (s.st === "all" || o.status === s.st) && hit(o.poNo, o.sup, o.med, o.status));
+    const rows = list.map((o) => s.editId === o.id
+      ? `<tr style="border-top:1px solid #f3f4f6;background:#fef3c7"><td>${o.poNo}</td><td>${o.sup}</td><td><input id="boe-m-${o.id}" value="${o.med}" style="${inp}width:120px"></td><td><input id="boe-q-${o.id}" type="number" value="${o.qty}" style="${inp}width:60px"></td><td><input id="boe-r-${o.id}" type="number" value="${o.rate}" style="${inp}width:65px"></td><td>${bsRs(o.total)}</td><td>${o.status}</td><td><button type="button" onclick="bsSaveOrderEdit(${o.id})" style="${btn("#134e4a","#faf8f5")}">Save</button></td></tr>`
+      : `<tr style="border-top:1px solid #f3f4f6"><td><b>${o.poNo}</b></td><td>${o.sup}</td><td>${o.med}</td><td>${o.qty}</td><td>${bsRs(o.rate)}</td><td><b>${bsRs(o.total)}</b></td><td><span style="padding:2px 7px;border-radius:10px;background:${o.status==="Open"?"#fef3c7":"#d1fae5"};color:${o.status==="Open"?"#78350f":"#134e4a"};font-weight:700">${o.status}</span></td><td style="white-space:nowrap"><button type="button" onclick="bsAct(x=>x.editId=${o.id})" style="${btn("#fef3c7","#78350f")}">Edit</button> ${o.status==="Open"?`<button type="button" onclick="bsReceiveOrder(${o.id})" style="${btn("#134e4a","#faf8f5")}">Receive</button>`:""} <button type="button" onclick="bsAct(x=>{x.orders=x.orders.filter(r=>r.id!==${o.id})})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Del</button></td></tr>`
+    ).join("");
+    const fBtns = [["all", "All"], ["Open", "Open"], ["Closed", "Closed"]].map(([k, l]) =>
+      `<button type="button" onclick="bsAct(x=>x.st='${k}')" style="${btn(s.st===k?"#134e4a":"#fff", s.st===k?"#faf8f5":"#134e4a", "1px solid #fde68a")}">${l}</button>`
+    ).join("");
+    body = `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+      <div style="flex:1;min-width:120px;background:#fff;padding:10px;border-radius:8px;border:1px solid #fde68a"><div style="font-size:11px;color:#78350f">OPEN ORDERS</div><b style="font-size:18px">${openCnt}</b> <span style="font-size:11px;color:#6b7280">(${bsRs(openAmt)})</span></div>
+      <div style="flex:1;min-width:120px;background:#fff;padding:10px;border-radius:8px;border:1px solid #fde68a"><div style="font-size:11px;color:#134e4a">CLOSED ORDERS</div><b style="font-size:18px">${closedCnt}</b></div>
+      <div style="flex:1;min-width:120px;background:#fff;padding:10px;border-radius:8px;border:1px solid #fde68a"><div style="font-size:11px;color:#134e4a">ALL ORDERS</div><b style="font-size:18px">${s.orders.length}</b></div>
+    </div>
+    <div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <input id="bo-sup" placeholder="Supplier / Dealer" style="${inp}width:130px">
+        <input id="bo-med" placeholder="Medicine Name" style="${inp}width:135px">
+        <input id="bo-qty" type="number" placeholder="Qty" style="${inp}width:60px">
+        <input id="bo-rate" type="number" placeholder="Rate" style="${inp}width:65px">
+        <input id="bo-disc" type="number" placeholder="Dis%" style="${inp}width:60px">
+        <input id="bo-gst" type="number" placeholder="GST%" style="${inp}width:60px">
+        <input id="bo-date" type="date" value="${bsToday()}" style="${inp}">
+        <input id="bo-due" type="date" title="Expected delivery" style="${inp}">
+        <button type="button" onclick="bsAddOrder()" style="${btn("#134e4a","#faf8f5")}">+ New Order</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">${fBtns}</div>
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>PO No.</th><th>Supplier</th><th>Medicine</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="8" style="text-align:center;color:#6b7280">No orders yet</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
+  } else {
+    const list = s.bills.filter((b) => hit(b.poId, b.billNo, b.sup, b.trn));
+    const pageTot = list.reduce((a, b) => a + b.total, 0);
+    const rows = list.map((b) => `<tr style="border-top:1px solid #f3f4f6"><td><b>${b.poId}</b></td><td>${b.billDate}</td><td>${b.billNo}</td><td>${b.sup}</td><td>${b.trn}</td><td><b>${bsRs(b.total)}</b></td><td>${b.entry}</td><td>${b.by}</td></tr>`).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>ID</th><th>Bill Date</th><th>Bill No.</th><th>Supplier</th><th>Trn. No.</th><th>Total Amount</th><th>Entry Date</th><th>Created By</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="8" style="text-align:center;color:#6b7280">No purchase history yet</td></tr>`}</tbody>
+      </table></div>
+      <div style="text-align:right;margin-top:8px;padding-top:8px;border-top:1px solid #fde68a;font-size:12px">Page Total: <b>${bsRs(pageTot)}</b></div>
+    </div>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
+}
+
 
 
 
