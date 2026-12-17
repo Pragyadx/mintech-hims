@@ -2176,7 +2176,7 @@ function renderBuyingStock() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
-const ST_STATE = { tab: "staff", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [] };
+const ST_STATE = { tab: "mob", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" } };
 const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
 const stV = (id) => (document.getElementById(id)?.value || "").trim();
 const stC = (id) => !!document.getElementById(id)?.checked;
@@ -2221,7 +2221,15 @@ function stSaveStaff() {
   ST_STATE.editId = null; ST_STATE.showForm = false; ST_STATE.msg = "Staff access saved";
   renderSettings();
 }
-
+function stSaveMobile() {
+  const num = stV("st-mb-new"), pass = stV("st-mb-pass");
+  if (!/^\d{10}$/.test(num)) { ST_STATE.msg = "Enter a valid 10-digit phone number"; renderSettings(); return; }
+  if (!pass) { ST_STATE.msg = "Confirm with your current password"; renderSettings(); return; }
+  ST_STATE.mobile.current = num;
+  ST_STATE.mobile.updated = new Date().toISOString().slice(0, 10);
+  ST_STATE.msg = "Phone number updated";
+  renderSettings();
+}
 function renderSettings() {
   const host = document.getElementById("pharma-stage") || document.body;
   const s = ST_STATE, q = s.q.toLowerCase();
@@ -2324,7 +2332,21 @@ function renderSettings() {
         <tbody>${rows || `<tr><td colspan="10" style="text-align:center;color:#6b7280">No staff accounts added yet</td></tr>`}</tbody>
       </table></div>
     </div>`;
-  } else {
+  } else if (s.tab === "mob") {
+    body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:460px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Update Registered Phone</div>
+      ${s.mobile.current ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Current: <b>${s.mobile.current}</b> · Updated: ${s.mobile.updated}</div>` : ""}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${lbl("New 10-Digit Phone Number*", `<input id="st-mb-new" type="tel" maxlength="10" placeholder="Enter new number" style="${inp}">`)}
+        ${lbl("Still Have Access to Previous Number?", `<select id="st-mb-old" onchange="ST_STATE.mobile.hasOld=this.value" style="${inp}"><option value="yes" ${s.mobile.hasOld==="yes"?"selected":""}>Yes, I can receive OTP</option><option value="no" ${s.mobile.hasOld==="no"?"selected":""}>No, lost access</option></select>`)}
+        ${lbl("Confirm Current Password*", `<input id="st-mb-pass" type="password" placeholder="Enter login password" style="${inp}">`)}
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button type="button" onclick="stSaveMobile()" style="${btn("#134e4a","#faf8f5")}">Save Phone</button>
+          <button type="button" onclick="stAct(x=>{x.msg='';x.mobile.hasOld='yes'})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Clear</button>
+        </div>
+      </div>
+    </div>`;
+    } else {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
 
