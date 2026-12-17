@@ -447,7 +447,7 @@ window.openPharmaSection = function (idx) {
     renderBuyingStock();
     return;
   }
-  
+
     if (idx === 7) {
     renderSettings();
     return;
@@ -2192,7 +2192,7 @@ function stSavePharmacy() {
     addr: stV("st-ph-addr") || "-", city: stV("st-ph-city") || "-", state: stV("st-ph-state") || "-", pin: stV("st-ph-pin") || "-",
     bank: stV("st-ph-bank") || "-", ifsc: stV("st-ph-ifsc") || "-", acct: stV("st-ph-acct") || "-", notes: stV("st-ph-notes") || "-",
     offDay: stV("st-ph-off") || "None", open: stV("st-ph-open") || "08:00", close: stV("st-ph-close") || "22:00",
-    active: stC("st-ph-act"), superadmin: stC("st-ph-sup")
+    active: stC("st-ph-act")
   };
   const i = ST_STATE.pharmacies.findIndex((p) => p.id === id);
   if (i >= 0) ST_STATE.pharmacies[i] = rec; else ST_STATE.pharmacies.unshift(rec);
@@ -2251,13 +2251,12 @@ function renderSettings() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
         <label><input id="st-ph-act" type="checkbox" ${(cur?cur.active:true)?"checked":""}> Active</label>
-        <label><input id="st-ph-sup" type="checkbox" ${(cur?cur.superadmin:true)?"checked":""}> Visible to Superadmin</label>
       </div>
       <button type="button" onclick="stSavePharmacy()" style="${btn("#134e4a","#faf8f5")}">Save Pharmacy</button>
       <button type="button" onclick="stAct(x=>{x.showForm=false;x.editId=null})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Cancel</button>
     </div>` : "";
     const rows = s.pharmacies.filter((p) => hit(p.code, p.name, p.addr, p.city, p.phone)).map((p) =>
-      `<tr style="border-top:1px solid #f3f4f6"><td><b>${p.code}</b></td><td>${p.name}</td><td>${p.addr}, ${p.city}</td><td>${p.open}–${p.close} (${p.offDay})</td><td>${p.phone}</td><td>${p.active?"Active":"Off"} / ${p.superadmin?"Superadmin":"Local"}</td><td><button type="button" onclick="stAct(x=>{x.editId=${p.id};x.showForm=true})" style="${btn("#fef3c7","#78350f")}">Edit</button> <button type="button" onclick="stAct(x=>{x.pharmacies=x.pharmacies.filter(r=>r.id!==${p.id})})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Del</button></td></tr>`
+      `<tr style="border-top:1px solid #f3f4f6"><td><b>${p.code}</b></td><td>${p.name}</td><td>${p.addr}, ${p.city}</td><td>${p.open}–${p.close} (${p.offDay})</td><td>${p.phone}</td><td>${p.active?"Active":"Off"}</td><td><button type="button" onclick="stAct(x=>{x.editId=${p.id};x.showForm=true})" style="${btn("#fef3c7","#78350f")}">Edit</button> <button type="button" onclick="stAct(x=>{x.pharmacies=x.pharmacies.filter(r=>r.id!==${p.id})})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Del</button></td></tr>`
     ).join("");
     body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -2265,7 +2264,7 @@ function renderSettings() {
         <button type="button" onclick="stAct(x=>{x.editId=null;x.showForm=true})" style="${btn("#134e4a","#faf8f5")}">+ Add New Pharmacy</button>
       </div>${form}
       <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
-        <thead><tr style="text-align:left;background:#faf8f5"><th>Code</th><th>Store Name</th><th>Location</th><th>Hours</th><th>Phone</th><th>Status / Access</th><th>Action</th></tr></thead>
+        <thead><tr style="text-align:left;background:#faf8f5"><th>Code</th><th>Store Name</th><th>Location</th><th>Hours</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#6b7280">No pharmacies linked yet</td></tr>`}</tbody>
       </table></div>
     </div>`;
@@ -2275,6 +2274,7 @@ function renderSettings() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
+
 
 
 
