@@ -624,6 +624,67 @@ function cbSaveAdvanceCollection() {
   CB_STATE.collectAdvId = null;
   renderCashBills();
 }
+const SS_STATE = {
+  subView: "all", // "all" | "sales" | "purchase" | "custRet" | "suppRet" | "doctor" | "expiry"
+  period: "This Month",
+  q: "",
+  sales: [],
+  purchases: [],
+  custReturns: [],
+  suppReturns: []
+};
+
+const ssAct = (fn) => { fn(SS_STATE); renderCashBills(); };
+
+function ssAddSale() {
+  const med = cbVal("ss-s-med"), batch = cbVal("ss-s-batch") || "B-01";
+  const units = Math.max(0, cbNum("ss-s-units")), mrp = Math.max(0, cbNum("ss-s-mrp"));
+  const cost = Math.max(0, cbNum("ss-s-cost")), disc = Math.max(0, cbNum("ss-s-disc"));
+  const gstPct = Math.max(0, cbNum("ss-s-gst"));
+  if (!med || units <= 0) return;
+  const gross = units * mrp, net = Math.max(0, gross - disc);
+  const taxable = gstPct > 0 ? net / (1 + gstPct / 100) : net;
+  const gstAmt = Math.max(0, net - taxable);
+  const profit = net - (units * cost);
+  SS_STATE.sales.unshift({
+    id: Date.now(), date: cbVal("ss-s-date") || new Date().toISOString().slice(0, 10),
+    med, pack: cbVal("ss-s-pack") || "1", hsn: cbVal("ss-s-hsn") || "3004", batch,
+    expiry: cbVal("ss-s-exp") || "12/2028", units, mrp, cost, disc, net, taxable, gstAmt, profit,
+    doctor: cbVal("ss-s-doc") || "General OPD", customer: cbVal("ss-s-cust") || "Walk-in",
+    billNo: cbVal("ss-s-bill") || `SL-${Date.now().toString().slice(-4)}`
+  });
+  renderCashBills();
+}
+
+function ssAddPurchase() {
+  const med = cbVal("ss-p-med"), batch = cbVal("ss-p-batch") || "B-01";
+  const qty = Math.max(0, cbNum("ss-p-qty")), rate = Math.max(0, cbNum("ss-p-rate"));
+  const mrp = Math.max(rate, cbNum("ss-p-mrp")), gstPct = Math.max(0, cbNum("ss-p-gst"));
+  if (!med || qty <= 0) return;
+  const gross = qty * rate, gstAmt = gross * (gstPct / 100), total = gross + gstAmt;
+  SS_STATE.purchases.unshift({
+    id: Date.now(), date: cbVal("ss-p-date") || new Date().toISOString().slice(0, 10),
+    med, batch, expiry: cbVal("ss-p-exp") || "06/2028", qty, rate, mrp, gstAmt, total,
+    supplier: cbVal("ss-p-supp") || "Main Distributor", billNo: cbVal("ss-p-bill") || `PR-${Date.now().toString().slice(-4)}`
+  });
+  renderCashBills();
+}
+
+function ssAddReturn(kind) {
+  const med = cbVal("ss-r-med"), batch = cbVal("ss-r-batch") || "B-01";
+  const qty = Math.max(0, cbNum("ss-r-qty")), amt = Math.max(0, cbNum("ss-r-amt"));
+  const gstAmt = Math.max(0, cbNum("ss-r-gst"));
+  if (!med || qty <= 0) return;
+  const row = {
+    id: Date.now(), date: new Date().toISOString().slice(0, 10), med, batch, qty, amt, gstAmt,
+    party: cbVal("ss-r-party") || (kind === "cust" ? "Patient" : "Distributor"),
+    refNo: cbVal("ss-r-ref") || `${kind === "cust" ? "CR" : "SR"}-${Date.now().toString().slice(-4)}`
+  };
+  if (kind === "cust") SS_STATE.custReturns.unshift(row);
+  else SS_STATE.suppReturns.unshift(row);
+  renderCashBills();
+}
+
 
 function renderCashBills() {
   const host = document.getElementById("pharma-stage") || document.body;
@@ -651,11 +712,192 @@ function renderCashBills() {
       <input value="${s.q}" oninput="CB_STATE.q=this.value;renderCashBills()" placeholder="Search bill / patient / IPD..." style="${inp}border-color:#f59e0b;min-width:190px">
     </div>
   </div>`;
+    if (s.sub === 1) {
+    const ss = SS_STATE, sq = ss.q.toLowerCase().trim();
+    const matchQ = (...vals) => !sq || vals.join(" ").toLowerCase().includes(sq);
+
+    const fSales = ss.sales.filter(r => matchQ(r.med, r.batch, r.doctor, r.customer, r.billNo));
+    const fPurch = ss.purchases.filter(r => matchQ(r.med, r.batch, r.supplier, r.billNo));
+    const fCustR = ss.custReturns.filter(r => matchQ(r.med, r.batch, r.party, r.refNo));
+    const fSuppR = ss.suppReturns.filter(r => matchQ(r.med, r.batch, r.party, r.refNo));
+
+    // Connected stock & expiry map across Purchases + Sales + Returns
+    const stockMap = new Map();
+    const putStock = (med, batch, exp, supp, mrp, rate, dQty) => {
+      const k = `${med}__${batch}`;
+      const cur = stockMap.get(k) || { med, batch, exp, supp: supp || "-", mrp: mrp || 0, rate: rate || 0, qty: 0 };
+      cur.qty += dQty;
+      if (exp) cur.exp = exp;
+      if (supp) cur.supp = supp;
+      if (mrp) cur.mrp = mrp;
+      if (rate) cur.rate = rate;
+      stockMap.set(k, cur);
+    };
+    ss.purchases.forEach(p => putStock(p.med, p.batch, p.expiry, p.supplier, p.mrp, p.rate, p.qty));
+    ss.sales.forEach(sl => putStock(sl.med, sl.batch, sl.expiry, "", sl.mrp, sl.cost, -sl.units));
+    ss.custReturns.forEach(cr => putStock(cr.med, cr.batch, "", "", 0, 0, cr.qty));
+    ss.suppReturns.forEach(sr => putStock(sr.med, sr.batch, "", "", 0, 0, -sr.qty));
+    const stockList = [...stockMap.values()].filter(x => matchQ(x.med, x.batch, x.supp));
+
+    // Doctor-wise aggregation from sales
+    const docMap = new Map();
+    fSales.forEach(r => {
+      const d = docMap.get(r.doctor) || { doctor: r.doctor, bills: new Set(), units: 0, net: 0, profit: 0 };
+      d.bills.add(r.billNo); d.units += r.units; d.net += r.net; d.profit += r.profit;
+      docMap.set(r.doctor, d);
+    });
+    const docList = [...docMap.values()];
+
+    const netSale = fSales.reduce((a, b) => a + b.net, 0);
+    const unitsSold = fSales.reduce((a, b) => a + b.units, 0);
+    const profitSum = fSales.reduce((a, b) => a + b.profit, 0);
+    const gstSum = fSales.reduce((a, b) => a + b.gstAmt, 0) + fPurch.reduce((a, b) => a + b.gstAmt, 0);
+    const purchSum = fPurch.reduce((a, b) => a + b.total, 0);
+    const custRetSum = fCustR.reduce((a, b) => a + b.amt, 0);
+    const suppRetSum = fSuppR.reduce((a, b) => a + b.amt, 0);
+    const stockVal = stockList.reduce((a, b) => a + Math.max(0, b.qty) * b.rate, 0);
+
+    const subOpts = [
+      ["all", "All Sales & Stock"],
+      ["sales", "Item Sales"],
+      ["purchase", "Stock & Purchases"],
+      ["custRet", "Patient Returns"],
+      ["suppRet", "Supplier Returns"],
+      ["doctor", "Doctor Sales"],
+      ["expiry", "Expiry & Stock Watch"]
+    ];
+
+    const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${topTabs}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        ${subOpts.map(([k, l]) => `<button type="button" onclick="ssAct(x=>{x.subView='${k}'})" style="${btn(ss.subView===k?"#134e4a":"#fff", ss.subView===k?"#faf8f5":"#134e4a", "border:1px solid #134e4a")}">${l}</button>`).join("")}
+        <input value="${ss.q}" oninput="SS_STATE.q=this.value;renderCashBills()" placeholder="Filter item / batch / doc..." style="${inp}border-color:#f59e0b;width:165px">
+      </div>
+    </div>`;
+
+    const kpis = [
+      [cbRs(netSale), "Net Item Sales", "#134e4a", "#faf8f5"],
+      [`${unitsSold} units`, "Sold Qty", "#fef3c7", "#78350f"],
+      [cbRs(profitSum), "Est. Margin", "#fde68a", "#78350f"],
+      [cbRs(gstSum), "GST (Sale+Buy)", "#fff", "#134e4a"],
+      [cbRs(purchSum), "Stock Bought", "#fef3c7", "#78350f"],
+      [`${cbRs(custRetSum)} / ${cbRs(suppRetSum)}`, "Pat / Supp Return", "#fff", "#134e4a"],
+      [cbRs(stockVal), "Live Stock Cost", "#fde68a", "#78350f"]
+    ].map(([v, l, bg, fg]) => `<div style="flex:1;min-width:125px;background:${bg};color:${fg};padding:9px 11px;border-radius:10px;border:1px solid #f59e0b"><div style="font-size:16px;font-weight:700">${v}</div><div style="font-size:11px;opacity:.85">${l}</div></div>`).join("");
+
+    const quickForms = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:12px">
+      <div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #fde68a">
+        <b style="font-size:12px;display:block;margin-bottom:6px">+ Record Item Sale (Updates Stock & Doctor)</b>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          <input id="ss-s-med" placeholder="Medicine" style="${inp}width:125px">
+          <input id="ss-s-batch" placeholder="Batch" style="${inp}width:70px">
+          <input id="ss-s-exp" placeholder="MM/YY" style="${inp}width:65px">
+          <input id="ss-s-units" type="number" placeholder="Units" style="${inp}width:65px">
+          <input id="ss-s-mrp" type="number" step="0.01" placeholder="MRP ₹" style="${inp}width:75px">
+          <input id="ss-s-cost" type="number" step="0.01" placeholder="Cost ₹" style="${inp}width:75px">
+          <input id="ss-s-disc" type="number" step="0.01" placeholder="Disc ₹" style="${inp}width:70px">
+          <input id="ss-s-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:65px">
+          <input id="ss-s-doc" placeholder="Doctor" style="${inp}width:110px">
+          <input id="ss-s-cust" placeholder="Patient" style="${inp}width:105px">
+          <button type="button" onclick="ssAddSale()" style="${btn("#134e4a","#faf8f5")}">Add Sale</button>
+        </div>
+      </div>
+      <div style="background:#fff;padding:10px;border-radius:10px;border:1px solid #fde68a">
+        <b style="font-size:12px;display:block;margin-bottom:6px">+ Add Stock Purchase & Returns</b>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
+          <input id="ss-p-med" placeholder="Medicine" style="${inp}width:115px">
+          <input id="ss-p-batch" placeholder="Batch" style="${inp}width:65px">
+          <input id="ss-p-exp" placeholder="MM/YY" style="${inp}width:65px">
+          <input id="ss-p-qty" type="number" placeholder="Qty" style="${inp}width:60px">
+          <input id="ss-p-rate" type="number" step="0.01" placeholder="Rate ₹" style="${inp}width:75px">
+          <input id="ss-p-mrp" type="number" step="0.01" placeholder="MRP ₹" style="${inp}width:75px">
+          <input id="ss-p-gst" type="number" step="0.1" placeholder="GST %" style="${inp}width:65px">
+          <input id="ss-p-supp" placeholder="Supplier" style="${inp}width:100px">
+          <button type="button" onclick="ssAddPurchase()" style="${btn("#134e4a","#faf8f5")}">+ Stock</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;border-top:1px dashed #fde68a;padding-top:6px">
+          <input id="ss-r-med" placeholder="Return Med" style="${inp}width:110px">
+          <input id="ss-r-batch" placeholder="Batch" style="${inp}width:65px">
+          <input id="ss-r-qty" type="number" placeholder="Qty" style="${inp}width:58px">
+          <input id="ss-r-amt" type="number" step="0.01" placeholder="Amt ₹" style="${inp}width:72px">
+          <input id="ss-r-gst" type="number" step="0.01" placeholder="GST ₹" style="${inp}width:68px">
+          <input id="ss-r-party" placeholder="Patient / Supp" style="${inp}width:100px">
+          <button type="button" onclick="ssAddReturn('cust')" style="${btn("#fef3c7","#78350f","border:1px solid #f59e0b")}">Pat Return</button>
+          <button type="button" onclick="ssAddReturn('supp')" style="${btn("#faf8f5","#134e4a","border:1px solid #134e4a")}">Supp Return</button>
+        </div>
+      </div>
+    </div>`;
+
+    const show = (k) => ss.subView === "all" || ss.subView === k;
+    const cardWrap = (title, thead, rowsHtml, cols) => `<div style="background:#fff;padding:11px;border-radius:10px;border:1px solid #fde68a;margin-bottom:10px;overflow-x:auto">
+      <b style="font-size:13px;display:block;margin-bottom:6px">${title}</b>
+      <table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5">${thead}</tr></thead>
+        <tbody>${rowsHtml || `<tr><td colspan="${cols}" style="text-align:center;color:#6b7280">No records yet</td></tr>`}</tbody>
+      </table>
+    </div>`;
+
+    const salesBlock = show("sales") ? cardWrap(
+      `Item-wise Sales (${fSales.length})`,
+      "<th>Date</th><th>Medicine</th><th>Batch</th><th>Exp</th><th>Qty</th><th>MRP</th><th>Disc</th><th>Net</th><th>GST</th><th>Profit</th><th>Doctor</th>",
+      fSales.map(r => `<tr style="border-top:1px solid #f3f4f6"><td>${r.date}</td><td><b>${r.med}</b></td><td>${r.batch}</td><td>${r.expiry}</td><td>${r.units}</td><td>${cbRs(r.mrp)}</td><td>${cbRs(r.disc)}</td><td><b>${cbRs(r.net)}</b></td><td>${cbRs(r.gstAmt)}</td><td>${cbRs(r.profit)}</td><td>${r.doctor}</td></tr>`).join(""),
+      11
+    ) : "";
+
+    const purchBlock = show("purchase") ? cardWrap(
+      `Stock & Purchase Log (${fPurch.length})`,
+      "<th>Date</th><th>Medicine</th><th>Batch</th><th>Exp</th><th>Qty</th><th>Rate</th><th>MRP</th><th>GST</th><th>Total</th><th>Supplier</th>",
+      fPurch.map(r => `<tr style="border-top:1px solid #f3f4f6"><td>${r.date}</td><td><b>${r.med}</b></td><td>${r.batch}</td><td>${r.expiry}</td><td>${r.qty}</td><td>${cbRs(r.rate)}</td><td>${cbRs(r.mrp)}</td><td>${cbRs(r.gstAmt)}</td><td><b>${cbRs(r.total)}</b></td><td>${r.supplier}</td></tr>`).join(""),
+      10
+    ) : "";
+
+    const retRows = [
+      ...fCustR.map(r => ({ ...r, kind: "Patient Return" })),
+      ...fSuppR.map(r => ({ ...r, kind: "Supplier Return" }))
+    ];
+    const retBlock = (show("custRet") || show("suppRet")) ? cardWrap(
+      `Patient & Supplier Returns (${retRows.length})`,
+      "<th>Date</th><th>Type</th><th>Ref #</th><th>Medicine</th><th>Batch</th><th>Qty</th><th>GST</th><th>Amount</th><th>Party</th>",
+      retRows.filter(r => (ss.subView !== "custRet" || r.kind === "Patient Return") && (ss.subView !== "suppRet" || r.kind === "Supplier Return"))
+        .map(r => `<tr style="border-top:1px solid #f3f4f6;${r.kind === "Patient Return" ? "border-left:3px solid #16a34a;" : ""}"><td>${r.date}</td><td><b>${r.kind}</b></td><td>${r.refNo}</td><td>${r.med}</td><td>${r.batch}</td><td>${r.qty}</td><td>${cbRs(r.gstAmt)}</td><td><b>${cbRs(r.amt)}</b></td><td>${r.party}</td></tr>`).join(""),
+      9
+    ) : "";
+
+    const docBlock = show("doctor") ? cardWrap(
+      `Doctor-wise Prescription Sales (${docList.length})`,
+      "<th>Doctor</th><th>Bills</th><th>Units Sold</th><th>Net Sales</th><th>Profit</th>",
+      docList.map(d => `<tr style="border-top:1px solid #f3f4f6"><td><b>${d.doctor}</b></td><td>${d.bills.size}</td><td>${d.units}</td><td><b>${cbRs(d.net)}</b></td><td>${cbRs(d.profit)}</td></tr>`).join(""),
+      5
+    ) : "";
+
+    const expiryBlock = show("expiry") ? cardWrap(
+      `Live Batch Stock & Expiry Watch (${stockList.length})`,
+      "<th>Medicine</th><th>Batch</th><th>Expiry</th><th>Supplier</th><th>Live Qty</th><th>Rate</th><th>MRP</th><th>Stock Value</th>",
+      stockList.map(x => {
+        const low = x.qty <= 5;
+        return `<tr style="border-top:1px solid #f3f4f6;${low ? "background:#fef3c7;" : ""}"><td><b>${x.med}</b></td><td>${x.batch}</td><td>${x.exp}</td><td>${x.supp}</td><td><b>${x.qty}</b></td><td>${cbRs(x.rate)}</td><td>${cbRs(x.mrp)}</td><td>${cbRs(Math.max(0, x.qty) * x.rate)}</td></tr>`;
+      }).join(""),
+      8
+    ) : "";
+
+    host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+      ${topBar}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${kpis}</div>
+      ${quickForms}
+      ${salesBlock}
+      ${purchBlock}
+      ${retBlock}
+      ${docBlock}
+      ${expiryBlock}
+    </div>`;
+    return;
+  }
 
   if (s.sub !== 0) {
     host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${headerBar}<div style="background:#fef3c7;color:#78350f;padding:12px;border-radius:8px;font-size:13px">Ready for next tab setup.</div></div>`;
     return;
   }
+
 
   const filterRow = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:8px 10px;background:#fff;border-radius:8px;border:1px solid #fde68a">
     <span style="font-size:12px;font-weight:700;color:#78350f">Date</span>
