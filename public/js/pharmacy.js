@@ -2176,7 +2176,7 @@ function renderBuyingStock() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
-const ST_STATE = { tab: "pharma", q: "", editId: null, showForm: false, msg: "", pharmacies: [] };
+const ST_STATE = { tab: "staff", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [] };
 const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
 const stV = (id) => (document.getElementById(id)?.value || "").trim();
 const stC = (id) => !!document.getElementById(id)?.checked;
@@ -2200,6 +2200,28 @@ function stSavePharmacy() {
   renderSettings();
 }
 
+function stSaveStaff() {
+  const first = stV("st-sf-first"), last = stV("st-sf-last");
+  if (!first || !last) return;
+  const id = ST_STATE.editId || Date.now();
+  const prev = ST_STATE.staff.find((x) => x.id === id);
+  const rec = {
+    id, code: prev?.code || ("ST-" + String(id).slice(-4)),
+    first, last, role: stV("st-sf-role") || "Counter Staff",
+    phone: stV("st-sf-phone") || "-", email: stV("st-sf-email") || "-",
+    pan: stV("st-sf-pan") || "-", addr: stV("st-sf-addr") || "-",
+    pin: stV("st-sf-pin") || "-", state: stV("st-sf-state") || "-",
+    bank: stV("st-sf-bank") || "-", ifsc: stV("st-sf-ifsc") || "-", acct: stV("st-sf-acct") || "-",
+    pass: stV("st-sf-pass") || prev?.pass || "••••••",
+    created: prev?.created || new Date().toISOString().slice(0, 10),
+    active: stC("st-sf-act")
+  };
+  const i = ST_STATE.staff.findIndex((x) => x.id === id);
+  if (i >= 0) ST_STATE.staff[i] = rec; else ST_STATE.staff.unshift(rec);
+  ST_STATE.editId = null; ST_STATE.showForm = false; ST_STATE.msg = "Staff access saved";
+  renderSettings();
+}
+
 function renderSettings() {
   const host = document.getElementById("pharma-stage") || document.body;
   const s = ST_STATE, q = s.q.toLowerCase();
@@ -2219,7 +2241,7 @@ function renderSettings() {
 
   const topBar = `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
     <div style="display:flex;flex-wrap:wrap;gap:6px">${tabs}</div>
-    ${s.tab === "pharma" ? `<input value="${s.q}" oninput="ST_STATE.q=this.value;renderSettings()" placeholder="Search..." style="padding:6px 8px;border-radius:6px;border:1px solid #f59e0b;font-size:12px;min-width:150px">` : ""}
+    ${s.tab === "pharma" || s.tab === "staff" ? `<input value="${s.q}" oninput="ST_STATE.q=this.value;renderSettings()" placeholder="Search..." style="padding:6px 8px;border-radius:6px;border:1px solid #f59e0b;font-size:12px;min-width:150px">` : ""}
   </div>${s.msg ? `<div style="background:#fef3c7;color:#78350f;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;font-weight:700">${s.msg}</div>` : ""}`;
 
   let body = "";
@@ -2249,9 +2271,7 @@ function renderSettings() {
         ${lbl("Notes / Terms", `<input id="st-ph-notes" value="${cur?.notes||""}" placeholder="Terms & details" style="${inp}">`)}
         ${lbl("Pharmacy Code", `<input id="st-ph-code" value="${cur?.code||""}" placeholder="Auto if empty" style="${inp}">`)}
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
-        <label><input id="st-ph-act" type="checkbox" ${(cur?cur.active:true)?"checked":""}> Active</label>
-      </div>
+      <div style="font-size:12px;margin-bottom:10px"><label><input id="st-ph-act" type="checkbox" ${(cur?cur.active:true)?"checked":""}> Active</label></div>
       <button type="button" onclick="stSavePharmacy()" style="${btn("#134e4a","#faf8f5")}">Save Pharmacy</button>
       <button type="button" onclick="stAct(x=>{x.showForm=false;x.editId=null})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Cancel</button>
     </div>` : "";
@@ -2268,12 +2288,49 @@ function renderSettings() {
         <tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#6b7280">No pharmacies linked yet</td></tr>`}</tbody>
       </table></div>
     </div>`;
+  } else if (s.tab === "staff") {
+    const cur = s.editId ? s.staff.find((x) => x.id === s.editId) : null;
+    const form = s.showForm ? `<div style="background:#faf8f5;padding:12px;border-radius:8px;border:1px solid #fde68a;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">${cur ? "Edit Staff Member" : "Add Staff Member"}</div>
+      <div style="${grid}">
+        ${lbl("Given Name*", `<input id="st-sf-first" value="${cur?.first||""}" placeholder="First name" style="${inp}">`)}
+        ${lbl("Family Name*", `<input id="st-sf-last" value="${cur?.last||""}" placeholder="Last name" style="${inp}">`)}
+        ${lbl("Access Role", `<select id="st-sf-role" style="${inp}">${["Counter Staff","Pharmacist","Stock Keeper","Billing Clerk","Manager"].map(r=>`<option ${cur?.role===r?"selected":""}>${r}</option>`).join("")}</select>`)}
+        ${lbl("Mobile No.*", `<input id="st-sf-phone" value="${cur?.phone||""}" placeholder="Phone" style="${inp}">`)}
+        ${lbl("Email ID*", `<input id="st-sf-email" value="${cur?.email||""}" placeholder="Email" style="${inp}">`)}
+        ${lbl("Login Password", `<input id="st-sf-pass" type="password" value="" placeholder="${cur?"Leave blank to keep":"Set password"}" style="${inp}">`)}
+        ${lbl("PAN No.*", `<input id="st-sf-pan" value="${cur?.pan||""}" placeholder="PAN" style="${inp}">`)}
+        ${lbl("Street Address*", `<input id="st-sf-addr" value="${cur?.addr||""}" placeholder="Address" style="${inp}">`)}
+        ${lbl("State", `<input id="st-sf-state" value="${cur?.state||""}" placeholder="State" style="${inp}">`)}
+        ${lbl("PIN Code", `<input id="st-sf-pin" value="${cur?.pin||""}" placeholder="PIN" style="${inp}">`)}
+        ${lbl("Bank Name", `<input id="st-sf-bank" value="${cur?.bank||""}" placeholder="Bank" style="${inp}">`)}
+        ${lbl("IFSC Code", `<input id="st-sf-ifsc" value="${cur?.ifsc||""}" placeholder="IFSC" style="${inp}">`)}
+        ${lbl("Account No.", `<input id="st-sf-acct" value="${cur?.acct||""}" placeholder="Account No." style="${inp}">`)}
+      </div>
+      <div style="font-size:12px;margin-bottom:10px"><label><input id="st-sf-act" type="checkbox" ${(cur?cur.active:true)?"checked":""}> Active Access</label></div>
+      <button type="button" onclick="stSaveStaff()" style="${btn("#134e4a","#faf8f5")}">${cur?"Update":"Save"} Staff</button>
+      <button type="button" onclick="stAct(x=>{x.showForm=false;x.editId=null})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Cancel</button>
+    </div>` : "";
+    const rows = s.staff.filter((r) => hit(r.code, r.first, r.last, r.role, r.phone, r.email, r.addr)).map((r) =>
+      `<tr style="border-top:1px solid #f3f4f6"><td><b>${r.code}</b></td><td>${r.role}</td><td>${r.first}</td><td>${r.last}</td><td>${r.phone}</td><td>${r.email}</td><td>${r.addr}</td><td>${r.created}</td><td>${r.active?"Active":"Off"}</td><td><button type="button" onclick="stAct(x=>{x.editId=${r.id};x.showForm=true})" style="${btn("#fef3c7","#78350f")}">Edit</button> <button type="button" onclick="stAct(x=>{x.staff=x.staff.filter(i=>i.id!==${r.id})})" style="${btn("#fff","#78350f","1px solid #fde68a")}">Del</button></td></tr>`
+    ).join("");
+    body = `<div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <b style="font-size:13px">Pharmacy Staff & Access (${s.staff.length})</b>
+        <button type="button" onclick="stAct(x=>{x.editId=null;x.showForm=true})" style="${btn("#134e4a","#faf8f5")}">+ Add Staff</button>
+      </div>${form}
+      <div style="overflow-x:auto"><table width="100%" cellpadding="5" style="border-collapse:collapse;font-size:12px">
+        <thead><tr style="text-align:left;background:#faf8f5"><th>ID</th><th>Role</th><th>First Name</th><th>Last Name</th><th>Mobile</th><th>Email</th><th>Address</th><th>Added On</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="10" style="text-align:center;color:#6b7280">No staff accounts added yet</td></tr>`}</tbody>
+      </table></div>
+    </div>`;
   } else {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
+
 
 
 
