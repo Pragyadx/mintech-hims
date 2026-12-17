@@ -2176,7 +2176,15 @@ function renderBuyingStock() {
 
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
-const ST_STATE = { tab: "pass", q: "", editId: null, showForm: false, msg: "", pharmacies: [], staff: [], mobile: { hasOld: "yes", current: "", updated: "" }, email: { current: "", updated: "", verify: true }, pass: { updated: "", show: false } };
+const ST_STATE = {
+  tab: "sync", q: "", editId: null, showForm: false, msg: "",
+  sync: { hospital: "", branchCode: "", superadminAccess: true, autoSync: true, lastSync: "" },
+  print: { paper: "A4", gstBreakup: true, letterhead: true, marginMm: 10, footer: "" },
+  pharmacies: [], staff: [],
+  mobile: { hasOld: "yes", current: "", updated: "" },
+  email: { current: "", updated: "", verify: true },
+  pass: { updated: "", show: false }
+};
 const stAct = (fn) => { fn(ST_STATE); renderSettings(); };
 const stV = (id) => (document.getElementById(id)?.value || "").trim();
 const stC = (id) => !!document.getElementById(id)?.checked;
@@ -2247,6 +2255,35 @@ function stSavePassword() {
   if (p1 !== p2) { ST_STATE.msg = "New passwords do not match"; renderSettings(); return; }
   ST_STATE.pass.updated = new Date().toISOString().slice(0, 10);
   ST_STATE.msg = "Password updated";
+  renderSettings();
+}
+function stSaveSync() {
+  ST_STATE.sync = {
+    ...ST_STATE.sync,
+    hospital: stV("st-sy-hosp"),
+    branchCode: stV("st-sy-code"),
+    superadminAccess: stC("st-sy-sup"),
+    autoSync: stC("st-sy-auto")
+  };
+  ST_STATE.msg = "Branch & Sync settings saved";
+  renderSettings();
+}
+
+function stRunSyncNow() {
+  ST_STATE.sync.lastSync = new Date().toLocaleString("en-IN");
+  ST_STATE.msg = "Synced with hospital & superadmin";
+  renderSettings();
+}
+
+function stSavePrint() {
+  ST_STATE.print = {
+    paper: stV("st-pr-paper") || "A4",
+    marginMm: Number(stV("st-pr-mar")) || 0,
+    footer: stV("st-pr-foot"),
+    gstBreakup: stC("st-pr-gst"),
+    letterhead: stC("st-pr-lh")
+  };
+  ST_STATE.msg = "Bill & Print Setup saved";
   renderSettings();
 }
 function renderSettings() {
@@ -2395,10 +2432,40 @@ function renderSettings() {
         </div>
       </div>
     </div>`;
-       } else {
+         } else if (s.tab === "sync") {
+    body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:560px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Hospital Branch & Sync</div>
+      ${s.sync.lastSync ? `<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Last synced: <b>${s.sync.lastSync}</b></div>` : ""}
+      <div style="${grid}">
+        ${lbl("Connected Hospital", `<input id="st-sy-hosp" value="${s.sync.hospital}" placeholder="Hospital name" style="${inp}">`)}
+        ${lbl("Branch ID / Code", `<input id="st-sy-code" value="${s.sync.branchCode}" placeholder="e.g. BR-01" style="${inp}">`)}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
+        <label><input id="st-sy-sup" type="checkbox" ${s.sync.superadminAccess?"checked":""}> Share data with Hospital Superadmin</label>
+        <label><input id="st-sy-auto" type="checkbox" ${s.sync.autoSync?"checked":""}> Auto-sync stock & bills</label>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" onclick="stSaveSync()" style="${btn("#134e4a","#faf8f5")}">Save Sync</button>
+        <button type="button" onclick="stRunSyncNow()" style="${btn("#fef3c7","#78350f")}">Sync Now</button>
+      </div>
+    </div>`;
+  } else if (s.tab === "print") {
+    body = `<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #fde68a;max-width:560px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Bill & Print Setup</div>
+      <div style="${grid}">
+        ${lbl("Print Format", `<select id="st-pr-paper" style="${inp}">${["A4","A5","Thermal 80mm","Thermal 58mm"].map(x=>`<option ${s.print.paper===x?"selected":""}>${x}</option>`).join("")}</select>`)}
+        ${lbl("Page Margin (mm)", `<input id="st-pr-mar" type="number" value="${s.print.marginMm}" style="${inp}">`)}
+        ${lbl("Bill Footer Note", `<input id="st-pr-foot" value="${s.print.footer}" placeholder="Return / batch note" style="${inp}">`)}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:10px">
+        <label><input id="st-pr-gst" type="checkbox" ${s.print.gstBreakup?"checked":""}> Print GST breakup</label>
+        <label><input id="st-pr-lh" type="checkbox" ${s.print.letterhead?"checked":""}> Include hospital header</label>
+      </div>
+      <button type="button" onclick="stSavePrint()" style="${btn("#134e4a","#faf8f5")}">Save Print Setup</button>
+    </div>`;
+  } else {
     body = `<div style="background:#fff;padding:24px;border-radius:10px;border:1px solid #fde68a;min-height:180px"></div>`;
   }
-
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
 
