@@ -411,8 +411,6 @@ function renderBatchExpirySubTab() {
     </div>`;
 }
 
-
-
 window.openPharmaSection = function (idx) {
   document.querySelectorAll(".ph-nav-btn").forEach((btn, i) => {
     const active = i === idx;
@@ -425,10 +423,16 @@ window.openPharmaSection = function (idx) {
   if (!stage) return;
   stage.style.background = "#faf8f5";
 
+  if (idx === 2) {
+    renderCashBills();
+  return;
+  }
+
   if (idx !== 1) {
     stage.innerHTML = `<div style="${phCard}min-height:420px;"><h2 style="margin:0;color:#134e4a;font-size:18px;">${idx + 1}. ${PHARMA_SECTIONS[idx]}</h2></div>`;
     return;
   }
+
 
   const topTabs = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">${PH_MED_TABS.map((t, i) => {
     const isSel = PH_STATE.medSubTab === i;
@@ -464,3 +468,88 @@ document.addEventListener("DOMContentLoaded", () => {
     window.enterPharmacyWorkspace();
   }
 });
+const CB_STATE = {
+  sub: 0,
+  view: "daily",
+  mode: "All",
+  q: "",
+  cashRows: [
+    { id: 1, date: "2026-12-17", inv: "1001", cust: "Patient A", mode: "Cash", amt: 150, status: "Active" },
+    { id: 2, date: "2026-12-17", inv: "1002", cust: "Patient B", mode: "UPI", amt: 420, status: "Active" }
+  ],
+  dues: [
+    { id: 11, date: "2026-12-15", inv: "1003", cust: "Patient C", total: 900, paid: 300, due: 600 },
+    { id: 12, date: "2026-12-16", inv: "1004", cust: "Patient D", total: 500, paid: 0, due: 500 }
+  ],
+  ipd: [
+    { id: 21, name: "IPD Case 1", ipd: "IP-101", adv: 4000, billDue: 0, status: "Admitted" },
+    { id: 22, name: "IPD Case 2", ipd: "IP-102", adv: 2500, billDue: 800, status: "Admitted" }
+  ]
+};
+
+const CB_OPTS = [
+  ["daily", "Daily Cash & Modes"],
+  ["dues", "Pending Dues"],
+  ["ipd", "IPD Bills & Advances"]
+];
+
+function cbAct(fn) { fn(CB_STATE); renderCashBills(); }
+
+function renderCashBills() {
+  const host = document.getElementById("pharma-stage") || document.body;
+  const s = CB_STATE, q = s.q.toLowerCase().trim();
+  const collected = s.cashRows.filter(r => r.status === "Active" && (s.mode === "All" || r.mode === s.mode)).reduce((a, b) => a + b.amt, 0);
+  const dueSum = s.dues.reduce((a, b) => a + b.due, 0);
+  const advSum = s.ipd.reduce((a, b) => a + b.adv, 0);
+
+  const tabs = ["1. Cash & Bills", "2. Sales & Stock", "3. Tax & GST"].map((t, i) =>
+    `<button onclick="cbAct(x=>{x.sub=${i}})" style="padding:7px 12px;border-radius:8px;border:1px solid #134e4a;cursor:pointer;background:${s.sub===i?"#134e4a":"#faf8f5"};color:${s.sub===i?"#faf8f5":"#134e4a"};font-weight:600">${t}</button>`
+  ).join("");
+
+  const opts = CB_OPTS.map(([v, l]) => `<option value="${v}" ${s.view===v?"selected":""}>${l}</option>`).join("");
+  const modes = ["All", "Cash", "UPI", "Card", "Bank/Cheque", "Advance"].map(m => `<option ${s.mode===m?"selected":""}>${m}</option>`).join("");
+
+  const navBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select onchange="cbAct(x=>{x.view=this.value})" style="padding:6px 10px;border-radius:8px;border:1px solid #134e4a;background:#fff">${opts}</select>
+      <input value="${s.q}" oninput="CB_STATE.q=this.value;renderCashBills()" placeholder="Search..." style="padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:#fff">
+    </div>
+  </div>`;
+
+  if (s.sub !== 0) {
+    host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif"><div style="background:#fef3c7;color:#78350f;padding:12px;border-radius:8px">Pending next tab setup.</div>${navBar}</div>`;
+    return;
+  }
+
+  const kpis = [
+    ["Collected", `₹${collected}`, "#134e4a", "#faf8f5"],
+    ["Pending Due", `₹${dueSum}`, "#fef3c7", "#78350f"],
+    ["IPD Advance", `₹${advSum}`, "#fde68a", "#78350f"]
+  ].map(([k, v, bg, fg]) => `<div style="flex:1;min-width:140px;background:${bg};color:${fg};padding:10px 12px;border-radius:10px;border:1px solid #f59e0b"><div style="font-size:12px;opacity:.85">${k}</div><div style="font-size:18px;font-weight:700">${v}</div></div>`).join("");
+
+  let body = "";
+  if (s.view === "daily") {
+    const rows = s.cashRows.filter(r => (s.mode === "All" || r.mode === s.mode) && (!q || `${r.inv} ${r.cust} ${r.mode}`.toLowerCase().includes(q)))
+      .map(r => `<tr><td>${r.date}</td><td>#${r.inv}</td><td>${r.cust}</td><td>${r.mode}</td><td>₹${r.amt}</td><td>${r.status}</td><td><button onclick="cbAct(x=>{const it=x.cashRows.find(z=>z.id===${r.id});if(it)it.status=it.status==='Active'?'Void':'Active'})">Toggle</button></td></tr>`).join("");
+    body = `<select onchange="cbAct(x=>{x.mode=this.value})" style="padding:6px;border-radius:6px">${modes}</select>
+      <table width="100%" style="margin-top:10px;border-collapse:collapse;font-size:13px"><thead><tr><th>Date</th><th>Bill</th><th>Patient</th><th>Mode</th><th>Amt</th><th>State</th><th>Edit</th></tr></thead><tbody>${rows || `<tr><td colspan="7">No match</td></tr>`}</tbody></table>`;
+  } else if (s.view === "dues") {
+    const rows = s.dues.filter(r => !q || `${r.inv} ${r.cust}`.toLowerCase().includes(q))
+      .map(r => `<tr><td>#${r.inv}</td><td>${r.cust}</td><td>₹${r.total}</td><td>₹${r.paid}</td><td><b>₹${r.due}</b></td><td><button onclick="cbAct(x=>{const pay=Number(prompt('Collect amount:',${r.due})||0);const it=x.dues.find(z=>z.id===${r.id});if(it&&pay>0){it.paid+=pay;it.due=Math.max(0,it.due-pay);x.cashRows.unshift({id:Date.now(),date:'2026-12-17',inv:it.inv,cust:it.cust,mode:'Cash',amt:pay,status:'Active'})}})" style="background:#f59e0b;color:#78350f;border:0;padding:4px 8px;border-radius:6px;cursor:pointer">Collect</button></td></tr>`).join("");
+    body = `<table width="100%" style="border-collapse:collapse;font-size:13px"><thead><tr><th>Bill</th><th>Patient</th><th>Total</th><th>Paid</th><th>Due</th><th>Action</th></tr></thead><tbody>${rows || `<tr><td colspan="6">No dues</td></tr>`}</tbody></table>`;
+  } else {
+    const rows = s.ipd.filter(r => !q || `${r.name} ${r.ipd}`.toLowerCase().includes(q))
+      .map(r => `<tr><td>${r.name} (${r.ipd})</td><td>₹${r.adv}</td><td>₹${r.billDue}</td><td>
+        <button onclick="cbAct(x=>{const a=Number(prompt('Add/Refund (+/-):',500)||0);const it=x.ipd.find(z=>z.id===${r.id});if(it)it.adv=Math.max(0,it.adv+a)})" style="background:#134e4a;color:#faf8f5;border:0;padding:4px 8px;border-radius:6px;cursor:pointer">±Adv</button>
+        <button onclick="cbAct(x=>{const it=x.ipd.find(z=>z.id===${r.id});if(it){const use=Math.min(it.adv,it.billDue);it.adv-=use;it.billDue-=use}})" style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;padding:4px 8px;border-radius:6px;cursor:pointer">Settle</button>
+      </td></tr>`).join("");
+    body = `<table width="100%" style="border-collapse:collapse;font-size:13px"><thead><tr><th>IPD Case</th><th>Advance</th><th>Bill Due</th><th>Actions</th></tr></thead><tbody>${rows || `<tr><td colspan="4">No IPD records</td></tr>`}</tbody></table>`;
+  }
+
+  host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">
+    <div style="background:#fff;padding:12px;border-radius:10px;border:1px solid #fde68a">${body}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${kpis}</div>
+    ${navBar}
+  </div>`;
+}
