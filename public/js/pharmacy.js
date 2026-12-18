@@ -6,7 +6,7 @@ const PHARMA_SECTIONS = [
   "Counter Billing",
   "Refunds",
   "ABHA Cards",
-  "Buying MeDicine",
+  "Buying Medicine",
   "Settings"
 ];
 
