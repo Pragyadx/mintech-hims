@@ -24511,19 +24511,31 @@ function tpain(u0 = dunits()[0]) {
     ['investigation', 'Investigation'], ['dialysis', 'Dialysis'], ['payment', 'Payment'],
     ['ot', 'O.T.'], ['discharge', 'Discharge'], ['billing', 'Billing'], ['file', 'File'], ['mis', 'MIS']
   ];
-  const SEQ = ['IPD No.', 'Name', 'UHID', 'Phone number', 'S/D/Wo', 'Gender', 'Bed'];
+  const SEQ = [
+    ['IPD No.', ['ipd no', 'ipd']],
+    ['Name', ['name']],
+    ['UHID', ['uhid']],
+    ['Phone number', ['phone', 'mobile']],
+    ['S/D/Wo', ['s/d/w', 'sdwo', 'guardian', 'father', 'husband']],
+    ['Gender', ['gender', 'age/gen', 'age/sex', 'sex']],
+    ['Bed', ['occu', 'bed', 'room']]
+  ];
 
-  // Remove our extra strip completely if present
+  // 1. Remove extra strip completely
   document.getElementById('arvion-ipd-strip')?.remove();
 
+  // 2. Number & reorder sub-ribbon buttons (exact container from L8997)
   const btns = [...document.querySelectorAll('button.ipd-sub-btn')];
   const bar = btns[0]?.parentElement;
   if (!bar) return;
 
-  // 1. Number & reorder IPD sub-tabs (keep icons)
   ORDER.forEach(([key, label], i) => {
     const clean = key.replace('.', '');
-    const b = btns.find(el => (el.textContent || '').toLowerCase().replace(/\./g, '').includes(clean));
+    const b = btns.find(el => {
+      const oc = (el.getAttribute('onclick') || '').toLowerCase();
+      const tx = (el.textContent || '').toLowerCase().replace(/\./g, '');
+      return oc.includes(`'${key}'`) || tx.includes(clean);
+    });
     if (!b) return;
     const icon = b.querySelector('i,svg');
     b.textContent = '';
@@ -24532,18 +24544,35 @@ function tpain(u0 = dunits()[0]) {
     bar.appendChild(b);
   });
 
-  // 2. Reorder & add-on existing Patient's Details boxes (no extra top strip)
-  const syncPatientCard = (p = {}) => {
-    const activeBtn = bar.querySelector('.ipd-sub-active, .active, [aria-selected="true"]');
-    const isReg = /registration/i.test(activeBtn?.textContent || '');
-    const cards = [...document.querySelectorAll('div,section')].filter(el =>
-      el.children.length <= 12 && /patient['’]?s details/i.test(el.textContent || '') && !el.contains(bar)
+  // 3. Reorder & add-on Patient's Details inside each active non-OT subview
+  const reorderPatientCard = (subviewEl, p = {}) => {
+    if (!subviewEl || subviewEl.id === 'ipd-subview-registration' || subviewEl.id === 'ipd-subview-ot') return;
+    const heading = [...subviewEl.querySelectorAll('div')].find(
+      d => d.children.length === 0 && /patient['’]?s details/i.test(d.textContent || '')
     );
-    const card = cards.find(el => el.offsetParent !== null) || cards[0];
-    if (!card) return;
+    const grid = heading?.nextElementSibling;
+    if (!grid) return;
 
-    const grid = [...card.children].find(ch => ch.children.length >= 4) || card;
-    const map = {
+    // Collect individual field rows from inside the 4-col grid without breaking existing IDs
+    const fieldMap = new Map();
+    const extras = [];
+    [...grid.children].forEach(col => {
+      const items = col.children.length > 0 && col.tagName === 'DIV' && col.querySelector('strong')
+        ? [...col.children]
+        : [col];
+      items.forEach(item => {
+        if (!item.textContent.trim()) return;
+        const txt = item.textContent.toLowerCase();
+        const match = SEQ.find(([, keys]) => keys.some(k => txt.includes(k)));
+        if (match && !fieldMap.has(match[0])) {
+          fieldMap.set(match[0], item);
+        } else {
+          extras.push(item);
+        }
+      });
+    });
+
+    const defaults = {
       'IPD No.': p.ipdNo ?? p.ipd ?? '--',
       'Name': p.name ?? '--',
       'UHID': p.uhid ?? '--',
@@ -24553,71 +24582,64 @@ function tpain(u0 = dunits()[0]) {
       'Bed': p.bed ?? p.roomBed ?? '--'
     };
 
-    const existing = [...grid.children];
-    const itemsByLabel = new Map();
-    existing.forEach(el => {
-      const key = SEQ.find(k => new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('Phone number', 'phone|mobile').replace('S/D/Wo', 's/d/w|father|husband'), 'i').test(el.textContent || ''));
-      if (key && !itemsByLabel.has(key)) itemsByLabel.set(key, el);
+    // Flatten grid cleanly so sequence is strictly left-to-right
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    grid.style.gap = '8px 12px';
+
+    SEQ.forEach(([label]) => {
+      let el = fieldMap.get(label);
+      if (!el) {
+        el = document.createElement('div');
+        el.innerHTML = `<strong style="color:#64748b;">${label} :</strong> <span style="font-weight:600;">${defaults[label]}</span>`;
+      } else {
+        const valSpan = el.querySelector('span');
+        if (valSpan && defaults[label] !== '--') valSpan.textContent = defaults[label];
+      }
+      el.style.marginTop = '0';
+      grid.appendChild(el);
     });
 
-    SEQ.forEach(k => {
-      let box = itemsByLabel.get(k);
-      if (!box) {
-        box = document.createElement('div');
-        box.dataset.arvionAddon = '1';
-        box.style.cssText = 'padding:4px 6px;';
-        box.innerHTML = `<span style="color:#4b6b66;">${k} :</span> <b>${map[k]}</b>`;
-      } else {
-        const valEl = box.querySelector('b,strong,span:last-child') || box;
-        if (valEl !== box) valEl.textContent = map[k];
-      }
-      if (isReg) {
-        box.contentEditable = 'true';
-        box.dataset.regEditable = '1';
-      } else {
-        box.contentEditable = 'false';
-        delete box.dataset.regEditable;
-      }
-      grid.appendChild(box);
+    extras.forEach(el => {
+      el.style.marginTop = '0';
+      grid.appendChild(el);
     });
-    // Keep any remaining existing fields after Bed as-is
-    existing.forEach(el => { if (!SEQ.some(k => itemsByLabel.get(k) === el)) grid.appendChild(el); });
   };
 
-  // 3. Hide legacy inline OT form only when 7. O.T. is active
-  const syncOtHide = () => {
-    const activeBtn = bar.querySelector('.ipd-sub-active, .active, [aria-selected="true"]');
-    const isOt = /\b7\.\s*o\.?t\.?\b/i.test(activeBtn?.textContent || '');
-    const head = [...document.querySelectorAll('div,h1,h2,h3,h4,h5,span')].find(
-      el => el.children.length === 0 && /ipd details for operation\s*&\s*surgical notes/i.test(el.textContent || '')
-    );
-    const section = head?.closest('.card,.panel,.box,section') || head?.parentElement;
-    if (section && !section.contains(bar)) {
-      section.style.display = isOt ? 'none' : '';
-    }
-    const opRecord = [...document.querySelectorAll('div,section')].find(
-      el => /operation record/i.test(el.textContent || '') && el.querySelector('input,select,textarea') && !el.contains(bar)
-    );
-    if (opRecord) opRecord.style.display = isOt ? 'none' : '';
-  };
-
-  const refresh = (p = window.__arvionCurrentIpdPatient || {}) => {
-    syncPatientCard(p);
-    syncOtHide();
-  };
-
-  window.ArvionIpdSync = refresh;
-  if (typeof window.switchIpdSubView === 'function' && !window.switchIpdSubView._arvionWrapped) {
-    const orig = window.switchIpdSubView;
-    window.switchIpdSubView = function(...args) {
-      const r = orig.apply(this, args);
-      setTimeout(() => refresh(), 0);
-      return r;
-    };
-    window.switchIpdSubView._arvionWrapped = true;
+  // 4. Cleanly suppress legacy OT content inside #ipd-subview-ot
+  const otView = document.getElementById('ipd-subview-ot');
+  if (otView && !document.getElementById('arvion-ot-placeholder')) {
+    [...otView.children].forEach(ch => { ch.style.display = 'none'; });
+    const ph = document.createElement('div');
+    ph.id = 'arvion-ot-placeholder';
+    ph.style.cssText = 'background:#ffffff;border:1px dashed #99f6e4;border-radius:8px;padding:24px;text-align:center;color:#0f766e;font-size:13px;';
+    ph.innerHTML = '<strong>7. O.T. Module Ready</strong><div style="margin-top:6px;color:#64748b;">Legacy Operation Record is hidden. Ready to build the new OT workflow here.</div>';
+    otView.appendChild(ph);
   }
-  bar.addEventListener('click', () => setTimeout(() => refresh(), 0));
-  refresh();
+
+  // 5. Sync on tab switch
+  const origSwitch = window.switchIpdSubView;
+  if (typeof origSwitch === 'function' && !origSwitch._arvionExact) {
+    window.switchIpdSubView = function(subviewName, btn) {
+      const res = origSwitch.apply(this, arguments);
+      if (subviewName !== 'ot') {
+        reorderPatientCard(document.getElementById('ipd-subview-' + subviewName), window.__arvionCurrentIpdPatient || {});
+      }
+      return res;
+    };
+    window.switchIpdSubView._arvionExact = true;
+  }
+
+  // Initial pass for already-present subviews
+  ['medicines', 'services', 'dialysis', 'investigation', 'payment', 'discharge'].forEach(id => {
+    reorderPatientCard(document.getElementById('ipd-subview-' + id), window.__arvionCurrentIpdPatient || {});
+  });
+  window.ArvionIpdSync = (p = {}) => {
+    window.__arvionCurrentIpdPatient = p;
+    ['medicines', 'services', 'dialysis', 'investigation', 'payment', 'discharge'].forEach(id => {
+      reorderPatientCard(document.getElementById('ipd-subview-' + id), p);
+    });
+  };
 })();
 </script>
 </body>
