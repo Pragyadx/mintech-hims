@@ -14325,7 +14325,7 @@ function handleSaveBed(e) {
     document.getElementById("form-add-bed").reset();
     closeAddBedModal();
     loadBedsData();
-    
+
     window.ArvionAdmin?.renderAdminBedsSection({ source: 'bed-added' });
 }
 
@@ -24504,5 +24504,50 @@ function tpain(u0 = dunits()[0]) {
 <script src="/js/lab.js"></script>
 <script src="js/pharmacy.js"></script>
 <script src="js/admin.js"></script>
+<script>
+(() => {
+  const IPD_ORDER = [
+    ['registration', 'Registrations'], ['medicines', 'Medicines'], ['services', 'Services'],
+    ['investigation', 'Investigation'], ['dialysis', 'Dialysis'], ['payment', 'Payment'],
+    ['ot', 'O.T.'], ['discharge', 'Discharge'], ['billing', 'Billing'], ['file', 'File'], ['mis', 'MIS']
+  ];
+  const FIELDS = ['ipdNo', 'uhid', 'name', 'phone', 'place', 'genderAge', 'consultant', 'bed', 'admissionDate', 'panel'];
+  const host = document.querySelector('#tab-ipd, #tab-doc-ipd');
+  if (!host) return;
+
+  // 1. Number sub-tabs & reorder to reference sequence
+  const nav = host.querySelector('[role="tablist"], .ipd-tabs, .sub-tabs') || host;
+  const btns = [...nav.querySelectorAll('button[data-ipd-tab], [onclick*="ipd"]')];
+  IPD_ORDER.forEach(([key, label], i) => {
+    const b = btns.find(el => (el.dataset.ipdTab || el.textContent).toLowerCase().includes(key.replace('.', '')));
+    if (!b) return;
+    b.textContent = `${i + 1}. ${label}`;
+    nav.appendChild(b);
+  });
+
+  // 2. Shared 10-column patient strip (read-only on non-registration tabs)
+  let strip = document.getElementById('arvion-ipd-strip');
+  if (!strip) {
+    strip = document.createElement('div');
+    strip.id = 'arvion-ipd-strip';
+    strip.style.cssText = 'display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;padding:8px;margin:8px 0;background:#f4fbf9;border:1px solid #cce3de;border-radius:8px;font-size:12px;';
+    strip.innerHTML = FIELDS.map(k => `<div data-k="${k}"><b>${k}</b><div>--</div></div>`).join('');
+    (nav.nextElementSibling || nav).before(strip);
+  }
+
+  const syncStrip = (p = {}) => {
+    const isReg = !!(document.getElementById('ipd-reg-form')?.offsetParent || location.hash.includes('reg'));
+    strip.style.display = isReg ? 'none' : 'grid';
+    FIELDS.forEach(k => {
+      const el = strip.querySelector(`[data-k="${k}"] div`);
+      if (el) el.textContent = p[k] || '--';
+    });
+  };
+  window.ArvionIpdSync = syncStrip;
+
+  // 3. Remove legacy inline O.T. block (keep placeholder empty for new OT)
+  document.querySelectorAll('#tab-ipd-ot, [data-ipd-section="ot"], #ipd-ot-panel').forEach(el => el.remove());
+})();
+</script>
 </body>
 </html>
