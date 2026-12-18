@@ -24606,15 +24606,120 @@ function tpain(u0 = dunits()[0]) {
     });
   };
 
-  // 4. Cleanly suppress legacy OT content inside #ipd-subview-ot
+    // 4. Mount Arvion OT Logbook inside #ipd-subview-ot (hides legacy children)
   const otView = document.getElementById('ipd-subview-ot');
-  if (otView && !document.getElementById('arvion-ot-placeholder')) {
+  if (otView && !document.getElementById('arvion-ot-app')) {
     [...otView.children].forEach(ch => { ch.style.display = 'none'; });
-    const ph = document.createElement('div');
-    ph.id = 'arvion-ot-placeholder';
-    ph.style.cssText = 'background:#ffffff;border:1px dashed #99f6e4;border-radius:8px;padding:24px;text-align:center;color:#0f766e;font-size:13px;';
-    ph.innerHTML = '<strong>7. O.T. Module Ready</strong><div style="margin-top:6px;color:#64748b;">Legacy Operation Record is hidden. Ready to build the new OT workflow here.</div>';
-    otView.appendChild(ph);
+
+    const KEY = 'arvion_ot_cases_v1';
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+    const save = d => localStorage.setItem(KEY, JSON.stringify(d));
+    let rows = load(), editId = null;
+
+    const app = document.createElement('div');
+    app.id = 'arvion-ot-app';
+    app.innerHTML = `
+      <style>
+        #arvion-ot-app{--t:#0f766e;--c:#f7f3ea;--w:#fffdf8;--b:#5c3d2e;--y:#eab308;color:var(--b)}
+        #arvion-ot-app .ot-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--t);color:#fff;padding:12px 16px;border-radius:10px}
+        #arvion-ot-app .ot-btn{border:1px solid transparent;border-radius:7px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:12px}
+        #arvion-ot-app .ot-y{background:var(--y);color:#2b1d14}
+        #arvion-ot-app .ot-g{background:#fff;color:var(--t)}
+        #arvion-ot-app .ot-d{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
+        #arvion-ot-app .ot-box{background:var(--w);border:1px solid #d6c7b2;border-radius:10px;padding:14px;margin-top:12px}
+        #arvion-ot-app .ot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+        #arvion-ot-app label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--b)}
+        #arvion-ot-app input,#arvion-ot-app select,#arvion-ot-app textarea{border:1px solid #cbb9a1;background:#fff;color:#1f2937;border-radius:6px;padding:6px 8px;font-size:12px}
+        #arvion-ot-app .ot-sec{margin-top:12px;padding-top:10px;border-top:1px dashed #cbb9a1;font-size:12px;font-weight:700;color:var(--t)}
+        #arvion-ot-app .ot-phase{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-top:8px}
+        #arvion-ot-app table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+        #arvion-ot-app th,#arvion-ot-app td{padding:8px;border-bottom:1px solid #e6dccb;text-align:left}
+        #arvion-ot-app th{background:var(--c);color:var(--t)}
+      </style>
+      <div class="ot-bar">
+        <div><b>OT Logbook</b> <span style="opacity:.85;font-size:12px">• Surgical cases &amp; phases</span></div>
+        <div style="display:flex;gap:8px">
+          <input id="ot-q" placeholder="Search case / surgeon..." style="width:190px">
+          <button type="button" class="ot-btn ot-y" id="ot-toggle">+ Schedule Surgery</button>
+        </div>
+      </div>
+      <form id="ot-form" class="ot-box" style="display:none">
+        <div class="ot-grid">
+          <label>Surgery Date<input type="date" name="date" required></label>
+          <label>In Time<input type="time" name="inTime"></label>
+          <label>Out Time<input type="time" name="outTime"></label>
+          <label>Theater Unit<input name="room" placeholder="Suite A / Room 2"></label>
+          <label>Procedure<input name="proc" placeholder="Lap Chole" required></label>
+          <label>Specialty<input name="dept" placeholder="General Surgery"></label>
+          <label>Lead Surgeon<input name="surgeon" placeholder="Dr. Name"></label>
+          <label>Anesthesia<input name="anes" placeholder="Spinal / General"></label>
+          <label>Care Team<input name="team" placeholder="Assistants & nurses"></label>
+          <label>Air &amp; Sterility<input name="air" placeholder="HEPA / Autoclave"></label>
+          <label>Gear Check<select name="gear"><option>Ready</option><option>Pending</option><option>Hold</option></select></label>
+          <label>Case Status<select name="status"><option>Planned</option><option>In Progress</option><option>Completed</option></select></label>
+        </div>
+        <div class="ot-grid" style="margin-top:10px">
+          <label>Pre-Op Finding<textarea name="pre" rows="2"></textarea></label>
+          <label>Blood Loss (ml)<input name="loss" placeholder="e.g. 120 ml"></label>
+          <label>Post-Op Care<textarea name="post" rows="2"></textarea></label>
+          <label>Case Notes<textarea name="notes" rows="2"></textarea></label>
+        </div>
+        <div class="ot-sec">Operative Phases <button type="button" class="ot-btn ot-g" id="ot-add-phase" style="margin-left:8px">+ Add Phase</button></div>
+        <div id="ot-phases"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+          <button type="button" class="ot-btn ot-g" id="ot-cancel">Cancel</button>
+          <button type="submit" class="ot-btn ot-y" id="ot-save">Save Case</button>
+        </div>
+      </form>
+      <div class="ot-box">
+        <table><thead><tr><th>#</th><th>Date</th><th>Procedure</th><th>Unit</th><th>Surgeon</th><th>Status</th><th>Phases</th><th>Actions</th></tr></thead><tbody id="ot-body"></tbody></table>
+      </div>`;
+    otView.appendChild(app);
+
+    const $ = s => app.querySelector(s);
+    const phasesBox = $('#ot-phases'), form = $('#ot-form');
+    const addPhaseRow = (t = '', d = '') => {
+      const r = document.createElement('div');
+      r.className = 'ot-phase';
+      r.innerHTML = `<input class="p-t" placeholder="Phase Name" value="${t}"><input class="p-d" placeholder="Action Note" value="${d}"><button type="button" class="ot-btn ot-d">Remove</button>`;
+      r.querySelector('button').onclick = () => r.remove();
+      phasesBox.appendChild(r);
+    };
+    const render = () => {
+      const q = ($('#ot-q').value || '').toLowerCase();
+      const list = rows.filter(x => !q || `${x.proc} ${x.surgeon} ${x.room} ${x.status}`.toLowerCase().includes(q));
+      $('#ot-body').innerHTML = list.length ? list.map((x, i) => `
+        <tr><td>${i + 1}</td><td>${x.date || '--'}</td><td><b>${x.proc}</b></td><td>${x.room || '--'}</td><td>${x.surgeon || '--'}</td><td>${x.status}</td><td>${(x.phases || []).length}</td>
+        <td><button type="button" class="ot-btn ot-g" data-e="${x.id}">Edit</button> <button type="button" class="ot-btn ot-d" data-x="${x.id}">Del</button></td></tr>`).join('')
+        : `<tr><td colspan="8" style="text-align:center;color:#78716c;padding:18px">No surgeries logged yet. Click + Schedule Surgery.</td></tr>`;
+    };
+    const openForm = (item = null) => {
+      form.reset(); phasesBox.innerHTML = ''; editId = item ? item.id : null;
+      if (item) {
+        Object.entries(item).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; });
+        (item.phases || []).forEach(p => addPhaseRow(p.title, p.detail));
+      } else addPhaseRow();
+      form.style.display = 'block';
+    };
+    $('#ot-toggle').onclick = () => openForm();
+    $('#ot-cancel').onclick = () => { form.style.display = 'none'; };
+    $('#ot-add-phase').onclick = () => addPhaseRow();
+    $('#ot-q').oninput = render;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.phases = [...phasesBox.querySelectorAll('.ot-phase')].map(r => ({ title: r.querySelector('.p-t').value.trim(), detail: r.querySelector('.p-d').value.trim() })).filter(p => p.title || p.detail);
+      data.id = editId || Date.now();
+      rows = editId ? rows.map(r => r.id === editId ? data : r) : [data, ...rows];
+      save(rows); form.style.display = 'none'; render();
+    };
+    $('#ot-body').onclick = e => {
+      const id = Number(e.target.dataset.e || e.target.dataset.x);
+      if (!id) return;
+      if (e.target.dataset.e) openForm(rows.find(r => r.id === id));
+      else { rows = rows.filter(r => r.id !== id); save(rows); render(); }
+    };
+    render();
   }
 
   // 5. Sync on tab switch
