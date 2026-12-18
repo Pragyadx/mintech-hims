@@ -24506,38 +24506,46 @@ function tpain(u0 = dunits()[0]) {
 <script src="js/admin.js"></script>
 <script>
 (() => {
-  const IPD_ORDER = [
+  const ORDER = [
     ['registration', 'Registrations'], ['medicines', 'Medicines'], ['services', 'Services'],
     ['investigation', 'Investigation'], ['dialysis', 'Dialysis'], ['payment', 'Payment'],
     ['ot', 'O.T.'], ['discharge', 'Discharge'], ['billing', 'Billing'], ['file', 'File'], ['mis', 'MIS']
   ];
   const FIELDS = ['ipdNo', 'uhid', 'name', 'phone', 'place', 'genderAge', 'consultant', 'bed', 'admissionDate', 'panel'];
-  const host = document.querySelector('#tab-ipd, #tab-doc-ipd');
-  if (!host) return;
 
-  // 1. Number sub-tabs & reorder to reference sequence
-  const nav = host.querySelector('[role="tablist"], .ipd-tabs, .sub-tabs') || host;
-  const btns = [...nav.querySelectorAll('button[data-ipd-tab], [onclick*="ipd"]')];
-  IPD_ORDER.forEach(([key, label], i) => {
-    const b = btns.find(el => (el.dataset.ipdTab || el.textContent).toLowerCase().includes(key.replace('.', '')));
+  const btns = [...document.querySelectorAll('button.ipd-sub-btn')];
+  const bar = btns[0]?.parentElement;
+  if (!bar) return;
+
+  // 1. Number & reorder IPD sub-tabs (preserve icons if present)
+  ORDER.forEach(([key, label], i) => {
+    const clean = key.replace('.', '');
+    const b = btns.find(el => (el.textContent || '').toLowerCase().replace(/\./g, '').includes(clean));
     if (!b) return;
-    b.textContent = `${i + 1}. ${label}`;
-    nav.appendChild(b);
+    const icon = b.querySelector('i,svg');
+    b.textContent = '';
+    if (icon) b.appendChild(icon);
+    b.append(` ${i + 1}. ${label}`);
+    bar.appendChild(b);
   });
 
-  // 2. Shared 10-column patient strip (read-only on non-registration tabs)
+  // 2. Shared 10-column read-only patient strip (hidden on Registrations)
   let strip = document.getElementById('arvion-ipd-strip');
   if (!strip) {
     strip = document.createElement('div');
     strip.id = 'arvion-ipd-strip';
     strip.style.cssText = 'display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;padding:8px;margin:8px 0;background:#f4fbf9;border:1px solid #cce3de;border-radius:8px;font-size:12px;';
     strip.innerHTML = FIELDS.map(k => `<div data-k="${k}"><b>${k}</b><div>--</div></div>`).join('');
-    (nav.nextElementSibling || nav).before(strip);
+    bar.insertAdjacentElement('afterend', strip);
   }
 
+  const isRegActive = () => {
+    const regBtn = btns.find(b => /registrations?/i.test(b.textContent));
+    return !!(regBtn && regBtn.classList.contains('ipd-sub-active'));
+  };
+
   const syncStrip = (p = {}) => {
-    const isReg = !!(document.getElementById('ipd-reg-form')?.offsetParent || location.hash.includes('reg'));
-    strip.style.display = isReg ? 'none' : 'grid';
+    strip.style.display = isRegActive() ? 'none' : 'grid';
     FIELDS.forEach(k => {
       const el = strip.querySelector(`[data-k="${k}"] div`);
       if (el) el.textContent = p[k] || '--';
@@ -24545,8 +24553,25 @@ function tpain(u0 = dunits()[0]) {
   };
   window.ArvionIpdSync = syncStrip;
 
-  // 3. Remove legacy inline O.T. block (keep placeholder empty for new OT)
-  document.querySelectorAll('#tab-ipd-ot, [data-ipd-section="ot"], #ipd-ot-panel').forEach(el => el.remove());
+  // Keep visibility synced when switching IPD sub-tabs
+  if (typeof window.switchIpdSubView === 'function' && !window.switchIpdSubView._arvionWrapped) {
+    const origSwitch = window.switchIpdSubView;
+    window.switchIpdSubView = function(...args) {
+      const res = origSwitch.apply(this, args);
+      syncStrip(window.__arvionCurrentIpdPatient || {});
+      return res;
+    };
+    window.switchIpdSubView._arvionWrapped = true;
+  }
+  bar.addEventListener('click', () => setTimeout(() => syncStrip(window.__arvionCurrentIpdPatient || {}), 0));
+  syncStrip(window.__arvionCurrentIpdPatient || {});
+
+  // 3. Hide/clear legacy inline O.T. card/panel without touching the tab button
+  const otHeading = [...document.querySelectorAll('h1,h2,h3,h4,div,span')].find(
+    el => el.children.length === 0 && /ipd details for operation\s*&\s*surgical notes/i.test(el.textContent || '')
+  );
+  const otPanel = otHeading?.closest('.card,.panel,.box,section') || otHeading?.parentElement?.parentElement;
+  if (otPanel && !otPanel.contains(bar)) otPanel.style.display = 'none';
 })();
 </script>
 </body>
