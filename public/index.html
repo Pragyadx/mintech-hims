@@ -24816,14 +24816,14 @@ function tpain(u0 = dunits()[0]) {
   <div class="ds-card"><div class="ds-h">Hospital Course &amp; Specialist Notes</div><textarea id="f-course" rows="2" placeholder="Day-by-day summary..."></textarea><textarea id="f-consults" rows="2" style="margin-top:6px" placeholder="Consultations..."></textarea></div>
 
   <div class="ds-card ds-lock">
-    <div class="ds-h">Doctor Progress Feed (Locked — Read Only) <span style="font-size:11px;font-weight:600">Synced from Doctor end</span></div>
+    <div class="ds-h">Doctor Progress Feed <span style="font-size:11px;font-weight:600">Synced from Doctor end</span></div>
     <div id="ds-doc-feed" style="font-size:12px"></div>
   </div>
 
   <div class="ds-card"><div class="ds-h">In-Hospital Treatment</div><textarea id="f-treatment" rows="2" placeholder="Key medicines given during stay..."></textarea></div>
 
   <div class="ds-card">
-    <div class="ds-h">Take-Home Medicines (Pharmacy Synced) <button type="button" class="ds-btn ds-w" id="ds-add-rx">+ Add Medicine</button></div>
+    <div class="ds-h">Take-Home Medicines <button type="button" class="ds-btn ds-w" id="ds-add-rx">+ Add Medicine</button></div>
     <div id="ds-rx-rows"></div>
   </div>
 
@@ -24867,7 +24867,7 @@ function tpain(u0 = dunits()[0]) {
     const list = readJ(DOC_KEY, []);
     $('#ds-doc-feed').innerHTML = list.length
       ? list.map(n => `<div style="padding:6px 0;border-bottom:1px solid #e6dccb"><b>${n.doctor}</b> <span style="color:#0f766e">[${n.dept}]</span> <span style="color:#78716c;font-size:11px">${n.time || ''}</span><div>${n.note}</div></div>`).join('')
-      : '<div style="color:#78716c">No doctor progress entries yet. Push via <code>ArvionDoctorFeed.push(...)</code>.</div>';
+      : '<div style="color:#78716c">No doctor progress notes recorded yet.</div>';
   }
 
   function renderRx() {
@@ -24882,7 +24882,7 @@ function tpain(u0 = dunits()[0]) {
         <input data-k="route" placeholder="Route" value="${m.route || 'Oral'}">
         <input data-k="note" placeholder="Instruction" value="${m.note || ''}">
         <button type="button" class="ds-btn ds-d rx-del">✕</button>
-      </div>`).join('') : '<div style="font-size:12px;color:#78716c">No medicines synced yet. Click + Add Medicine or push from Pharmacy.</div>';
+      </div>`).join('') : '<div style="font-size:12px;color:#78716c">No medicines added yet.</div>';
     box.querySelectorAll('.rx-row').forEach(row => {
       const idx = Number(row.dataset.i);
       row.querySelectorAll('input').forEach(inp => inp.oninput = () => { rx[idx][inp.dataset.k] = inp.value; writeJ(RX_KEY, rx); });
