@@ -1714,7 +1714,8 @@
           <td style="padding: 9px 12px; text-align: right;">₹${remaining.toFixed(2)}</td>
           <td style="padding: 9px 12px;">${refType}</td>
           <td style="padding: 9px 12px;"><span style="background: #f1f5f9; padding: 2px 6px; border-radius: 3px; font-size: 11px;">${refMode}</span></td>
-          <td style="padding: 9px 12px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${reason}">${reason}</td>
+          <td style="padding: 9px 12px; max-width: 140px; 
+          ; text-overflow: ellipsis; white-space: nowrap;" title="${reason}">${reason}</td>
           <td style="padding: 9px 12px; text-align: center;">
             <span style="background: ${status === 'Processed' ? '#dcfce7; color: #166534;' : '#fef9c3; color: #854d0e;'} padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600;">${status}</span>
           </td>
