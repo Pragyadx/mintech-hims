@@ -1915,6 +1915,8 @@ if (cleanId === 'dashboard') {
     localStorage.setItem('hospital_master_profile', JSON.stringify(profile));
     toggleAdminProfileEdit();
     loadDashboardMetrics();
+    window.ArvionAdmin?.renderAdminDashboard({ source: 'profile-save' });
+
   };
 
   // Load metrics and populate master admin personal info
