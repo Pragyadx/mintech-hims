@@ -221,31 +221,146 @@ window.saveMedicineEntry = function (e) {
 };
 
 function renderNewMedicineSubTab() {
-  return `${renderPosDrawer()}
-    <form onsubmit="saveMedicineEntry(event)" style="${phCard}">
-      <div style="font-weight:700;color:#134e4a;margin-bottom:10px;">Medicine Basics</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
-        <input name="medName" required placeholder="Medicine Name" style="${phInp}">
-        <select name="medForm" style="${phInp}"><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Ointment</option><option>Drops</option></select>
-        <input name="packSize" placeholder="Pack (e.g. 10 Tabs)" style="${phInp}">
-        <input name="maker" placeholder="Manufacturer" style="${phInp}">
-        <input name="shelf" placeholder="Rack / Shelf" style="${phInp}">
-        <input name="unit" placeholder="Unit (Strip / Bottle)" style="${phInp}">
+  const phInp = 'width:100%;padding:8px 10px;border:1px solid #fde68a;border-radius:7px;background:#fff;box-sizing:border-box;';
+  const phBtn = (bg, fg) => `padding:8px 16px;border-radius:7px;border:none;background:${bg};color:${fg};font-weight:600;cursor:pointer;`;
+
+  return `
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <button id="btn-med-mode-single" type="button" onclick="setMedAddMode('single')"
+        style="padding:7px 14px;border-radius:8px;border:1px solid #134e4a;background:#134e4a;color:#faf8f5;font-weight:600;cursor:pointer;">
+        + Add Single Medicine
+      </button>
+      <button id="btn-med-mode-bulk" type="button" onclick="setMedAddMode('bulk')"
+        style="padding:7px 14px;border-radius:8px;border:1px solid #fde68a;background:#fef3c7;color:#78350f;font-weight:600;cursor:pointer;">
+        ++ Add Multiple Medicines
+      </button>
+    </div>
+
+    <!-- Bulk Add Panel -->
+    <div id="med-bulk-wrap" style="display:none;background:#faf8f5;border:1px solid #fde68a;border-radius:10px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="color:#134e4a;">Bulk Medicine Entry</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="addBulkMedRow()"
+            style="padding:6px 12px;border-radius:6px;border:1px solid #fde68a;background:#fef3c7;color:#78350f;font-weight:600;cursor:pointer;">
+            + Add Row
+          </button>
+          <button type="button" onclick="saveBulkMedicines()"
+            style="padding:6px 14px;border-radius:6px;border:none;background:#134e4a;color:#faf8f5;font-weight:600;cursor:pointer;">
+            Save All Medicines
+          </button>
+        </div>
       </div>
-      <div style="font-weight:700;color:#134e4a;margin-bottom:10px;">Pricing, Tax & Stock</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
-        <input name="mrp" type="number" step="0.01" placeholder="MRP" style="${phInp}">
-        <input name="cost" type="number" step="0.01" placeholder="Buy Rate" style="${phInp}">
-        <input name="gst" type="number" value="12" placeholder="GST %" style="${phInp}">
-        <input name="stock" type="number" placeholder="Opening Qty" style="${phInp}">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="background:#fef3c7;color:#78350f;text-align:left;">
+              <th style="padding:8px;">Medicine Name*</th>
+              <th style="padding:8px;">Type</th>
+              <th style="padding:8px;">Pack</th>
+              <th style="padding:8px;">MRP</th>
+              <th style="padding:8px;">Buy Rate</th>
+              <th style="padding:8px;">GST %</th>
+              <th style="padding:8px;">Opening Qty</th>
+              <th style="padding:8px;width:48px;">Del</th>
+            </tr>
+          </thead>
+          <tbody id="med-bulk-tbody"></tbody>
+        </table>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <input name="salt" placeholder="Composition / Salt" style="${phInp}max-width:340px;">
-        <label style="color:#78350f;font-size:13px;"><input type="checkbox" name="rx"> Prescription Only</label>
-        <button type="submit" style="${phBtn("#134e4a","#faf8f5")}">Save Medicine</button>
-      </div>
-    </form>`;
+    </div>
+
+    <!-- Single Medicine Form -->
+    <div id="med-single-wrap">
+      <form onsubmit="saveMedicineEntry(event)" style="display:flex;flex-direction:column;gap:12px;background:#faf8f5;border:1px solid #fde68a;border-radius:10px;padding:16px;">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
+          <input name="name" required placeholder="Medicine Name" style="${phInp}">
+          <select name="form" style="${phInp}">
+            <option>Tablet</option><option>Syrup</option><option>Capsule</option>
+            <option>Injection</option><option>Ointment</option><option>Drops</option>
+          </select>
+          <input name="pack" placeholder="Pack (e.g. 10 Tabs)" style="${phInp}">
+          <input name="maker" placeholder="Manufacturer" style="${phInp}">
+          <input name="rack" placeholder="Rack / Shelf" style="${phInp}">
+          <input name="unit" placeholder="Unit (Strip / Bottle)" style="${phInp}">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+          <input name="mrp" type="number" step="0.01" placeholder="MRP" style="${phInp}">
+          <input name="cost" type="number" step="0.01" placeholder="Buy Rate" style="${phInp}">
+          <input name="gst" type="number" value="12" placeholder="GST %" style="${phInp}">
+          <input name="stock" type="number" placeholder="Opening Qty" style="${phInp}">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <input name="salt" placeholder="Composition / Salt" style="${phInp}max-width:340px;">
+          <label style="color:#78350f;font-size:13px;"><input type="checkbox" name="rx"> Prescription Only</label>
+          <button type="submit" style="${phBtn('#134e4a','#faf8f5')}">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+  `;
 }
+
+window.MED_ADD_MODE = window.MED_ADD_MODE || 'single';
+window.setMedAddMode = function(mode) {
+  window.MED_ADD_MODE = mode;
+  const singleEl = document.getElementById('med-single-wrap');
+  const bulkEl = document.getElementById('med-bulk-wrap');
+  const b1 = document.getElementById('btn-med-mode-single');
+  const b2 = document.getElementById('btn-med-mode-bulk');
+  if (!singleEl || !bulkEl) return;
+  const isSingle = mode === 'single';
+  singleEl.style.display = isSingle ? 'block' : 'none';
+  bulkEl.style.display = isSingle ? 'none' : 'block';
+  if (b1 && b2) {
+    b1.style.background = isSingle ? '#134e4a' : '#fef3c7';
+    b1.style.color = isSingle ? '#faf8f5' : '#78350f';
+    b2.style.background = !isSingle ? '#134e4a' : '#fef3c7';
+    b2.style.color = !isSingle ? '#faf8f5' : '#78350f';
+  }
+  if (!isSingle && !document.querySelector('#med-bulk-tbody tr')) {
+    window.addBulkMedRow(); window.addBulkMedRow(); window.addBulkMedRow();
+  }
+};
+
+window.addBulkMedRow = function() {
+  const tb = document.getElementById('med-bulk-tbody');
+  if (!tb) return;
+  const tr = document.createElement('tr');
+  tr.style.borderBottom = '1px solid #fde68a';
+  tr.innerHTML = `
+    <td style="padding:6px;"><input class="bm-name" placeholder="Medicine Name*" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;"><select class="bm-form" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"><option>Tablet</option><option>Syrup</option><option>Capsule</option><option>Injection</option><option>Ointment</option><option>Drops</option></select></td>
+    <td style="padding:6px;"><input class="bm-pack" placeholder="e.g. 10 Tabs" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;"><input class="bm-mrp" type="number" step="0.01" placeholder="MRP" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;"><input class="bm-cost" type="number" step="0.01" placeholder="Buy Rate" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;"><input class="bm-gst" type="number" value="12" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;"><input class="bm-stock" type="number" value="0" style="width:100%;padding:6px;border:1px solid #fde68a;border-radius:6px;background:#fff;"></td>
+    <td style="padding:6px;text-align:center;"><button type="button" onclick="this.closest('tr').remove()" style="background:#fef3c7;color:#78350f;border:1px solid #fde68a;border-radius:6px;padding:4px 8px;cursor:pointer;">✕</button></td>
+  `;
+  tb.appendChild(tr);
+};
+
+window.saveBulkMedicines = function() {
+  const rows = [...document.querySelectorAll('#med-bulk-tbody tr')];
+  const items = rows.map(r => ({
+    name: r.querySelector('.bm-name').value.trim(),
+    form: r.querySelector('.bm-form').value,
+    pack: r.querySelector('.bm-pack').value.trim(),
+    mrp: parseFloat(r.querySelector('.bm-mrp').value) || 0,
+    cost: parseFloat(r.querySelector('.bm-cost').value) || 0,
+    gst: parseFloat(r.querySelector('.bm-gst').value) || 0,
+    stock: parseInt(r.querySelector('.bm-stock').value, 10) || 0,
+    rx: 'OTC'
+  })).filter(x => x.name);
+  if (!items.length) return alert('Enter at least 1 medicine name.');
+  if (typeof PH_STATE !== 'undefined' && Array.isArray(PH_STATE.medicines)) {
+    PH_STATE.medicines.push(...items);
+  }
+  alert(`${items.length} medicine(s) added.`);
+  if (typeof openPharmaSection === 'function') openPharmaSection(1);
+};
+
+
 PH_STATE.q = PH_STATE.q || ""; PH_STATE.per = PH_STATE.per || 10; PH_STATE.page = PH_STATE.page || 1;
 PH_STATE.modal = PH_STATE.modal || null; PH_STATE.dupQ = PH_STATE.dupQ || ""; PH_STATE.dupSel = PH_STATE.dupSel || [];
 
