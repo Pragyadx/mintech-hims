@@ -14274,6 +14274,7 @@ async function dischargeIpdPatientPrompt(ipdNumber) {
     if (typeof openBillingView === 'function') {
       openBillingView('beds-management');
     }
+    window.ArvionAdmin?.renderAdminBedsSection({ source: 'bed-management' });
   };
   let hospitalBedsMaster = [];
 let activeAdmissionsCache = [];
@@ -14324,6 +14325,8 @@ function handleSaveBed(e) {
     document.getElementById("form-add-bed").reset();
     closeAddBedModal();
     loadBedsData();
+    
+    window.ArvionAdmin?.renderAdminBedsSection({ source: 'bed-added' });
 }
 
 async function loadBedsData() {
