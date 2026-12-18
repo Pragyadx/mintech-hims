@@ -174,6 +174,27 @@
   ADMIN_STATE.lastSyncAt = new Date().toISOString();
   ArvionBus.emit('arvion:admin-sync', { view: 'dashboard', ...payload });
 }
+const SA_TABS_HTML = `
+<section id="tab-sa-fees" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-invoices" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-accounts" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-labs" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-pharmacy" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-abha" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-nhcx" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-reports" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      <section id="tab-sa-settings" class="tab-content" style="display:none;padding:24px 28px;"></section>
+      `;
+
+  function renderAdminSaTabs(payload = {}) {
+  const mount = ensureMount('arvion-sa-tabs-mount');
+  if (!mount) return;
+  if (!mount.dataset.hydrated) {
+    mount.innerHTML = SA_TABS_HTML;
+    mount.dataset.hydrated = '1';
+  }
+  if (payload.tab === 'sa-fees') notifyTariffChange({ source: 'sa-fees' });
+}
 
   function renderAdminIpdSection(payload = {}) {
     const mount = ensureMount('tab-ipd') || ensureMount('tab-doc-ipd');
@@ -200,9 +221,11 @@
     renderAdminDashboard,
     renderAdminIpdSection,
     renderAdminBedsSection,
-    notifyTariffChange
+    notifyTariffChange,
+    renderAdminSaTabs
   };
   document.addEventListener('DOMContentLoaded', () => {
   renderAdminDashboard({ source: 'init' });
+  renderAdminSaTabs({ source: 'init' });
 });
 })();
