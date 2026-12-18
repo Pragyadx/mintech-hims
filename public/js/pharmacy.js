@@ -558,7 +558,7 @@ window.openPharmaSection = function (idx) {
     return;
   }
     if (idx === 6) {
-    renderBuyingStock();
+    renderBuyingMedicine();
     return;
   }
     if (idx === 7) {
@@ -2113,7 +2113,7 @@ function renderAbhaCards() {
   host.innerHTML = `<div style="background:#faf8f5;color:#134e4a;padding:16px;border-radius:12px;font-family:sans-serif">${topBar}${body}</div>`;
 }
 const BS_STATE = { tab: "add", q: "", st: "all", editId: null, items: [], orders: [], bills: [] };
-const bsAct = (fn) => { fn(BS_STATE); renderBuyingStock(); };
+const bsAct = (fn) => { fn(BS_STATE); renderBuyingMedicine(); };
 const bsV = (id) => (document.getElementById(id)?.value || "").trim();
 const bsN = (id) => Number(bsV(id)) || 0;
 const bsRs = (n) => "₹" + (Number(n) || 0).toFixed(2);
@@ -2130,7 +2130,7 @@ function bsAddItem() {
     exp: bsV("bs-i-exp") || "-", qty, free: bsN("bs-i-free"), mrp: bsN("bs-i-mrp"),
     rate, discPct: bsN("bs-i-disc"), gstPct: bsN("bs-i-gst"), gross, disc, gst, total: sub + gst
   });
-  renderBuyingStock();
+  renderBuyingMedicine();
 }
 
 function bsSaveBill() {
@@ -2146,7 +2146,7 @@ function bsSaveBill() {
   });
   BS_STATE.items = [];
   BS_STATE.tab = "hist";
-  renderBuyingStock();
+  renderBuyingMedicine();
 }
 
 function bsAddOrder() {
@@ -2159,7 +2159,7 @@ function bsAddOrder() {
     sup, med, qty, rate, discPct: bsN("bo-disc"), gstPct: bsN("bo-gst"),
     total, date: bsV("bo-date") || bsToday(), due: bsV("bo-due") || "-", status: "Open"
   });
-  renderBuyingStock();
+  renderBuyingMedicine();
 }
 
 function bsSaveOrderEdit(id) {
@@ -2170,7 +2170,7 @@ function bsSaveOrderEdit(id) {
   o.rate = bsN(`boe-r-${id}`) || o.rate;
   o.total = Math.max(0, o.qty * o.rate * (1 - o.discPct / 100)) * (1 + o.gstPct / 100);
   BS_STATE.editId = null;
-  renderBuyingStock();
+  renderBuyingMedicine();
 }
 
 function bsReceiveOrder(id) {
@@ -2182,10 +2182,10 @@ function bsReceiveOrder(id) {
     billNo: o.poNo, trn: "-", sup: o.sup, total: o.total, remarks: "Received from Order List",
     by: (typeof cbStaff === "function" ? cbStaff() : "Staff"), entry: bsToday()
   });
-  renderBuyingStock();
+  renderBuyingMedicine();
 }
 
-function renderBuyingStock() {
+function renderBuyingMedicine() {
   const host = document.getElementById("pharma-stage") || document.body;
   const s = BS_STATE, q = s.q.toLowerCase();
   const hit = (...v) => !q || v.join(" ").toLowerCase().includes(q);
@@ -2198,7 +2198,7 @@ function renderBuyingStock() {
 
   const topBar = `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #fde68a">
     <div style="display:flex;gap:8px">${tabs}</div>
-    <input value="${s.q}" oninput="BS_STATE.q=this.value;renderBuyingStock()" placeholder="Search PO / supplier / item..." style="${inp}border-color:#f59e0b;min-width:190px">
+    <input value="${s.q}" oninput="BS_STATE.q=this.value;renderBuyingMedicine()" placeholder="Search PO / supplier / item..." style="${inp}border-color:#f59e0b;min-width:190px">
   </div>`;
 
   let body = "";
