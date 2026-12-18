@@ -24939,6 +24939,66 @@ function tpain(u0 = dunits()[0]) {
     writeJ(KEY, state);
     applyLock();
   };
+    const REG_KEY = 'arvion_discharged_list_v1';
+  const topBar = $('#arvion-ds-app .ds-top > div:last-child');
+  const regBtn = document.createElement('button');
+  regBtn.type = 'button';
+  regBtn.className = 'ds-btn ds-w';
+  regBtn.id = 'ds-toggle-reg';
+  regBtn.textContent = 'Discharged Patients';
+  topBar.prepend(regBtn);
+
+  const regBox = document.createElement('div');
+  regBox.id = 'ds-reg-panel';
+  regBox.className = 'ds-card';
+  regBox.style.cssText = 'display:none;border-color:#0f766e';
+  regBox.innerHTML = `
+    <div class="ds-h"><span>Discharged Registry</span><input id="reg-q" placeholder="Search IPD / name / UHID..." style="width:210px"></div>
+    <div style="overflow:auto">
+      <table><thead><tr><th>IPD</th><th>Patient</th><th>UHID</th><th>Sex</th><th>Phone</th><th>ABHA</th><th>Doctor</th><th>Admitted</th><th>Discharged</th><th>Type</th><th>Total</th><th>Paid</th><th>Due</th><th>Link</th></tr></thead><tbody id="reg-body"></tbody></table>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed #cbb9a1">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <input type="date" id="reg-from" style="width:auto"><input type="date" id="reg-to" style="width:auto">
+        <select id="reg-range" style="width:auto"><option value="all">All</option><option value="today">Today</option><option value="7d">7 Days</option></select>
+        <button type="button" class="ds-btn ds-w" id="reg-filter">Apply</button>
+      </div>
+      <button type="button" class="ds-btn ds-y" id="reg-csv">Export CSV</button>
+    </div>`;
+  $('#arvion-ds-app .ds-top').after(regBox);
+
+  const getReg = () => {
+    const saved = readJ(REG_KEY, []);
+    if (saved.length) return saved;
+    const seed = [{ ipd: state.ipd || 'IPD-01', name: state.name || 'Patient', uhid: state.uhid || '--', sex: '--', phone: '--', abha: '--', doc: state.signer || '--', adm: '--', dis: state.signedAt || new Date().toISOString().slice(0, 10), type: state.status, total: '0', paid: '0', due: '0', link: state.locked ? 'Synced' : 'Pending' }];
+    return state.diagnosis || state.signedAt ? seed : [];
+  };
+
+  const renderReg = () => {
+    const q = ($('#reg-q').value || '').toLowerCase(), f = $('#reg-from').value, t = $('#reg-to').value, rng = $('#reg-range').value;
+    const now = new Date(), cut = rng === 'today' ? now.toISOString().slice(0, 10) : rng === '7d' ? new Date(now - 6048e5).toISOString().slice(0, 10) : '';
+    const rows = getReg().filter(r => {
+      const hit = !q || Object.values(r).some(v => String(v).toLowerCase().includes(q));
+      const d = (r.dis || '').slice(0, 10);
+      return hit && (!f || d >= f) && (!t || d <= t) && (!cut || d >= cut);
+    });
+    $('#reg-body').innerHTML = rows.length ? rows.map(r => `<tr><td>${r.ipd}</td><td><b>${r.name}</b></td><td>${r.uhid}</td><td>${r.sex}</td><td>${r.phone}</td><td>${r.abha}</td><td>${r.doc}</td><td>${r.adm}</td><td>${r.dis}</td><td>${r.type}</td><td>${r.total}</td><td>${r.paid}</td><td>${r.due}</td><td>${r.link}</td></tr>`).join('')
+      : '<tr><td colspan="14" style="text-align:center;color:#78716c;padding:14px">No discharged records in range.</td></tr>';
+  };
+
+  regBtn.onclick = () => { regBox.style.display = regBox.style.display === 'none' ? 'block' : 'none'; renderReg(); };
+  ['#reg-q', '#reg-from', '#reg-to', '#reg-range'].forEach(s => $(s).oninput = renderReg);
+  $('#reg-filter').onclick = renderReg;
+  $('#reg-csv').onclick = () => {
+    const list = getReg();
+    const cols = Object.keys(list[0] || { ipd: '', name: '', dis: '' });
+    const csv = [cols.join(','), ...list.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'discharged-patients.csv';
+    a.click();
+  };
+  window.ArvionDischargedList = { set(list) { writeJ(REG_KEY, list || []); renderReg(); } };
 
   renderDocNotes();
   renderRx();
