@@ -24605,6 +24605,168 @@ function tpain(u0 = dunits()[0]) {
       grid.appendChild(el);
     });
   };
+  
+  // --- 1. Registrations (Arvion Custom Editable Layout) ---
+  (() => {
+    const host = document.getElementById('ipd-subview-registration');
+    if (!host || document.getElementById('arvion-reg-app')) return;
+    [...host.children].forEach(c => { if (c.id !== 'arvion-reg-app') c.style.display = 'none'; });
+
+    const KEY = 'arvion_ipd_admissions_v1';
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+    const write = d => localStorage.setItem(KEY, JSON.stringify(d));
+    let rows = read(), editId = null;
+
+    const app = document.createElement('div');
+    app.id = 'arvion-reg-app';
+    app.innerHTML = `
+      <style>
+        #arvion-reg-app{--t:#0f766e;--c:#f7f3ea;--w:#fffdf8;--b:#5c3d2e;--y:#eab308;color:var(--b);font-family:system-ui,sans-serif}
+        #arvion-reg-app .rg-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--t);color:#fff;padding:12px 16px;border-radius:10px}
+        #arvion-reg-app .rg-card{background:var(--w);border:1px solid #d6c7b2;border-radius:10px;padding:14px;margin-top:12px}
+        #arvion-reg-app .rg-h{font-size:13px;font-weight:700;color:var(--t);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #cbb9a1;padding-bottom:6px}
+        #arvion-reg-app .rg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+        #arvion-reg-app label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--b)}
+        #arvion-reg-app input,#arvion-reg-app select,#arvion-reg-app textarea{border:1px solid #cbb9a1;background:#fff;color:#1f2937;border-radius:6px;padding:6px 8px;font-size:12px}
+        #arvion-reg-app .rg-btn{border:1px solid transparent;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px}
+        #arvion-reg-app .rg-y{background:var(--y);color:#2b1d14}
+        #arvion-reg-app .rg-w{background:#fff;color:var(--t);border-color:#99f6e4}
+        #arvion-reg-app .rg-d{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
+        #arvion-reg-app table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+        #arvion-reg-app th,#arvion-reg-app td{padding:8px;border-bottom:1px solid #e6dccb;text-align:left}
+        #arvion-reg-app th{background:var(--c);color:var(--t)}
+      </style>
+      <div class="rg-bar">
+        <div><b>Patient Admission Desk</b> <span style="opacity:.85;font-size:12px">• Quick intake &amp; bed booking</span></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="rg-count" style="background:var(--c);color:var(--b);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700">0 Admitted</span>
+          <button type="button" class="rg-btn rg-w" id="rg-reset">Clear Form</button>
+        </div>
+      </div>
+
+      <form id="rg-form">
+        <div class="rg-card">
+          <div class="rg-h">1. Patient Profile &amp; Contact</div>
+          <div class="rg-g">
+            <label>Full Name *<input name="name" placeholder="Patient full name" required></label>
+            <label>Phone Number *<input name="phone" placeholder="10-digit mobile" required></label>
+            <label>Gender *<select name="gender" required><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></label>
+            <label>Date of Birth<input type="date" name="dob" id="rg-dob"></label>
+            <label>Age (Y / M / D) *<input name="age" id="rg-age" placeholder="e.g. 32Y" required></label>
+            <label>UHID / Patient ID<input name="uhid" placeholder="Auto if blank"></label>
+            <label>Blood Group<select name="blood"><option>NA</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></label>
+            <label>ABHA / Aadhaar (Optional)<input name="idNo" placeholder="12-digit / ABHA"></label>
+            <label>Father / Spouse / Guardian<input name="guardian" placeholder="Name"></label>
+            <label>Relation &amp; Emergency Phone<input name="gPhone" placeholder="e.g. Brother - 98..."></label>
+            <label>Current City / Address<input name="address" placeholder="Area, City"></label>
+            <label>Chief Reason / Symptoms *<input name="symptoms" placeholder="Primary complaint" required></label>
+          </div>
+        </div>
+
+        <div class="rg-card">
+          <div class="rg-h">2. Stay, Care Team &amp; Billing Mode</div>
+          <div class="rg-g">
+            <label>Admission Date &amp; Time<input type="datetime-local" name="admAt" id="rg-adm"></label>
+            <label>Department *<input name="dept" placeholder="Medicine / Ortho / Eye" required></label>
+            <label>Primary Doctor *<input name="doctor" placeholder="Dr. Name" required></label>
+            <label>Ward / Bed Group *<select name="ward"><option>General Ward</option><option>Semi-Private</option><option>Private Room</option><option>ICU</option><option>NICU / PICU</option><option>Emergency</option></select></label>
+            <label>Bed / Room No. *<input name="bed" placeholder="e.g. GW-102" required></label>
+            <label>Case Type<select name="caseType" id="rg-case"><option value="Planned">Planned</option><option value="Emergency">Emergency</option><option value="MLC">MLC (Medico-Legal)</option></select></label>
+            <label id="rg-mlc-wrap" style="display:none">MLC / FIR No.<input name="mlcNo" placeholder="Case / FIR number"></label>
+            <label>Billing Mode<select name="payMode" id="rg-pay"><option value="Self-Pay">Self-Pay (Cash)</option><option value="Cashless">Cashless / Insurance</option></select></label>
+            <label id="rg-tpa-wrap" style="display:none">Panel / TPA Name<input name="tpa" placeholder="TPA / PMJAY / ESI"></label>
+            <label id="rg-pol-wrap" style="display:none">Policy / Claim No.<input name="policy" placeholder="Policy or TID"></label>
+            <label>Advance Paid (₹)<input type="number" name="advance" value="0" min="0"></label>
+            <label>Credit Limit (₹)<input type="number" name="credit" value="0" min="0"></label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+            <button type="submit" class="rg-btn rg-y" id="rg-submit">Admit Patient</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="rg-card">
+        <div class="rg-h"><span>Live In-Patient List</span><input id="rg-q" placeholder="Search IPD / name / phone / bed..." style="width:220px"></div>
+        <div style="overflow:auto">
+          <table><thead><tr><th>IPD No.</th><th>UHID</th><th>Patient</th><th>Age/Sex</th><th>Phone</th><th>Bed</th><th>Doctor</th><th>Case</th><th>Advance</th><th>Actions</th></tr></thead><tbody id="rg-body"></tbody></table>
+        </div>
+      </div>`;
+    host.appendChild(app);
+
+    const $ = s => app.querySelector(s), form = $('#rg-form');
+    const toggleExtras = () => {
+      $('#rg-mlc-wrap').style.display = $('#rg-case').value === 'MLC' ? 'flex' : 'none';
+      const cashless = $('#rg-pay').value === 'Cashless';
+      $('#rg-tpa-wrap').style.display = cashless ? 'flex' : 'none';
+      $('#rg-pol-wrap').style.display = cashless ? 'flex' : 'none';
+    };
+    $('#rg-case').onchange = toggleExtras;
+    $('#rg-pay').onchange = toggleExtras;
+    $('#rg-dob').onchange = e => {
+      if (!e.target.value) return;
+      const d = new Date(e.target.value), n = new Date();
+      let y = n.getFullYear() - d.getFullYear(), m = n.getMonth() - d.getMonth();
+      if (m < 0) { y--; m += 12; }
+      $('#rg-age').value = y > 0 ? `${y}Y` : `${Math.max(m, 0)}M`;
+    };
+
+    const resetForm = () => {
+      form.reset(); editId = null; $('#rg-submit').textContent = 'Admit Patient';
+      $('#rg-adm').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      toggleExtras();
+    };
+    $('#rg-reset').onclick = resetForm;
+
+    const render = () => {
+      const q = ($('#rg-q').value || '').toLowerCase();
+      $('#rg-count').textContent = `${rows.length} Admitted`;
+      const list = rows.filter(r => !q || `${r.ipd} ${r.name} ${r.phone} ${r.bed} ${r.doctor}`.toLowerCase().includes(q));
+      $('#rg-body').innerHTML = list.length ? list.map(r => `
+        <tr>
+          <td><b>${r.ipd}</b></td><td>${r.uhid}</td><td><b>${r.name}</b></td><td>${r.age} / ${r.gender[0]}</td>
+          <td>${r.phone}</td><td>${r.ward} - ${r.bed}</td><td>${r.doctor}</td><td>${r.caseType}</td><td>₹${r.advance || 0}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="rg-btn rg-w" data-sel="${r.id}">Open</button>
+            <button type="button" class="rg-btn rg-w" data-edit="${r.id}">Edit</button>
+            <button type="button" class="rg-btn rg-d" data-del="${r.id}">Del</button>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="10" style="text-align:center;color:#78716c;padding:16px">No patients admitted yet.</td></tr>';
+    };
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form).entries());
+      if (editId) {
+        rows = rows.map(r => r.id === editId ? { ...r, ...d } : r);
+      } else {
+        const seq = rows.length + 1;
+        d.id = Date.now();
+        d.ipd = `IPD-${String(seq).padStart(3, '0')}`;
+        d.uhid = d.uhid || `UH-${1000 + seq}`;
+        rows.unshift(d);
+      }
+      write(rows); resetForm(); render();
+    };
+
+    $('#rg-body').onclick = e => {
+      const id = Number(e.target.dataset.edit || e.target.dataset.del || e.target.dataset.sel);
+      if (!id) return;
+      const item = rows.find(r => r.id === id);
+      if (e.target.dataset.del) { rows = rows.filter(r => r.id !== id); write(rows); render(); }
+      else if (e.target.dataset.edit && item) {
+        editId = id;
+        Object.entries(item).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; });
+        $('#rg-submit').textContent = 'Update Admission';
+        toggleExtras();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (e.target.dataset.sel && item) {
+        window.ArvionIpdSync?.({ ipdNo: item.ipd, name: item.name, uhid: item.uhid, phone: item.phone, relation: item.guardian, gender: `${item.age} / ${item.gender}`, bed: `${item.ward} - ${item.bed}` });
+      }
+    };
+
+    $('#rg-q').oninput = render;
+    resetForm(); render();
+  })();
 
     // 4. Mount Arvion OT Logbook inside #ipd-subview-ot (hides legacy children)
   const otView = document.getElementById('ipd-subview-ot');
