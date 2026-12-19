@@ -607,11 +607,11 @@
     .ad-tot b{color:#f6d37a;font-size:17px}
   `;
 
-  const FLEET = [
-    { unit: 'ALS-01', label: 'ICU / ALS Van', reg: 'DL-1L-4410', rate: 45 },
-    { unit: 'BLS-02', label: 'Oxygen / BLS Van', reg: 'UP-14-8821', rate: 28 },
-    { unit: 'TRV-03', label: 'Patient Cruiser', reg: 'UP-16-3092', rate: 20 },
-    { unit: 'NEO-04', label: 'Transfer Shuttle', reg: 'DL-1L-9904', rate: 36 }
+    const FLEET = [
+    { unit: 'ALS-01', label: 'ICU / ALS Van', reg: '', rate: 0 },
+    { unit: 'BLS-02', label: 'Oxygen / BLS Van', reg: '', rate: 0 },
+    { unit: 'TRV-03', label: 'Patient Cruiser', reg: '', rate: 0 },
+    { unit: 'NEO-04', label: 'Transfer Shuttle', reg: '', rate: 0 }
   ];
 
   const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -717,10 +717,10 @@
           <div>
             <div class="ad-card">
               <div class="ad-h">Fare &amp; Distance Calculator</div>
-              <div class="ad-row">
-                <div class="ad-f"><label>Rate / KM (&#8377;)</label><input id="f-rate" type="number" value="${selUnit.rate}"></div>
-                <div class="ad-f"><label>Distance (KM)</label><input id="f-km" type="number" value="12"></div>
-                <div class="ad-f"><label>Base / Waiting (&#8377;)</label><input id="f-base" type="number" value="250"></div>
+                            <div class="ad-row">
+                <div class="ad-f"><label>Rate / KM (&#8377;)</label><input id="f-rate" type="number" value="0"></div>
+                <div class="ad-f"><label>Distance (KM)</label><input id="f-km" type="number" value="0"></div>
+                <div class="ad-f"><label>Base / Waiting (&#8377;)</label><input id="f-base" type="number" value="0"></div>
                 <div class="ad-f"><label>Toll / Parking (&#8377;)</label><input id="f-toll" type="number" value="0"></div>
                 <div class="ad-f"><label>Discount (&#8377;)</label><input id="f-disc" type="number" value="0"></div>
                 <div class="ad-f"><label>Tax (%)</label><input id="f-tax" type="number" value="0"></div>
@@ -741,7 +741,7 @@
                 <div class="ad-f"><label>Drop Destination*</label><input id="d-to" placeholder="Hospital / referral"></div>
                 <div class="ad-f"><label>Driver Name</label><input id="d-drv" placeholder="Assigned pilot"></div>
                 <div class="ad-f"><label>Driver Phone</label><input id="d-dph" placeholder="Contact"></div>
-                <div class="ad-f"><label>Vehicle Reg.</label><input id="d-reg" value="${selUnit.reg}"></div>
+                <div class="ad-f"><label>Vehicle Reg.</label><input id="d-reg" placeholder="Enter vehicle no." value=""></div>
               </div>
             </div>
 
@@ -765,8 +765,8 @@
           </div>
 
           <div>
-            <div class="ad-card">
-              <div class="ad-h">Standby Fleet</div>
+                        <div class="ad-card">
+              <div class="ad-h">Available Ambulances</div>
               <div class="ad-fleet">
                 ${FLEET.map(u => `
                   <button type="button" class="ad-unit ${u.unit === selUnit.unit ? 'on' : ''}" data-u="${u.unit}">
