@@ -288,3 +288,291 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+/* === ArvionHIMS: Nurse Appointments Module (3 Top Tabs) === */
+(() => {
+  const KEY = 'arvion_nurse_appts_v1';
+  const CSS = `
+    #arv-appt-wrap{--t:#0f5c5c;--td:#093d3d;--c:#fbf7ef;--cb:#efe7d6;--y:#d9a441;--b:#6e4b32;--bd:#e2d7c2;font-family:inherit;color:#223030;background:var(--c);min-height:82vh;padding:18px 22px;border-radius:12px}
+    .aa-top{display:flex;gap:10px;border-bottom:2px solid var(--bd);padding-bottom:10px;margin-bottom:18px;flex-wrap:wrap}
+    .aa-tab{border:1px solid var(--bd);background:#fff;color:var(--b);padding:9px 18px;border-radius:8px 8px 0 0;font-weight:600;cursor:pointer;font-size:13.5px}
+    .aa-tab.active{background:var(--t);color:#fff;border-color:var(--t);box-shadow:0 -2px 0 var(--y) inset}
+    .aa-card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+    .aa-h{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--td);border-left:4px solid var(--y);padding-left:9px}
+    .aa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+    .aa-f label{display:block;font-size:11.5px;font-weight:600;color:var(--b);margin-bottom:4px}
+    .aa-f input,.aa-f select,.aa-f textarea{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--c);font-size:13px;box-sizing:border-box}
+    .aa-f textarea{min-height:64px;resize:vertical}
+    .aa-btn{background:var(--t);color:#fff;border:0;padding:8px 15px;border-radius:7px;font-weight:600;cursor:pointer;font-size:13px}
+    .aa-btn.sec{background:var(--cb);color:var(--b)}
+    .aa-btn.warn{background:var(--y);color:#2b1e12}
+    .aa-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    .aa-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+    .aa-tbl th{background:var(--td);color:#fff;text-align:left;padding:9px;font-weight:600}
+    .aa-tbl td{padding:8px 9px;border-bottom:1px solid var(--bd);vertical-align:top}
+    .aa-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--cb);color:var(--b)}
+    .aa-badge.ok{background:#d7f0eb;color:var(--td)}
+    .aa-badge.wait{background:#faecc7;color:var(--b)}
+    .aa-med{display:grid;grid-template-columns:1.2fr 1.6fr .9fr .9fr 1.5fr auto;gap:8px;margin-bottom:8px;align-items:end}
+  `;
+
+  const load = () => JSON.parse(localStorage.getItem(KEY) || '{"bookings":[],"rx":[]}');
+  const save = (d) => localStorage.setItem(KEY, JSON.stringify(d));
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  let activeTab = 'booking';
+
+  function injectCSS() {
+    if (document.getElementById('arv-appt-css')) return;
+    const s = document.createElement('style');
+    s.id = 'arv-appt-css';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function hostEl() {
+    return document.querySelector('#tab-nurse-appointments, #nurse-appointments, #main-content, .content-area, main') || document.body;
+  }
+
+  function render() {
+    injectCSS();
+    const host = hostEl();
+    let wrap = document.getElementById('arv-appt-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'arv-appt-wrap';
+      host.innerHTML = '';
+      host.appendChild(wrap);
+    }
+
+    const db = load();
+    wrap.innerHTML = `
+      <div class="aa-top">
+        <button class="aa-tab ${activeTab === 'booking' ? 'active' : ''}" data-t="booking">1. Patient Booking</button>
+        <button class="aa-tab ${activeTab === 'rx' ? 'active' : ''}" data-t="rx">2. Prescription &amp; Intake</button>
+        <button class="aa-tab ${activeTab === 'report' ? 'active' : ''}" data-t="report">3. Summary Report</button>
+      </div>
+      <div id="aa-body"></div>
+    `;
+
+    wrap.querySelectorAll('.aa-tab').forEach(b => b.onclick = () => { activeTab = b.dataset.t; render(); });
+    const body = wrap.querySelector('#aa-body');
+
+    /* --- TAB 1: PATIENT BOOKING --- */
+    if (activeTab === 'booking') {
+      body.innerHTML = `
+        <div class="aa-card">
+          <div class="aa-h">New Appointment Slot</div>
+          <div class="aa-grid">
+            <div class="aa-f"><label>Visitor / Patient Name*</label><input id="bk-name" placeholder="Full name"></div>
+            <div class="aa-f"><label>Contact Number*</label><input id="bk-phone" placeholder="10-digit mobile"></div>
+            <div class="aa-f"><label>Visit Date</label><input id="bk-date" type="date" value="${today()}"></div>
+            <div class="aa-f"><label>Visit Type</label><select id="bk-type"><option>Walk-In</option><option>Scheduled</option><option>Follow-Up</option></select></div>
+            <div class="aa-f"><label>Consulting Unit</label><input id="bk-unit" placeholder="e.g. General OPD"></div>
+          </div>
+          <div class="aa-row">
+            <button class="aa-btn" id="bk-save">Add Booking</button>
+            <button class="aa-btn sec" id="bk-clear">Clear</button>
+          </div>
+        </div>
+        <div class="aa-card">
+          <div class="aa-h">Today's Booking Queue (${db.bookings.length})</div>
+          <table class="aa-tbl">
+            <thead><tr><th>ID</th><th>Patient</th><th>Contact</th><th>Date / Type</th><th>Unit</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${db.bookings.map((r, i) => `
+                <tr>
+                  <td><b>${r.id}</b></td><td>${r.name}</td><td>${r.phone}</td>
+                  <td>${r.date}<br><span class="aa-badge">${r.type}</span></td>
+                  <td>${r.unit || '-'}</td>
+                  <td><span class="aa-badge ${r.status === 'Checked In' ? 'ok' : 'wait'}">${r.status}</span></td>
+                  <td>
+                    <button class="aa-btn sec" data-act="in" data-i="${i}">Check In</button>
+                    <button class="aa-btn warn" data-act="rx" data-i="${i}">Intake</button>
+                    <button class="aa-btn sec" data-act="del" data-i="${i}">&times;</button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#7a6a58">No bookings added yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>`;
+
+      body.querySelector('#bk-save').onclick = () => {
+        const name = body.querySelector('#bk-name').value.trim();
+        const phone = body.querySelector('#bk-phone').value.trim();
+        if (!name || !phone) return alert('Enter name and contact number.');
+        db.bookings.unshift({
+          id: 'BK-' + String(Date.now()).slice(-5),
+          name, phone,
+          date: body.querySelector('#bk-date').value || today(),
+          type: body.querySelector('#bk-type').value,
+          unit: body.querySelector('#bk-unit').value.trim(),
+          status: 'Waiting'
+        });
+        save(db); render();
+      };
+      body.querySelector('#bk-clear').onclick = () => ['bk-name','bk-phone','bk-unit'].forEach(id => body.querySelector('#'+id).value = '');
+      body.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
+        const i = +btn.dataset.i, act = btn.dataset.act;
+        if (act === 'in') { db.bookings[i].status = 'Checked In'; save(db); render(); }
+        if (act === 'del') { db.bookings.splice(i, 1); save(db); render(); }
+        if (act === 'rx') {
+          window.__arvIntakeSeed = db.bookings[i];
+          activeTab = 'rx';
+          render();
+        }
+      });
+    }
+
+    /* --- TAB 2: PRESCRIPTION & INTAKE --- */
+    if (activeTab === 'rx') {
+      const seed = window.__arvIntakeSeed || {};
+      body.innerHTML = `
+        <div class="aa-card">
+          <div class="aa-h">Chief Concern &amp; Visit Date</div>
+          <div class="aa-grid">
+            <div class="aa-f" style="grid-column:span 2"><label>Primary Complaint*</label><input id="rx-comp" placeholder="Symptoms or reason for visit"></div>
+            <div class="aa-f"><label>Assessment Date</label><input id="rx-date" type="date" value="${seed.date || today()}"></div>
+          </div>
+        </div>
+        <div class="aa-card">
+          <div class="aa-h">Patient Profile</div>
+          <div class="aa-grid">
+            <div class="aa-f"><label>Full Name*</label><input id="rx-name" value="${seed.name || ''}" placeholder="Patient name"></div>
+            <div class="aa-f"><label>Mobile Number*</label><input id="rx-phone" value="${seed.phone || ''}" placeholder="10-digit mobile"></div>
+            <div class="aa-f"><label>Gender*</label><select id="rx-gen"><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select></div>
+            <div class="aa-f"><label>Date of Birth</label><input id="rx-dob" type="date"></div>
+            <div class="aa-f"><label>Weight (kg)</label><input id="rx-wt" type="number" step="0.1" placeholder="e.g. 62"></div>
+            <div class="aa-f"><label>Height (cm)</label><input id="rx-ht" type="number" placeholder="e.g. 165"></div>
+            <div class="aa-f"><label>Email</label><input id="rx-email" type="email" placeholder="Optional"></div>
+            <div class="aa-f"><label>Patient ID</label><input id="rx-pid" value="${seed.id || ''}" placeholder="Auto if blank"></div>
+            <div class="aa-f"><label>Govt. ID / ABHA</label><input id="rx-gov" placeholder="Optional"></div>
+          </div>
+        </div>
+        <div class="aa-card">
+          <div class="aa-h">Clinical Notes &amp; Observations</div>
+          <div class="aa-f"><textarea id="rx-notes" placeholder="Vitals summary, examination findings, nursing remarks..."></textarea></div>
+        </div>
+        <div class="aa-card">
+          <div class="aa-h" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Medication Plan</span>
+            <button class="aa-btn warn" id="rx-addmed" type="button">+ Add Line</button>
+          </div>
+          <div id="rx-meds"></div>
+          <div class="aa-row">
+            <button class="aa-btn" id="rx-save">Save Record</button>
+            <button class="aa-btn sec" id="rx-reset">Reset Form</button>
+          </div>
+        </div>`;
+
+      const medWrap = body.querySelector('#rx-meds');
+      const addMed = () => {
+        const d = document.createElement('div');
+        d.className = 'aa-med';
+        d.innerHTML = `
+          <div class="aa-f"><label>Form</label><select class="m-type"><option value="">Select</option><option>Tablet</option><option>Capsule</option><option>Syrup</option><option>Injection</option><option>Topical</option></select></div>
+          <div class="aa-f"><label>Medicine Name</label><input class="m-name" placeholder="Drug / strength"></div>
+          <div class="aa-f"><label>Frequency</label><select class="m-freq"><option>OD</option><option>BD</option><option>TDS</option><option>SOS</option></select></div>
+          <div class="aa-f"><label>Days</label><input class="m-dur" type="number" placeholder="5"></div>
+          <div class="aa-f"><label>Directions</label><input class="m-inst" placeholder="After meals, etc."></div>
+          <button class="aa-btn sec" type="button" onclick="this.parentElement.remove()">&times;</button>`;
+        medWrap.appendChild(d);
+      };
+      addMed();
+      body.querySelector('#rx-addmed').onclick = addMed;
+      body.querySelector('#rx-reset').onclick = () => { window.__arvIntakeSeed = null; render(); };
+      body.querySelector('#rx-save').onclick = () => {
+        const name = body.querySelector('#rx-name').value.trim();
+        const phone = body.querySelector('#rx-phone').value.trim();
+        const comp = body.querySelector('#rx-comp').value.trim();
+        const gen = body.querySelector('#rx-gen').value;
+        if (!name || !phone || !comp || !gen) return alert('Fill Name, Mobile, Gender, and Complaint.');
+        const meds = [...medWrap.querySelectorAll('.aa-med')].map(el => ({
+          type: el.querySelector('.m-type').value,
+          name: el.querySelector('.m-name').value.trim(),
+          freq: el.querySelector('.m-freq').value,
+          dur: el.querySelector('.m-dur').value,
+          inst: el.querySelector('.m-inst').value.trim()
+        })).filter(m => m.type || m.name);
+        db.rx.unshift({
+          pid: body.querySelector('#rx-pid').value.trim() || 'PT-' + String(Date.now()).slice(-5),
+          date: body.querySelector('#rx-date').value || today(),
+          name, phone, gen, comp,
+          wt: body.querySelector('#rx-wt').value,
+          ht: body.querySelector('#rx-ht').value,
+          email: body.querySelector('#rx-email').value.trim(),
+          gov: body.querySelector('#rx-gov').value.trim(),
+          notes: body.querySelector('#rx-notes').value.trim(),
+          meds
+        });
+        save(db);
+        window.__arvIntakeSeed = null;
+        alert('Intake & prescription saved.');
+        activeTab = 'report';
+        render();
+      };
+    }
+
+    /* --- TAB 3: SUMMARY REPORT --- */
+    if (activeTab === 'report') {
+      body.innerHTML = `
+        <div class="aa-card">
+          <div class="aa-h">Filter Appointments &amp; Intake Records</div>
+          <div class="aa-grid">
+            <div class="aa-f"><label>From Date</label><input id="rp-from" type="date" value="${today()}"></div>
+            <div class="aa-f"><label>To Date</label><input id="rp-to" type="date" value="${today()}"></div>
+            <div class="aa-f"><label>Patient ID / Mobile</label><input id="rp-q" placeholder="Search ID or phone"></div>
+            <div class="aa-f"><label>Record Type</label><select id="rp-type"><option value="all">All Records</option><option value="rx">Intake &amp; Rx</option><option value="bk">Bookings Only</option></select></div>
+            <div class="aa-f"><label>Email Filter</label><input id="rp-email" placeholder="Optional email"></div>
+          </div>
+          <div class="aa-row">
+            <button class="aa-btn" id="rp-show">Show Report</button>
+            <button class="aa-btn sec" id="rp-all">Show All Dates</button>
+          </div>
+        </div>
+        <div class="aa-card">
+          <div class="aa-h">Results</div>
+          <div id="rp-out"></div>
+        </div>`;
+
+      const run = (ignoreDates = false) => {
+        const from = body.querySelector('#rp-from').value;
+        const to = body.querySelector('#rp-to').value;
+        const q = body.querySelector('#rp-q').value.trim().toLowerCase();
+        const type = body.querySelector('#rp-type').value;
+        const email = body.querySelector('#rp-email').value.trim().toLowerCase();
+
+        const rows = [];
+        if (type !== 'bk') db.rx.forEach(r => rows.push({ kind: 'Intake & Rx', id: r.pid, date: r.date, name: r.name, phone: r.phone, email: r.email || '', detail: `${r.comp}${r.meds?.length ? ' • ' + r.meds.map(m => m.name + ' (' + m.freq + ')').join(', ') : ''}` }));
+        if (type !== 'rx') db.bookings.forEach(r => rows.push({ kind: 'Booking', id: r.id, date: r.date, name: r.name, phone: r.phone, email: '', detail: `${r.type} • ${r.status}${r.unit ? ' • ' + r.unit : ''}` }));
+
+        const filtered = rows.filter(r => {
+          if (!ignoreDates && from && r.date < from) return false;
+          if (!ignoreDates && to && r.date > to) return false;
+          if (q && !(r.id.toLowerCase().includes(q) || r.phone.includes(q) || r.name.toLowerCase().includes(q))) return false;
+          if (email && !r.email.toLowerCase().includes(email)) return false;
+          return true;
+        });
+
+        body.querySelector('#rp-out').innerHTML = `
+          <table class="aa-tbl">
+            <thead><tr><th>Date</th><th>ID</th><th>Category</th><th>Patient</th><th>Mobile</th><th>Summary</th></tr></thead>
+            <tbody>
+              ${filtered.map(r => `<tr><td>${r.date}</td><td><b>${r.id}</b></td><td><span class="aa-badge ${r.kind === 'Intake & Rx' ? 'ok' : 'wait'}">${r.kind}</span></td><td>${r.name}</td><td>${r.phone}</td><td>${r.detail}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#7a6a58">No matching records found.</td></tr>'}
+            </tbody>
+          </table>`;
+      };
+
+      body.querySelector('#rp-show').onclick = () => run(false);
+      body.querySelector('#rp-all').onclick = () => run(true);
+      run(true);
+    }
+  }
+
+  window.ArvionAppointments = { open: (tab) => { if (tab) activeTab = tab; render(); } };
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab="nurse-appointments"], .nav-btn');
+    if (btn && (btn.dataset.tab === 'nurse-appointments' || /appointments/i.test(btn.textContent))) {
+      setTimeout(() => render(), 60);
+    }
+  });
+})();
