@@ -863,9 +863,11 @@
 
   let tab = 'active';
 
-  const isNurse = () => {
-    const r = String(document.body.dataset.role || localStorage.getItem('arvion_role') || '').toLowerCase();
-    return r === 'nurse' || r === 'nursing';
+    const isNurse = () => {
+    const attr = String(document.body.dataset.role || '').toLowerCase();
+    const ls = String(localStorage.getItem('arvion_role') || '').toLowerCase();
+    if (/admin/.test(attr)) return false;
+    return ls === 'nurse' || ls === 'nursing' || attr === 'nurse' || attr === 'nursing';
   };
 
   const injectCss = () => {
@@ -876,16 +878,27 @@
     document.head.appendChild(s);
   };
 
-  const getRows = () => {
+    const getRows = () => {
     if (typeof window.getArvionIpdList === 'function') return window.getArvionIpdList() || [];
-    if (typeof getArvionIpdList === 'function') return getArvionIpdList() || [];
+    for (const k of ['arvion_ipd_patients_v1', 'arvion_admin_ipd_v1', 'arvion_ipd_v1']) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(k) || 'null');
+        if (Array.isArray(raw)) return raw;
+        if (raw && Array.isArray(raw.patients)) return raw.patients;
+      } catch (_) {}
+    }
     return [];
   };
 
-  const getNurseHost = () =>
-    document.getElementById('arvion-nursing-app') ||
-    document.getElementById('nurse-ipd-panel') ||
-    null;
+    const getNurseHost = () => {
+    const app = document.getElementById('arvion-nursing-app');
+    if (app) return app;
+    const panel = document.getElementById('nurse-ipd-panel');
+    if (panel) return panel;
+    const main = document.querySelector('#app-workspace main, main');
+    if (!main || main.querySelector('#tab-doc-ipd')) return null;
+    return main;
+  };
 
   function render() {
     if (!isNurse()) return;
@@ -955,4 +968,5 @@
     if (!isNurse()) return;
     if (e.target.closest('[data-tab="nurse-ipd"]')) setTimeout(() => render(), 60);
   });
+    if (isNurse() && /ipd/i.test(document.body.textContent || '')) setTimeout(() => render(), 120);
 })();
