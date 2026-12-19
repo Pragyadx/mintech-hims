@@ -576,3 +576,271 @@
     }
   });
 })();
+/* === ArvionHIMS: Nurse Ambulance Dispatch (2 Top Tabs) === */
+(() => {
+  const KEY = 'arvion_nurse_amb_v1';
+  const CSS = `
+    #arv-amb-wrap{--t:#0f5c5c;--td:#093d3d;--c:#fbf7ef;--cb:#efe7d6;--y:#d9a441;--b:#6e4b32;--bd:#e2d7c2;color:#223030;background:var(--c);min-height:82vh;padding:18px 22px;border-radius:12px}
+    .ad-top{display:flex;gap:10px;border-bottom:2px solid var(--bd);padding-bottom:10px;margin-bottom:18px;flex-wrap:wrap}
+    .ad-tab{border:1px solid var(--bd);background:#fff;color:var(--b);padding:9px 18px;border-radius:8px 8px 0 0;font-weight:600;cursor:pointer;font-size:13.5px}
+    .ad-tab.active{background:var(--t);color:#fff;border-color:var(--t);box-shadow:0 -2px 0 var(--y) inset}
+    .ad-grid2{display:grid;grid-template-columns:1.85fr 1fr;gap:14px;align-items:start}
+    @media(max-width:960px){.ad-grid2{grid-template-columns:1fr}}
+    .ad-card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:15px;margin-bottom:13px}
+    .ad-h{margin:0 0 11px;font-size:13.5px;font-weight:700;color:var(--td);border-left:4px solid var(--y);padding-left:9px;display:flex;justify-content:space-between;align-items:center}
+    .ad-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+    .ad-f label{display:block;font-size:11px;font-weight:700;color:var(--b);margin-bottom:4px}
+    .ad-f input,.ad-f select{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:var(--c);font-size:12.5px;box-sizing:border-box}
+    .ad-btn{background:var(--t);color:#fff;border:0;padding:8px 14px;border-radius:7px;font-weight:600;cursor:pointer;font-size:12.5px}
+    .ad-btn.sec{background:var(--cb);color:var(--b)}
+    .ad-btn.warn{background:var(--y);color:#2b1e12}
+    .ad-fleet{display:flex;flex-direction:column;gap:7px}
+    .ad-unit{border:1px solid var(--bd);background:var(--c);border-radius:8px;padding:8px 10px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+    .ad-unit.on{border-color:var(--t);background:#e3f2ef;font-weight:700;color:var(--td)}
+    .ad-tbl{width:100%;border-collapse:collapse;font-size:12px}
+    .ad-tbl th{background:var(--td);color:#fff;text-align:left;padding:8px}
+    .ad-tbl td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+    .ad-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700}
+    .ad-pill.open{background:#d7f0eb;color:var(--td)}
+    .ad-pill.off{background:#f7dcd8;color:#7a261d}
+    .ad-tot{background:var(--td);color:#fff;border-radius:9px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    .ad-tot b{color:#f6d37a;font-size:17px}
+  `;
+
+  const FLEET = [
+    { unit: 'ALS-01', label: 'ICU / ALS Van', reg: 'DL-1L-4410', rate: 45 },
+    { unit: 'BLS-02', label: 'Oxygen / BLS Van', reg: 'UP-14-8821', rate: 28 },
+    { unit: 'TRV-03', label: 'Patient Cruiser', reg: 'UP-16-3092', rate: 20 },
+    { unit: 'NEO-04', label: 'Transfer Shuttle', reg: 'DL-1L-9904', rate: 36 }
+  ];
+
+  const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+  const save = (rows) => localStorage.setItem(KEY, JSON.stringify(rows));
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  let tab = 'log';
+  let selUnit = FLEET[0];
+
+  function css() {
+    if (document.getElementById('arv-amb-css')) return;
+    const el = document.createElement('style');
+    el.id = 'arv-amb-css';
+    el.textContent = CSS;
+    document.head.appendChild(el);
+  }
+
+  function host() {
+    return document.getElementById('arvion-nursing-app') ||
+      document.querySelector('#tab-nurse-ambulance, #nurse-ambulance, main') ||
+      document.body;
+  }
+
+  function render() {
+    css();
+    const root = host();
+    let wrap = document.getElementById('arv-amb-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'arv-amb-wrap';
+      root.innerHTML = '';
+      root.appendChild(wrap);
+    }
+
+    const rows = load();
+    wrap.innerHTML = `
+      <div class="ad-top">
+        <button class="ad-tab ${tab === 'log' ? 'active' : ''}" data-t="log">1. Dispatch Log</button>
+        <button class="ad-tab ${tab === 'new' ? 'active' : ''}" data-t="new">2. New Dispatch</button>
+      </div>
+      <div id="ad-body"></div>
+    `;
+    wrap.querySelectorAll('.ad-tab').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+    const body = wrap.querySelector('#ad-body');
+
+    /* --- TAB 1: DISPATCH LOG --- */
+    if (tab === 'log') {
+      body.innerHTML = `
+        <div class="ad-card">
+          <div class="ad-h">
+            <span>Ambulance Movement Log (${rows.length})</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="ad-q" placeholder="Filter patient, unit, plate..." style="padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--c);font-size:12px">
+              <button class="ad-btn warn" id="ad-go-new">+ New Dispatch</button>
+            </div>
+          </div>
+          <div style="overflow:auto">
+            <table class="ad-tbl">
+              <thead><tr><th>Ref</th><th>Date</th><th>Patient &amp; Phone</th><th>Unit / Plate</th><th>Route</th><th>KM</th><th>Fare</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="ad-rows"></tbody>
+            </table>
+          </div>
+        </div>`;
+      body.querySelector('#ad-go-new').onclick = () => { tab = 'new'; render(); };
+
+      const draw = () => {
+        const q = (body.querySelector('#ad-q').value || '').trim().toLowerCase();
+        const list = rows.filter(r => !q || [r.id, r.patient, r.phone, r.unit, r.reg, r.pickup, r.drop].join(' ').toLowerCase().includes(q));
+        body.querySelector('#ad-rows').innerHTML = list.map(r => {
+          const idx = rows.indexOf(r);
+          const active = r.status === 'Active';
+          return `<tr>
+            <td><b>${r.id}</b></td>
+            <td>${r.date}</td>
+            <td>${r.patient}<br><span style="color:#6e4b32">${r.phone}</span></td>
+            <td>${r.unit}<br><span style="color:#6e4b32">${r.reg}</span></td>
+            <td>${r.pickup} &rarr; ${r.drop}</td>
+            <td>${r.km}</td>
+            <td><b>&#8377;${r.total}</b><br><span style="font-size:10.5px;color:#6e4b32">${r.mode}</span></td>
+            <td><span class="ad-pill ${active ? 'open' : 'off'}">${r.status}</span></td>
+            <td>
+              <button class="ad-btn sec" data-act="toggle" data-i="${idx}">${active ? 'Cancel' : 'Reopen'}</button>
+              <button class="ad-btn sec" data-act="del" data-i="${idx}">&times;</button>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="9" style="text-align:center;color:#7a6a58">No dispatches logged yet.</td></tr>';
+
+        body.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
+          const i = +btn.dataset.i;
+          if (btn.dataset.act === 'toggle') rows[i].status = rows[i].status === 'Active' ? 'Cancelled' : 'Active';
+          if (btn.dataset.act === 'del') rows.splice(i, 1);
+          save(rows); draw();
+        });
+      };
+      body.querySelector('#ad-q').oninput = draw;
+      draw();
+    }
+
+    /* --- TAB 2: NEW DISPATCH --- */
+    if (tab === 'new') {
+      body.innerHTML = `
+        <div class="ad-grid2">
+          <div>
+            <div class="ad-card">
+              <div class="ad-h">Fare &amp; Distance Calculator</div>
+              <div class="ad-row">
+                <div class="ad-f"><label>Rate / KM (&#8377;)</label><input id="f-rate" type="number" value="${selUnit.rate}"></div>
+                <div class="ad-f"><label>Distance (KM)</label><input id="f-km" type="number" value="12"></div>
+                <div class="ad-f"><label>Base / Waiting (&#8377;)</label><input id="f-base" type="number" value="250"></div>
+                <div class="ad-f"><label>Toll / Parking (&#8377;)</label><input id="f-toll" type="number" value="0"></div>
+                <div class="ad-f"><label>Discount (&#8377;)</label><input id="f-disc" type="number" value="0"></div>
+                <div class="ad-f"><label>Tax (%)</label><input id="f-tax" type="number" value="0"></div>
+              </div>
+              <div class="ad-tot">
+                <span>Estimated Total (Paid: <strong id="f-paid-lbl">&#8377;0</strong> &bull; Due: <strong id="f-due-lbl">&#8377;0</strong>)</span>
+                <b id="f-total">&#8377;0</b>
+              </div>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-h">Patient, Route &amp; Crew Details</div>
+              <div class="ad-row">
+                <div class="ad-f"><label>Patient Name*</label><input id="d-pat" placeholder="Full name"></div>
+                <div class="ad-f"><label>Mobile*</label><input id="d-ph" placeholder="10-digit number"></div>
+                <div class="ad-f"><label>Dispatch Date</label><input id="d-dt" type="date" value="${today()}"></div>
+                <div class="ad-f"><label>Pickup Point*</label><input id="d-from" placeholder="Ward / address"></div>
+                <div class="ad-f"><label>Drop Destination*</label><input id="d-to" placeholder="Hospital / referral"></div>
+                <div class="ad-f"><label>Driver Name</label><input id="d-drv" placeholder="Assigned pilot"></div>
+                <div class="ad-f"><label>Driver Phone</label><input id="d-dph" placeholder="Contact"></div>
+                <div class="ad-f"><label>Vehicle Reg.</label><input id="d-reg" value="${selUnit.reg}"></div>
+              </div>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-h">Settlement &amp; Dispatch</div>
+              <div class="ad-row">
+                <div class="ad-f"><label>Payment Mode</label>
+                  <select id="p-mode">
+                    <option>Cash</option><option>UPI</option><option>Card</option>
+                    <option>Online</option><option>Credit</option><option>Ayushman / Scheme</option>
+                  </select>
+                </div>
+                <div class="ad-f"><label>Txn / Ref ID</label><input id="p-ref" placeholder="Optional"></div>
+                <div class="ad-f"><label>Amount Collected (&#8377;)</label><input id="p-paid" type="number" value="0"></div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:12px">
+                <button class="ad-btn" id="d-save">Confirm Dispatch</button>
+                <button class="ad-btn sec" id="d-clr">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="ad-card">
+              <div class="ad-h">Standby Fleet</div>
+              <div class="ad-fleet">
+                ${FLEET.map(u => `
+                  <button type="button" class="ad-unit ${u.unit === selUnit.unit ? 'on' : ''}" data-u="${u.unit}">
+                    <span><b>${u.unit}</b> &bull; ${u.label}</span>
+                    <span>&#8377;${u.rate}/km</span>
+                  </button>`).join('')}
+              </div>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-h">Recent Invoices</div>
+              <table class="ad-tbl">
+                <thead><tr><th>Date</th><th>Total</th><th>Paid</th><th>Due</th></tr></thead>
+                <tbody>
+                  ${rows.slice(0, 6).map(r => `<tr><td>${r.date}</td><td>&#8377;${r.total}</td><td>&#8377;${r.paid}</td><td>&#8377;${Math.max(0, r.total - r.paid)}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#7a6a58">No entries yet.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+      const calc = () => {
+        const n = (id) => Math.max(0, parseFloat(body.querySelector('#' + id).value) || 0);
+        const sub = n('f-rate') * n('f-km') + n('f-base') + n('f-toll') - n('f-disc');
+        const total = Math.round(Math.max(0, sub) * (1 + n('f-tax') / 100));
+        const paid = n('p-paid');
+        body.querySelector('#f-total').textContent = '\u20B9' + total;
+        body.querySelector('#f-paid-lbl').textContent = '\u20B9' + paid;
+        body.querySelector('#f-due-lbl').textContent = '\u20B9' + Math.max(0, total - paid);
+        return total;
+      };
+      ['f-rate','f-km','f-base','f-toll','f-disc','f-tax','p-paid'].forEach(id => body.querySelector('#' + id).oninput = calc);
+      calc();
+
+      body.querySelectorAll('[data-u]').forEach(btn => btn.onclick = () => {
+        selUnit = FLEET.find(x => x.unit === btn.dataset.u) || FLEET[0];
+        body.querySelector('#f-rate').value = selUnit.rate;
+        body.querySelector('#d-reg').value = selUnit.reg;
+        render();
+      });
+
+      body.querySelector('#d-clr').onclick = () => { tab = 'new'; render(); };
+      body.querySelector('#d-save').onclick = () => {
+        const patient = body.querySelector('#d-pat').value.trim();
+        const phone = body.querySelector('#d-ph').value.trim();
+        const pickup = body.querySelector('#d-from').value.trim();
+        const drop = body.querySelector('#d-to').value.trim();
+        if (!patient || !phone || !pickup || !drop) return alert('Enter patient, mobile, pickup, and drop.');
+        const total = calc();
+        rows.unshift({
+          id: 'AMB-' + String(Date.now()).slice(-5),
+          date: body.querySelector('#d-dt').value || today(),
+          patient, phone, pickup, drop,
+          km: body.querySelector('#f-km').value || 0,
+          unit: selUnit.unit,
+          reg: body.querySelector('#d-reg').value.trim() || selUnit.reg,
+          driver: body.querySelector('#d-drv').value.trim(),
+          mode: body.querySelector('#p-mode').value,
+          paid: Math.max(0, parseFloat(body.querySelector('#p-paid').value) || 0),
+          total,
+          status: 'Active'
+        });
+        save(rows);
+        tab = 'log';
+        render();
+      };
+    }
+  }
+
+  window.ArvionAmbulance = { open: (t) => { if (t) tab = t; render(); } };
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab="nurse-ambulance"], .nav-btn');
+    if (btn && (btn.dataset.tab === 'nurse-ambulance' || /ambulance/i.test(btn.textContent))) {
+      setTimeout(() => render(), 60);
+    }
+  });
+})();
