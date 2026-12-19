@@ -24767,28 +24767,64 @@ function tpain(u0 = dunits()[0]) {
     $('#rg-q').oninput = render;
     resetForm(); render();
   })();
-    // --- Admin OPD: hide Ophthalmology EMR card & everything below it in OPD view ---
+    // --- OPD: scope Eye EMR (Select Patient -> 6. Eye Drops & Medicines Rx) to Eye Doctor / Superadmin ---
   (() => {
-    const pruneOpd = () => {
-      const opdView = document.getElementById('opd-view') || document.querySelector('[id*="opd"][id*="view"], [id*="opd-section"]') || document.body;
-      const targets = [...opdView.querySelectorAll('button, h1, h2, h3, h4, div, section')].filter(el => {
-        if (el.closest('#arvion-reg-app, #arvion-ot-app, #arvion-ds-app, #ipd-subview-registration, #ipd-subview-ot, #ipd-subview-discharge')) return false;
-        const t = (el.textContent || '').trim();
-        return /^(ophthalmology emr|1\.\s*chief complaints\s*&\s*vitals|2\.\s*old glass power|3\.\s*new glass refraction|4\.\s*slit-lamp|5\.\s*clinical notes|6\.\s*eye drops|clinical consultation\s*\/\s*emr desk)$/i.test(t);
+    if (!document.getElementById('arvion-eye-role-css')) {
+      const st = document.createElement('style');
+      st.id = 'arvion-eye-role-css';
+      st.textContent = `
+        body:not([data-role="eye-doctor"]):not([data-role="superadmin"]) #app-workspace [data-eye-emr-block="1"] {
+          display: none !important;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const eyeMarkers = [
+      'ophthalmology emr',
+      'waiting eye queue',
+      '1. chief complaints & vitals',
+      '2. old glass power',
+      '3. new glass refraction',
+      '4. slit-lamp & ocular exam',
+      '5. clinical notes & diagnosis',
+      '6. eye drops & medicines rx'
+    ];
+
+    const detectRole = () => {
+      const raw = (
+        document.body.dataset.userRole ||
+        localStorage.getItem('arvion_role') ||
+        localStorage.getItem('role') ||
+        (document.body.innerText || '').slice(0, 1200)
+      ).toLowerCase();
+
+      if (/super\s*admin|superadmin/.test(raw)) return 'superadmin';
+      if (/eye\s*doctor|ophthalmolog/.test(raw)) return 'eye-doctor';
+      return 'opd-staff';
+    };
+
+    const tagEyeBlocks = () => {
+      document.body.dataset.role = detectRole();
+      const ws = document.getElementById('app-workspace');
+      if (!ws) return;
+
+      const candidates = [...ws.querySelectorAll('section, article, div')].filter(el => {
+        if (el === ws || el.id === 'arvion-reg-app' || el.id === 'arvion-ot-app' || el.id === 'arvion-ds-app') return false;
+        if (el.closest('#ipd-subview-registration, #ipd-subview-ot, #ipd-subview-discharge')) return false;
+        const t = (el.innerText || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!t || t.includes("today's active outpatient registry") || t.includes('opd consultation & queue')) return false;
+        return eyeMarkers.some(k => t.includes(k)) || /\bselect patient\b/.test(t) && /eye drops|old glass power/.test(t);
       });
 
-      targets.forEach(el => {
-        const card = el.closest('.card, .panel, .box, section, [class*="emr"], [class*="eye"]') || el.parentElement;
-        if (card && !/today's active outpatient registry/i.test(card.innerText || '')) {
-          card.style.display = 'none';
-        }
+      candidates.forEach(el => {
+        const hasParent = candidates.some(p => p !== el && p.contains(el));
+        if (!hasParent) el.setAttribute('data-eye-emr-block', '1');
       });
     };
 
-    pruneOpd();
-    setTimeout(pruneOpd, 300);
-    document.addEventListener('click', () => setTimeout(pruneOpd, 150));
-    new MutationObserver(() => pruneOpd()).observe(document.body, { childList: true, subtree: true });
+    tagEyeBlocks();
+    new MutationObserver(tagEyeBlocks).observe(document.body, { childList: true, subtree: true });
   })();
 
     // 4. Mount Arvion OT Logbook inside #ipd-subview-ot (hides legacy children)
