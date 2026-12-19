@@ -150,7 +150,8 @@ exports.seedUsers = async (req, res) => {
       { name: "Vikram (Pharmacist)", email: "pharmacy@hospital.com", password: "pharma123", role: "Pharmacist", department: "Dispensary" },
       { name: "Super Administrator", email: "admin@hospital.com", password: "admin123", role: "Admin", department: "Management" },
       { name: "Pharmacy Department", email: "pharma@arvion.com", password: "pharma236", role: "Pharmacist", department: "Pharmacy", hospitalId: "arvion_central", phone: "" },
-    ];
+      { name: "Nursing Department", email: "nurse@arvion.com", password: "nurse236", role: "Nurse", department: "Nursing" },
+];
 
     for (const u of defaultUsers) {
       const exists = await User.findOne({ email: u.email });

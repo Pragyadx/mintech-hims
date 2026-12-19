@@ -33,6 +33,9 @@ const API = "/api";
       LABTECH: ["dashboard", "lab", "lab-patients", "lab-doctors", "lab-total-share", "lab-accounting", "lab-abha", "lab-mis"],
       doctor: ["dashboard"],
       DOCTOR: ["dashboard"],
+      nurse: ["nursing"],
+      Nurse: ["nursing"],
+      NURSE: ["nursing"],
     };
 
     const tabMeta = {
@@ -44,6 +47,7 @@ const API = "/api";
       ipd: { label: "Inpatient (IPD)", icon: "fa-bed", title: "Inpatient Wards & Beds" },
       beds: { label: 'Beds Management', icon: 'fa-solid fa-bed' },
       pharmacy: { label: "Pharmacy Store", icon: "fa-pills", title: "Pharmacy Inventory" },
+      nursing: { label: "Nursing Station", icon: "fa-user-nurse", title: "Nursing Station & Ward Care" },
       abdm: { label: "ABDM & FHIR", icon: "fa-shield-halved", title: "ABDM / ABHA Standards" },
       'lab-patients': { label: "Patient", icon: "fa-user-group", title: "Lab Patients & Appointments" },
       'lab-doctors': { label: "Referral Doctors", icon: "fa-user-doctor", title: "Referral Doctors & Share" },
@@ -193,6 +197,12 @@ function launchDashboard() {
       'doc-settings'
     ];
   }
+  if (userRoleKey === 'nurse' || userRoleKey === 'nursing') {
+  document.body.dataset.role = userRoleKey;
+  localStorage.setItem('arvion_role', userRoleKey);
+  allowedTabs = ['nursing'];
+  setTimeout(() => window.ArvionNursing?.open?.(), 150);
+}
     const navContainer = document.getElementById("sidebar-nav") || document.querySelector(".nav-links") || document.querySelector("nav");
     if (navContainer) {
       navContainer.innerHTML = "";
