@@ -844,3 +844,115 @@
     }
   });
 })();
+/* === ArvionHIMS: Nurse-Only IPD Patients (Reads getArvionIpdList()) === */
+(() => {
+  const CSS = `
+    #arv-nurse-ipd-root{--t:#0f5c5c;--td:#093d3d;--c:#fbf7ef;--cb:#efe7d6;--y:#d9a441;--b:#6e4b32;--bd:#e2d7c2;color:#223030;background:var(--c);min-height:78vh;padding:18px 22px;border-radius:12px}
+    .nip-top{display:flex;gap:10px;align-items:center;border-bottom:2px solid var(--bd);padding-bottom:10px;margin-bottom:16px;flex-wrap:wrap}
+    .nip-tab{border:1px solid var(--bd);background:#fff;color:var(--b);padding:9px 18px;border-radius:8px 8px 0 0;font-weight:600;cursor:pointer;font-size:13.5px}
+    .nip-tab.active{background:var(--t);color:#fff;border-color:var(--t);box-shadow:0 -2px 0 var(--y) inset}
+    .nip-card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:15px;margin-bottom:14px}
+    .nip-h{margin:0 0 11px;font-size:13.5px;font-weight:700;color:var(--td);border-left:4px solid var(--y);padding-left:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .nip-btn{background:var(--cb);color:var(--b);border:0;padding:8px 14px;border-radius:7px;font-weight:600;cursor:pointer;font-size:12.5px}
+    .nip-tbl{width:100%;border-collapse:collapse;font-size:12px}
+    .nip-tbl th{background:var(--td);color:#fff;text-align:left;padding:8px}
+    .nip-tbl td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+    .nip-tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;background:#faecc7;color:var(--b)}
+    .nip-tag.on{background:#d7f0eb;color:var(--td)}
+  `;
+
+  let tab = 'active';
+
+  const isNurse = () => {
+    const r = String(document.body.dataset.role || localStorage.getItem('arvion_role') || '').toLowerCase();
+    return r === 'nurse' || r === 'nursing';
+  };
+
+  const injectCss = () => {
+    if (document.getElementById('arv-nurse-ipd-css')) return;
+    const s = document.createElement('style');
+    s.id = 'arv-nurse-ipd-css';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  };
+
+  const getRows = () => {
+    if (typeof window.getArvionIpdList === 'function') return window.getArvionIpdList() || [];
+    if (typeof getArvionIpdList === 'function') return getArvionIpdList() || [];
+    return [];
+  };
+
+  const getNurseHost = () =>
+    document.getElementById('arvion-nursing-app') ||
+    document.getElementById('nurse-ipd-panel') ||
+    null;
+
+  function render() {
+    if (!isNurse()) return;
+    const host = getNurseHost();
+    if (!host) return;
+
+    injectCss();
+    let root = document.getElementById('arv-nurse-ipd-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'arv-nurse-ipd-root';
+      host.replaceChildren(root);
+    }
+
+    const raw = getRows();
+    const activeCnt = raw.filter(p => !p.discharged).length;
+    const discCnt = raw.filter(p => p.discharged).length;
+    const list = raw.filter(p => tab === 'discharged' ? p.discharged : !p.discharged);
+
+    root.innerHTML = `
+      <div class="nip-top">
+        <button type="button" class="nip-tab ${tab === 'active' ? 'active' : ''}" data-t="active">Admitted Patients (${activeCnt})</button>
+        <button type="button" class="nip-tab ${tab === 'discharged' ? 'active' : ''}" data-t="discharged">Discharged List (${discCnt})</button>
+        <button type="button" class="nip-btn" id="nip-refresh" style="margin-left:auto">Refresh</button>
+      </div>
+      <div class="nip-card">
+        <div class="nip-h">
+          <span>${tab === 'discharged' ? 'Discharged Patients' : 'IPD - In Patient'}</span>
+          <input id="nip-q" placeholder="Search bed, name, ID, phone..." style="padding:6px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--c);font-size:12px">
+        </div>
+        <div style="overflow:auto">
+          <table class="nip-tbl">
+            <thead>
+              <tr><th>Bed</th><th>Patient Name</th><th>Patient ID</th><th>Mobile</th><th>Consultant</th><th>Panel</th><th>Status</th></tr>
+            </thead>
+            <tbody id="nip-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll('.nip-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; render(); }));
+    root.querySelector('#nip-refresh').addEventListener('click', () => render());
+
+    const draw = () => {
+      const q = (root.querySelector('#nip-q').value || '').trim().toLowerCase();
+      const filtered = list.filter(p => !q || [p.bed, p.name, p.pid, p.phone, p.consultant, p.panel].some(v => (v || '').toLowerCase().includes(q)));
+      root.querySelector('#nip-rows').innerHTML = filtered.map(p => `
+        <tr>
+          <td>${p.bed || '-'}</td>
+          <td><b>${p.name || '-'}</b></td>
+          <td>${p.pid || '-'}</td>
+          <td>${p.phone || '-'}</td>
+          <td>${p.consultant || '-'}</td>
+          <td>${p.panel ? `<span class="nip-tag">${p.panel}</span>` : '-'}</td>
+          <td><span class="nip-tag ${p.discharged ? '' : 'on'}">${p.discharged ? 'Discharged' : 'Admitted'}</span></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;color:#7a6a58">No IPD records found.</td></tr>';
+    };
+
+    root.querySelector('#nip-q').addEventListener('input', draw);
+    draw();
+  }
+
+  window.ArvionNurseIpd = { open: (t) => { if (t) tab = t; render(); } };
+  document.addEventListener('click', (e) => {
+    if (!isNurse()) return;
+    if (e.target.closest('[data-tab="nurse-ipd"]')) setTimeout(() => render(), 60);
+  });
+})();
