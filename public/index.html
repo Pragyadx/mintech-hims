@@ -24767,38 +24767,27 @@ function tpain(u0 = dunits()[0]) {
     $('#rg-q').oninput = render;
     resetForm(); render();
   })();
-  // --- Admin OPD: keep only OPD Consultation & Queue, hide lower EMR/Eye blocks ---
+    // --- Admin OPD: hide Ophthalmology EMR card & everything below it in OPD view ---
   (() => {
     const pruneOpd = () => {
-      const markers = [
-        /ophthalmology emr/i,
-        /1\.\s*chief complaints\s*&\s*vitals/i,
-        /2\.\s*old glass power/i,
-        /3\.\s*new glass refraction/i,
-        /4\.\s*slit-lamp\s*&\s*ocular exam/i,
-        /5\.\s*clinical notes\s*&\s*diagnosis/i,
-        /6\.\s*eye drops\s*&\s*medicines rx/i,
-        /clinical consultation\s*\/\s*emr desk/i,
-        /waiting eye queue/i
-      ];
-      const keepRe = /opd consultation\s*&\s*queue|today's active outpatient registry|enter uhid/i;
+      const opdView = document.getElementById('opd-view') || document.querySelector('[id*="opd"][id*="view"], [id*="opd-section"]') || document.body;
+      const targets = [...opdView.querySelectorAll('button, h1, h2, h3, h4, div, section')].filter(el => {
+        if (el.closest('#arvion-reg-app, #arvion-ot-app, #arvion-ds-app, #ipd-subview-registration, #ipd-subview-ot, #ipd-subview-discharge')) return false;
+        const t = (el.textContent || '').trim();
+        return /^(ophthalmology emr|1\.\s*chief complaints\s*&\s*vitals|2\.\s*old glass power|3\.\s*new glass refraction|4\.\s*slit-lamp|5\.\s*clinical notes|6\.\s*eye drops|clinical consultation\s*\/\s*emr desk)$/i.test(t);
+      });
 
-      document.querySelectorAll('section, div').forEach(el => {
-        if (el.id === 'arvion-reg-app' || el.id === 'arvion-ot-app' || el.id === 'arvion-ds-app') return;
-        if (el.closest('#ipd-subview-registration, #ipd-subview-ot, #ipd-subview-discharge')) return;
-        if (el.offsetHeight < 120 || el.offsetHeight > 2600) return;
-
-        const txt = (el.innerText || '').trim();
-        if (!txt || keepRe.test(txt)) return;
-        if (markers.some(re => re.test(txt)) && !el.querySelector('#arvion-reg-app, #arvion-ot-app, #arvion-ds-app')) {
-          const isLeafBlock = ![...el.children].some(ch => markers.some(re => re.test(ch.innerText || '')));
-          if (isLeafBlock) el.style.display = 'none';
+      targets.forEach(el => {
+        const card = el.closest('.card, .panel, .box, section, [class*="emr"], [class*="eye"]') || el.parentElement;
+        if (card && !/today's active outpatient registry/i.test(card.innerText || '')) {
+          card.style.display = 'none';
         }
       });
     };
 
     pruneOpd();
-    document.addEventListener('click', () => setTimeout(pruneOpd, 80));
+    setTimeout(pruneOpd, 300);
+    document.addEventListener('click', () => setTimeout(pruneOpd, 150));
     new MutationObserver(() => pruneOpd()).observe(document.body, { childList: true, subtree: true });
   })();
 
