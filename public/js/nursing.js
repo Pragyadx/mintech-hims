@@ -863,7 +863,7 @@
 
   let tab = 'active';
 
-    const isNurse = () => {
+      const isNurse = () => {
     const attr = String(document.body.dataset.role || '').toLowerCase();
     const ls = String(localStorage.getItem('arvion_role') || '').toLowerCase();
     if (/admin/.test(attr)) return false;
@@ -895,12 +895,7 @@
     if (app) return app;
     const panel = document.getElementById('nurse-ipd-panel');
     if (panel) return panel;
-    const candidates = [...document.querySelectorAll('main, [id*="nurse"], [class*="nurse-content"], [class*="content-area"]')];
-    for (const el of candidates) {
-      if (el.closest('#tab-doc-ipd') || el.querySelector('#tab-doc-ipd')) continue;
-      if (el.offsetParent !== null && el.getBoundingClientRect().height > 150) return el;
-    }
-    return null;
+    return document.querySelector('#app-workspace main, main') || null;
   };
 
   function render() {
@@ -909,11 +904,11 @@
     if (!host) return;
 
     injectCss();
-    let root = document.getElementById('arv-nurse-ipd-root');
+        let root = document.getElementById('arv-nurse-ipd-root');
     if (!root) {
       root = document.createElement('div');
       root.id = 'arv-nurse-ipd-root';
-      host.replaceChildren(root);
+      host.appendChild(root);
     }
 
     const raw = getRows();
