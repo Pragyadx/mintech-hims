@@ -890,14 +890,17 @@
     return [];
   };
 
-    const getNurseHost = () => {
+      const getNurseHost = () => {
     const app = document.getElementById('arvion-nursing-app');
     if (app) return app;
     const panel = document.getElementById('nurse-ipd-panel');
     if (panel) return panel;
-    const main = document.querySelector('#app-workspace main, main');
-    if (!main || main.querySelector('#tab-doc-ipd')) return null;
-    return main;
+    const candidates = [...document.querySelectorAll('main, [id*="nurse"], [class*="nurse-content"], [class*="content-area"]')];
+    for (const el of candidates) {
+      if (el.closest('#tab-doc-ipd') || el.querySelector('#tab-doc-ipd')) continue;
+      if (el.offsetParent !== null && el.getBoundingClientRect().height > 150) return el;
+    }
+    return null;
   };
 
   function render() {
